@@ -19,3 +19,4 @@ let x=C.create(2,"SIDE");x.parts=[C.instance("shockwave","s",0,.65)];x.parts[0].
 x=C.create(3,"TOP");x.parts=Array.from({length:33},(_,i)=>C.instance("fire-ring","p"+i,0,2));rejects(()=>C.compile(x),"part limit");
 x=clone(b);x.parts[1].enabled=false;assert((C.compile(x).source.match(/vec4 a\d+=part_fire_ring_v1\(/g)||[]).length===2,"disabled part skipped");
 console.log("component model tests passed");
+assert(C.MAX_SOURCE===100000,"100k generated source cap");
