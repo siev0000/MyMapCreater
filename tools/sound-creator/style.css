@@ -9,3 +9,5 @@
 .mode-bar{display:flex;gap:8px;flex-wrap:wrap}.mode-bar button[aria-pressed=true]{background:#235b75;border-color:#80c9ee}.active-sound{font-size:12px;max-width:100%;overflow-wrap:anywhere;color:#d0e6f5}.asset-link,#externalSource a{color:#91cafa}#externalDetails{margin-top:12px}[hidden]{display:none!important}
 
 #externalEdit{min-width:0;border:1px solid #537088;border-radius:7px;padding:10px;margin:5px 0}#externalEdit legend{padding:0 6px;color:#d0e6f5;font-weight:600}.edit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.edit-grid label{display:flex;flex-direction:column;gap:5px;font-size:13px}.edit-grid .edit-check{flex-direction:row;align-items:center}.edit-grid input[type=number]{width:100%}#editStatus{display:block;margin-top:9px}#externalEdit:disabled{opacity:.65}
+
+.asset-search{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px}.asset-search input{flex:1;min-width:0;background:#101923;color:inherit;border:1px solid #537088;border-radius:6px;padding:9px;font:inherit}
