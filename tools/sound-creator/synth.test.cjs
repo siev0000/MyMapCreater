@@ -1,0 +1,4 @@
+"use strict";
+const assert=require("node:assert/strict"),M=require("./synth.js");
+for(const [type,p] of Object.entries(M.presets)){const a=M.synth({type,seed:42}),b=M.synth({type,seed:42});assert.equal(a.length,Math.round(44100*p.duration));assert.equal(a[0],0);assert.equal(a.at(-1),0);assert.deepEqual(a,b);assert.ok(a.every(x=>Number.isFinite(x)&&Math.abs(x)<=.961));assert.ok(a.some(x=>Math.abs(x)>.001));const v=new DataView(M.wav(a));assert.equal(v.byteLength,44+a.length*2);assert.equal(v.getUint32(24,true),44100);assert.equal(v.getUint32(40,true),a.length*2);}
+assert.throws(()=>M.validate({type:"slash",duration:0}));assert.throws(()=>M.validate({type:"missing"}));assert.notDeepEqual(M.synth({type:"slash",seed:1}),M.synth({type:"slash",seed:2}));assert.ok(M.synth({type:"slash",volume:0}).every(x=>x===0));console.log("10 preset, seed, range, zero volume and WAV checks passed");
