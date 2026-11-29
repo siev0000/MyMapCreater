@@ -39,3 +39,12 @@ for(const job of allJobs){assert.equal(job.state.season,"normal");assert.deepEqu
 assert.throws(()=>M.batchPlan(batchBase,[],["day"]));
 assert.throws(()=>M.batchPlan(batchBase,["forest"],[]));
 assert.throws(()=>M.batchPlan({interior:"temple"},["forest"],["day"]));
+
+assert.equal(M.sceneLoop.duration,4);assert.equal(M.sceneLoop.frames,12);
+assert.equal(M.scenePhase(1),0);assert.equal(M.sceneFramePhase(12),0);
+assert.ok(M.sceneFramePhase(11)<1);assert.equal(M.advanceScenePhase(0,4),0);
+for(const baseTerrain of M.groups.base)for(const motion of Object.keys(M.sceneryCatalog.motion))for(const disaster of Object.keys(M.sceneryCatalog.disaster)){const s=M.editableScene({baseTerrain,motion,disaster});for(const k of M.layers){const src=M.source(s,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!/p\.[xy]\*\d+\.\s*[+-]\s*uSceneTime/.test(src));}}
+for(const [options,k] of [[{disaster:"fire"},"background"],[{disaster:"eruption"},"background"],[{disaster:"typhoon"},"sky"],[{motion:"cloud"},"sky"]]){const src=M.source(M.editableScene(options),k);assert.match(src,/float t=fract\(uSceneTime\)/);assert.match(src,/mix\(tex\(q\+d\*t,/);assert.match(src,/smoothstep\(0\.,1\.,t\)/);}
+const ease=t=>t*t*(3-2*t),field=(x,y)=>Math.sin(x*1.13+y*.57)*.3+Math.cos(y*1.7-x*.4)*.2+.5;
+function loopSample(x,y,t,dx,dy){t=M.scenePhase(t);return (1-ease(t))*field(x+dx*t,y+dy*t)+ease(t)*field(x+dx*(t-1),y+dy*(t-1));}
+for(const [dx,dy] of [[0,-3],[2,0],[-1.5,0]])for(let i=0;i<100;i++){const x=i*.731,y=i*.327,e=1e-6,a=loopSample(x,y,0,dx,dy),b=loopSample(x,y,1-e,dx,dy),c=loopSample(x,y,e,dx,dy);assert.equal(loopSample(x,y,1,dx,dy),a);assert.ok(Math.abs(a-b)<1e-5);assert.ok(Math.abs((c-a)/e-(a-b)/e)<1e-4);}
