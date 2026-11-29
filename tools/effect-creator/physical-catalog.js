@@ -4,7 +4,7 @@ const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect
 const attacks=[
 ["slash","斬撃","斜め斬り","physical-slash",0,.34],["horizontal","斬撃","横薙ぎ","physical-slash",-32,.34],["vertical","斬撃","縦斬り","physical-slash",58,.34],["cross","斬撃","十字斬り","physical-slash",0,.34],["spin","斬撃","回転斬り","spin",0,.48],
 ["thrust","刺突","直線突き","physical-thrust",0,.34],["pierce","刺突","貫通突き","pierce",0,.4],
-["blunt","打撃","殴打","impact-punch",0,.42],["smash","打撃","叩きつけ","impact-smash",-90,.54],["upper","打撃","振り上げ","impact-upper",90,.54],["shock","打撃","衝撃波","impact-shock",0,.50],
+["blunt","打撃","殴打","impact-punch",0,.42],["smash","打撃","叩きつけ","impact-smash",-38,.54],["upper","打撃","振り上げ","impact-upper",38,.54],["shock","打撃","衝撃波","impact-shock",0,.50],
 ["arrow","射撃","矢","arrow",0,.44],["bullet","射撃","銃弾","bullet",0,.30],["scatter","射撃","散弾","scatter",0,.34],["rapid","射撃","連射","bullet",0,.30],["cannon","射撃","砲撃","cannon",0,.54],
 ["knife","投擲","投げナイフ","knife",0,.50],["javelin","投擲","投げ槍","javelin",0,.56],["stone","投擲","投石","stone",0,.65],["bomb","投擲","爆弾","bomb",0,.72],
 ["wave","斬撃波","飛ぶ斬撃","wave",0,.48],["wave-large","斬撃波","巨大斬撃波","wave",0,.62],
@@ -32,7 +32,7 @@ const attacks=[
 ["wave-wide","斬撃波","扇状斬撃波","wave-wide",0,0.55],
 ["claw-heavy","特殊攻撃","巨大爪撃","claw-heavy",0,0.48],
 ["charge-heavy","特殊攻撃","重突進","charge-heavy",0,0.53],
-["crush","特殊攻撃","押し潰し","crush",-90,0.58],
+["crush","特殊攻撃","押し潰し","crush",-38,0.58],
 ["ground-crater","地面攻撃","地面陥没","ground-crater",0,0.82],
 ["ground-spray","地面攻撃","土砂噴出","ground-spray",0,0.75],
 ["ground-dust","地面攻撃","土煙","ground-dust",0,0.92],
@@ -90,14 +90,43 @@ function flightBody(width,length,flare){
 function waveBody(width,curve,spread,dual){
  return "vec2 v=p-vec2(mix(-.60,.54,q),0.);float y=abs(v.y),x=.10-"+fl(curve)+"*y*y;float z=(1.-smoothstep(.005,"+fl(width)+",abs(v.x-x)))*(1.-smoothstep("+fl(spread*.72)+","+fl(spread)+",y));float other=(1.-smoothstep(.005,"+fl(width*.75)+",abs(v.x-x+.19)))*(1.-smoothstep("+fl(spread*.58)+","+fl(spread*.9)+",y))*"+fl(dual)+";return vec4(mix(uColor,vec3(1.),sat(z+other)),sat((z+other)*e));";
 }
+// Keep the local impact center and contact time in sync with the GLSL body.
+// Deterministic target-relative offsets: positive x is right, positive y is up.
+const impactSpecs={
+ "impact-punch":{},
+ "impact-smash":{approach:.50,center:.12,radius:.51,flatten:.85,rayLength:.48,dust:.55,back:1.05},
+ "impact-upper":{approach:.42,center:.18,radius:.38,flatten:.65,rayLength:.64,back:1.30},
+ "impact-shock":{approach:.19,center:.18,radius:.65,flatten:.72,rayLength:.43,white:.48,travel:.65,back:.85},
+ "impact-light":{approach:.38,center:.12,radius:.28,flatten:.70,rayLength:.26,back:.75},
+ "impact-heavy":{approach:.48,center:.12,radius:.59,flatten:.65,rayLength:.66,dust:.40,white:.14,back:1.1},
+ "impact-recoil":{approach:.40,center:.23,radius:.48,flatten:.56,rayLength:.62,white:.78,back:1.65},
+ "charge-heavy":{approach:.53,center:.24,radius:.52,flatten:.75,rayLength:.55,dust:.28,back:1.2},
+ "crush":{approach:.43,center:.10,radius:.54,flatten:1,rayLength:.48,dust:.7,back:1}
+};
+const impactPatterns={
+ 1:[[0,0,0]],
+ 2:[[-.035,.15,-16],[.045,-.13,18]],
+ 3:[[-.04,.15,-19],[.045,-.14,20],[.015,.015,0]],
+ 4:[[-.04,.15,-20],[.04,-.15,22],[-.055,-.025,-9],[.06,.065,12]]
+};
+function impactPlacement(a,count,i,scale){
+ const spec=impactSpecs[a.part];if(!spec)return null;
+ const center=spec.center??.16,approach=spec.approach??.48;
+ const [dx,dy,da]=impactPatterns[count][i];
+ // Preserve the down/up character of smash/upper, never turn a main strike left.
+ const rotation=a.rotation===0?da:Math.sign(a.rotation)*Math.max(22,Math.min(45,Math.abs(a.rotation)+da*Math.sign(a.rotation)*.55));
+ const rad=rotation*Math.PI/180;
+ const targetX=center*scale+dx,targetY=dy;
+ return {rotation,x:targetX-center*scale*Math.cos(rad),y:targetY-center*scale*Math.sin(rad),targetX,targetY,approach};
+}
 Object.assign(bodies,{
- "impact-punch":impactBody({}),
- "impact-smash":impactBody({approach:.50,center:.12,radius:.51,flatten:.85,rayLength:.48,dust:.55,back:1.05}),
- "impact-upper":impactBody({approach:.42,center:.18,radius:.38,flatten:.65,rayLength:.64,back:1.30}),
- "impact-shock":impactBody({approach:.19,center:.18,radius:.65,flatten:.72,rayLength:.43,white:.48,travel:.65,back:.85}),
- "impact-light":impactBody({approach:.38,center:.12,radius:.28,flatten:.70,rayLength:.26,back:.75}),
- "impact-heavy":impactBody({approach:.48,center:.12,radius:.59,flatten:.65,rayLength:.66,dust:.40,white:.14,back:1.1}),
- "impact-recoil":impactBody({approach:.40,center:.23,radius:.48,flatten:.56,rayLength:.62,white:.78,back:1.65}),
+ "impact-punch":impactBody(impactSpecs["impact-punch"]),
+ "impact-smash":impactBody(impactSpecs["impact-smash"]),
+ "impact-upper":impactBody(impactSpecs["impact-upper"]),
+ "impact-shock":impactBody(impactSpecs["impact-shock"]),
+ "impact-light":impactBody(impactSpecs["impact-light"]),
+ "impact-heavy":impactBody(impactSpecs["impact-heavy"]),
+ "impact-recoil":impactBody(impactSpecs["impact-recoil"]),
  "hit-heavy-impact":impactBody({approach:.04,center:0,radius:.53,flatten:.66,rayLength:.50,white:.12,travel:0,back:1.1}),
  "hit-piercing-impact":impactBody({approach:.04,center:0,radius:.34,flatten:.46,rayLength:.62,white:.36,travel:0,back:1.50}),
  "slash-thin":slashBody(.024,.67,1.4,-1.3,3.05),
@@ -116,8 +145,8 @@ Object.assign(bodies,{
  "wave-double":waveBody(.065,.50,.49,1),
  "wave-wide":waveBody(.088,.88,.65,.35),
  "claw-heavy":"float z=0.;for(int i=0;i<4;i++){float k=float(i)-1.5;vec2 v=p-vec2(k*.16,-k*.06);float g=sat(q*1.8);vec2 a=vec2(-.36,.46),b=mix(a,vec2(.36,-.46),g);z=max(z,1.-smoothstep(.014,.073,seg(v,a,b)));}return vec4(mix(uColor,vec3(1.),z),sat(z*e));",
- "charge-heavy":impactBody({approach:.53,center:.24,radius:.52,flatten:.75,rayLength:.55,dust:.28,back:1.2}),
- "crush":impactBody({approach:.43,center:.10,radius:.54,flatten:1,rayLength:.48,dust:.7,back:1}),
+ "charge-heavy":impactBody(impactSpecs["charge-heavy"]),
+ "crush":impactBody(impactSpecs["crush"]),
  "ground-crater":"vec2 v=(p-vec2(0.,-.31))/vec2(1.,.32);float g=1.-pow(1.-q,3.);float a=atan(v.y,v.x),r=length(v);float edge=abs(r-(.04+.65*g+.025*sin(a*19.)));float z=(1.-smoothstep(.018,.055,edge));float hole=(1.-smoothstep(.36*g,.59*g+.001,r))*.7;return vec4(mix(vec3(.18,.12,.08),vec3(.72,.54,.33),z),sat(max(hole,z)*e));",
  "ground-spray":"float z=0.;for(int i=0;i<20;i++){float k=float(i),a=hash(vec2(k,41.))*3.14159;vec2 c=vec2(0.,-.34)+dir2(a)*q*(.55+.65*hash(vec2(k,17.)))-vec2(0.,.72*q*q);vec2 v=p-c;float d=length(v)+(fb(v*45.+k)-.5)*.04;z=max(z,1.-smoothstep(.018,.057,d));}return vec4(mix(vec3(.29,.20,.13),vec3(.72,.53,.34),z),sat(z*e));",
  "ground-dust":"float z=0.;for(int i=0;i<9;i++){float k=float(i)-4.;vec2 c=vec2(k*.16*q,-.32+.10*q+hash(vec2(k,11.))*.11*q);vec2 v=(p-c)/vec2(.10+.22*q,.08+.14*q);float d=length(v)+(fb(v*4.+k)-.5)*.55;z=max(z,(1.-smoothstep(.48,1.15,d))*(.45+.55*fb(v*5.+k)));}return vec4(.57,.48,.36,sat(z*.72*e));",
@@ -139,15 +168,23 @@ function build(raw={}){
   const add=(part,begin,end,rotation=0,scale=1,x=0,y=0)=>{begin=ms(begin);end=ms(end);const p=C.instance(part,"p"+parts.length,begin,end,1);p.rotation=rotation;p.scale=scale;p.x=p.endX=x;p.y=p.endY=y;if("powerScale" in p.params)p.params.powerScale=s.power;parts.push(p);duration=Math.max(duration,end);};
   if(a.part!=="none"){
    if(old&&a.id!=="cross"){const part=a.part+"-"+o.count,d=C.get(part,1);add(part,0,d.duration,a.rotation,s.scale);}
-   else for(let i=0;i<o.count;i++){const begin=i*step,part=old?a.part+"-1":"attackfx-"+a.part,d=old?C.get(part,1).duration:a.duration;add(part,begin,begin+d,a.id==="cross"?(i===0?-38:52):a.rotation,s.scale*(a.id==="wave-large"?1.24:1));}
+   else for(let i=0;i<o.count;i++){
+    const begin=i*step,part=old?a.part+"-1":"attackfx-"+a.part,d=old?C.get(part,1).duration:a.duration;
+    const placement=impactPlacement(a,o.count,i,s.scale);
+    add(part,begin,begin+d,placement?placement.rotation:a.id==="cross"?(i===0?-38:52):a.rotation,s.scale*(a.id==="wave-large"?1.24:1),placement?.x??0,placement?.y??0);
+   }
   }
-  if(h.id!=="none"){const special=["heavy-impact","piercing-impact"].includes(h.id),part=special?"attackfx-hit-"+h.id:"hit-"+h.id,d=C.get(part,1);for(let i=0;i<o.count;i++){const ranged=["射撃","投擲","斬撃波"].includes(a.category),begin=a.part==="none"?0:i*step+a.duration*(ranged?.82:a.category==="打撃"?.48:.55);add(part,begin,begin+d.duration,0,(a.part==="none"?1:.74)*s.scale,a.part==="none"?0:ranged?.50:a.category==="打撃"?.14:.04,0);}}
+  if(h.id!=="none"){const special=["heavy-impact","piercing-impact"].includes(h.id),part=special?"attackfx-hit-"+h.id:"hit-"+h.id,d=C.get(part,1);for(let i=0;i<o.count;i++){
+   const ranged=["射撃","投擲","斬撃波"].includes(a.category),placement=impactPlacement(a,o.count,i,s.scale);
+   const begin=a.part==="none"?0:i*step+a.duration*(placement?placement.approach:ranged?.82:a.category==="打撃"?.48:.55);
+   add(part,begin,begin+d.duration,special&&placement?placement.rotation:0,(a.part==="none"?1:.74)*s.scale,placement?placement.targetX:a.part==="none"?0:ranged?.50:a.category==="打撃"?.14:.04,placement?.targetY??0);
+  }}
   if((a.id==="bomb"||a.id==="shot-blast")&&h.id==="none"){for(let i=0;i<o.count;i++){const begin=i*step+a.duration*.8;add("hit-ring",begin,begin+.40,0,s.scale,.5,0);add("hit-dust",begin,begin+.65,0,s.scale,.5,0);}}
   const name=a.name+(o.count>1?"・"+o.count+"連撃":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
   const c=C.create(duration,"SIDE");c.name=name;c.parts=parts;const compiled=C.compile(c);
   return {id:idFor(o),name,category:a.category,duration,color:"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。",options:o,source:compiled.source,composition:compiled.composition};
  });
 }
-return {attacks,hits,strengths,definitions,options,idFor,fromId,build};
+return {attacks,hits,strengths,definitions,options,idFor,fromId,build,impactPlacement};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;
