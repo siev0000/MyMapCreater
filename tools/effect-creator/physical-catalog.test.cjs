@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,61);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="physical-slash-1").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
+assert.equal(P.attacks.length,75);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="physical-slash-1").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
 
 assert.equal(P.hits.length,8);
 for(const attack of ["blunt","smash","upper","shock"]){const r=P.build({attack,count:4});assert.equal(r.composition.parts.length,4);assert.ok(r.source.includes("float rush="));}
@@ -12,7 +12,7 @@ const impacts=P.attacks.filter(a=>a.category==="打撃"||["charge-heavy","crush"
 for(const a of impacts)for(const strength of P.strengths)for(let count=1;count<=4;count++){
  const input={attack:a.id,count,strength:strength.id,hit:"heavy-impact"};
  const r=P.build(input),parts=r.composition.parts;
- assert.equal(parts.length,count*2);
+ assert.equal(parts.length,count*(a.id==='blunt-crater'?3:2));
  assert.equal(P.build(input).source,r.source);
  const points=new Set(),angles=new Set();
  for(let i=0;i<count;i++){
@@ -29,7 +29,7 @@ for(const a of impacts)for(const strength of P.strengths)for(let count=1;count<=
 
 for(const a of P.attacks.filter(a=>a.id!=="hit-only"))for(const strength of P.strengths)for(let count=2;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count,ps=r.composition.parts;
- assert.equal(ps.length,n*2);
+ assert.equal(ps.length,n*(a.id==='blunt-crater'?3:2));
  const points=new Set();
  for(let i=0;i<n;i++){
   const p=ps[i],h=ps[n+i],v=P.comboPlacement(a,n,i,strength.scale);
@@ -43,3 +43,7 @@ for(const a of P.attacks.filter(a=>a.id!=="hit-only"))for(const strength of P.st
  assert.equal(points.size,n);
 }
 for(const attack of ["bomb","shot-blast"]){const r=P.build({attack,count:4});for(let i=0;i<4;i++){const p=P.comboPlacement(P.attacks.find(a=>a.id===attack),4,i,1);for(const h of r.composition.parts.slice(4+i*2,6+i*2)){assert.ok(Math.abs(h.x-p.targetX)<.001&&Math.abs(h.y-p.targetY)<.001);}}}
+
+const addedIds=["slash-combo","slash-arc","slash-reverse","slash-cross-heavy","slash-charge","thrust-multi","thrust-drill-multi","blunt-solid","blunt-explode","blunt-crater","blunt-hammer","shot-laser","claw-combo","counter-fire"];
+for(const id of addedIds){const a=P.attacks.find(a=>a.id===id);assert.ok(a);const r=P.build({attack:id,hit:"flash"});assert.ok(r.source.includes("part_attackfx_"+a.part.replace(/-/g,"_")+"_v1"));const v=P.comboPlacement(a,1,0,1);assert.ok(v&&Math.abs(r.composition.parts[1].x-v.targetX)<.001);}
+const crater=P.build({attack:"blunt-crater",count:4});assert.equal(crater.composition.parts.filter(p=>p.partId==="attackfx-ground-crater"&&p.rotation===0).length,4);

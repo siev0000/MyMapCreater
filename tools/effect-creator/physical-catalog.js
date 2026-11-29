@@ -38,7 +38,21 @@ const attacks=[
 ["ground-dust","地面攻撃","土煙","ground-dust",0,0.92],
 ["guard-break","防御","ガードブレイク","guard-break",0,0.58],
 ["parry-flash","防御","パリィ成功","parry-flash",0,0.38],
-["counter","防御","カウンター","counter",0,0.48]
+["counter","防御","カウンター","counter",0,0.48],
+["slash-combo","斬撃","連続斬り","slash-combo",0,0.72],
+["slash-arc","斬撃","円弧斬り","slash-arc",0,0.48],
+["slash-reverse","斬撃","逆袈裟","slash-reverse",0,0.43],
+["slash-cross-heavy","斬撃","十字斬り強化版","slash-cross-heavy",0,0.66],
+["slash-charge","斬撃","溜め斬り","slash-charge",0,0.88],
+["thrust-multi","刺突","多段突き","thrust-multi",0,0.62],
+["thrust-drill-multi","刺突","ドリル連続刺突","thrust-drill-multi",0,0.76],
+["blunt-solid","打撃","重打","impact-solid",0,0.5],
+["blunt-explode","打撃","爆砕","impact-explode",0,0.64],
+["blunt-crater","打撃","地面陥没つき","impact-crater",-38,0.62],
+["blunt-hammer","打撃","ハンマー叩きつけ","impact-hammer",-38,0.68],
+["shot-laser","射撃","レーザー寄り弾","shot-laser",0,0.46],
+["claw-combo","特殊攻撃","爪連撃","claw-combo",0,0.65],
+["counter-fire","防御","カウンター発火","counter-fire",0,0.58]
 ].map(([id,category,name,part,rotation,duration])=>({id,category,name,part,rotation,duration}));
 const hits=[["none","なし"],["flash","瞬間閃光"],["sparks","金属火花"],["ring","衝撃輪"],["dust","粉塵"],["critical","クリティカル"],["heavy-impact","重打・炸裂"],["piercing-impact","貫通・衝突"]].map(([id,name])=>({id,name}));
 const strengths=[["light","小",.72,.75],["normal","通常",1,1],["heavy","大",1.22,1.35]].map(([id,name,scale,power])=>({id,name,scale,power}));
@@ -101,7 +115,11 @@ const impactSpecs={
  "impact-heavy":{approach:.48,center:.12,radius:.59,flatten:.65,rayLength:.66,dust:.40,white:.14,back:1.1},
  "impact-recoil":{approach:.40,center:.23,radius:.48,flatten:.56,rayLength:.62,white:.78,back:1.65},
  "charge-heavy":{approach:.53,center:.24,radius:.52,flatten:.75,rayLength:.55,dust:.28,back:1.2},
- "crush":{approach:.43,center:.10,radius:.54,flatten:1,rayLength:.48,dust:.7,back:1}
+ "crush":{approach:.43,center:.10,radius:.54,flatten:1,rayLength:.48,dust:.7,back:1},
+ "impact-solid":{approach:.55,center:.19,radius:.40,flatten:.46,rayLength:.38,white:.38,back:1.35},
+ "impact-explode":{approach:.36,center:.18,radius:.65,flatten:.88,rayLength:.72,dust:.65,white:.18,back:.95},
+ "impact-crater":{approach:.50,center:.12,radius:.47,flatten:.76,rayLength:.44,dust:.55,back:1.05},
+ "impact-hammer":{approach:.61,center:.16,radius:.57,flatten:.76,rayLength:.50,dust:.48,white:.26,back:1.12}
 };
 const impactPatterns={
  1:[[0,0,0]],
@@ -158,7 +176,39 @@ Object.assign(bodies,{
 
 // Contact coordinates in the unrotated part at the indicated local time.
 // Arc attacks use an approximate blade contact; flight and ground anchors follow the shader.
+
+// Dedicated physical variations. Main sweeps/projectiles always progress from negative to positive x.
+// Local multi-strike variants contain three sub-strikes per selected repetition.
+function sweepBody(width,slope,bend,delay,finish,trail){
+ return "float g=smoothstep("+fl(delay)+","+fl(finish)+",q);float u=sat((p.x+.72)/1.44);float y="+fl(slope)+"*(2.*u-1.)+"+fl(bend)+"*sin(3.14159*u);float d=abs(p.y-y);float w="+fl(width)+"*(.18+.82*sin(3.14159*u));float m=step(-.72,p.x)*step(p.x,.72)*step(u,g)*smoothstep(max(-.1,g-"+fl(trail)+"),g-.025,u);float z=(1.-smoothstep(w*.28,w,d))*m;float core=(1.-smoothstep(.004,.014,d))*m;return vec4(mix(uColor,vec3(1.),sat(core+.4*z)),sat((z+core*.4)*e));";
+}
+function repeatedSweep(claw){
+ return "float z=0.,core=0.;for(int i=0;i<3;i++){float k=float(i);float h=(q-k*.23)/.48;if(h>0.&&h<1.){float g=smoothstep(.04,.64,h),u=sat((p.x+.68)/1.36);float y=(k-1.)*.19+(.25-.25*mod(k,2.))*(2.*u-1.)+.10*sin(3.14159*u);float m=step(-.68,p.x)*step(p.x,.68)*step(u,g)*smoothstep(g-.65,g-.025,u)*(1.-smoothstep(.65,1.,h));"+(claw?"for(int j=0;j<3;j++){float d=abs(p.y-y-(float(j)-1.)*.075);z=max(z,(1.-smoothstep(.006,.034,d))*m);core=max(core,(1.-smoothstep(.002,.010,d))*m);}":"float d=abs(p.y-y);z=max(z,(1.-smoothstep(.012,.066,d))*m);core=max(core,(1.-smoothstep(.003,.014,d))*m);")+"}}return vec4(mix(uColor,vec3(1.),sat(core+.4*z)),sat((z+core*.4)*e));";
+}
+function repeatedThrust(drill){
+ return "float z=0.,core=0.;for(int i=0;i<3;i++){float k=float(i),h=(q-k*.24)/.49;if(h>0.&&h<1.){float head=mix(-.70,.72,smoothstep(.02,.64,h));vec2 v=p-vec2(head,(k-1.)*.14);float u=sat(-v.x/.70),m=step(v.x,0.)*step(-.70,v.x)*(1.-smoothstep(.66,1.,h));float w=.012+.038*sin(3.14159*u);z=max(z,(1.-smoothstep(w*.3,w,abs(v.y)))*m);core=max(core,(1.-smoothstep(.003,.012,abs(v.y)))*m);"+(drill?"float coil=.085*sin(u*24.-h*17.);z=max(z,(1.-smoothstep(.005,.019,abs(v.y-coil)))*m);z=max(z,(1.-smoothstep(.005,.019,abs(v.y+coil)))*m);":"")+"}}return vec4(mix(uColor,vec3(1.),sat(core+.5*z)),sat((z+core*.4)*e));";
+}
+Object.assign(bodies,{
+ "slash-combo":repeatedSweep(false),
+ "slash-arc":sweepBody(.10,0,.39,.04,.72,.80),
+ "slash-reverse":sweepBody(.075,.48,.06,.02,.66,.74),
+ "slash-cross-heavy":"float z=0.,core=0.;for(int i=0;i<2;i++){float k=float(i),h=(q-k*.28)/.66;if(h>0.&&h<1.){float g=smoothstep(.02,.70,h),u=sat((p.x+.70)/1.40);float y=(1.-2.*k)*.48*(2.*u-1.);float d=abs(p.y-y),m=step(-.70,p.x)*step(p.x,.70)*step(u,g)*smoothstep(g-.86,g-.02,u)*(1.-smoothstep(.73,1.,h));z=max(z,(1.-smoothstep(.024,.13,d))*m);core=max(core,(1.-smoothstep(.005,.022,d))*m);}}float f=smoothstep(.45,.52,q)*(1.-smoothstep(.56,.86,q));float burst=exp(-length(p)*9.)*f;return vec4(mix(uColor,vec3(1.),sat(core+burst)),sat((z+core*.45+burst)*e));",
+ "slash-charge":"float c=smoothstep(.02,.36,q)*(1.-smoothstep(.40,.49,q));vec2 v=p-vec2(-.56,0.);float gather=0.;for(int i=0;i<9;i++){float k=float(i),a=k*TAU/9.;vec2 d=dir2(a);float r=mix(.39,.04,smoothstep(.02,.42,q));gather=max(gather,1.-smoothstep(.006,.023,seg(v,d*r,d*(r+.09))));}float head=mix(-.68,.75,smoothstep(.43,.73,q));float y=.14*p.x;float w=.04+.11*sin(3.14159*sat((p.x+.68)/1.43));float m=step(.43,q)*step(-.68,p.x)*step(p.x,head)*smoothstep(head-1.3,head-.5,p.x);float z=(1.-smoothstep(w*.28,w,abs(p.y-y)))*m;float core=(1.-smoothstep(.004,.019,abs(p.y-y)))*m;return vec4(mix(uColor,vec3(1.),sat(core+gather*c)),sat((gather*c+z+core*.5)*e));",
+ "thrust-multi":repeatedThrust(false),
+ "thrust-drill-multi":repeatedThrust(true),
+ "impact-solid":impactBody(impactSpecs["impact-solid"]),
+ "impact-explode":impactBody(impactSpecs["impact-explode"]),
+ "impact-crater":impactBody(impactSpecs["impact-crater"]),
+ "impact-hammer":impactBody(impactSpecs["impact-hammer"]),
+ "shot-laser":"float head=mix(-.78,.78,smoothstep(.04,.58,q));float u=sat((head-p.x)/1.45);float m=step(-.78,p.x)*step(p.x,head)*(1.-smoothstep(.65,1.,q));float w=.025+.045*(1.-u);float core=(1.-smoothstep(.006,.019,abs(p.y)))*m;float beam=(1.-smoothstep(w*.35,w,abs(p.y)))*m;float halo=(1.-smoothstep(w,.13,abs(p.y)))*m*.32;float tip=exp(-length((p-vec2(head,0.))/vec2(.09,.07))*3.);return vec4(mix(vec3(.24,.68,1.),vec3(1.),sat(core+tip)),sat((core+beam*.8+halo+tip)*e));",
+ "claw-combo":repeatedSweep(true),
+ "counter-fire":"float a=atan(p.y,p.x),r=length(p);float guard=(1.-smoothstep(.008,.035,abs(r-.34)))*smoothstep(-1.4,-1.1,a)*(1.-smoothstep(1.1,1.4,a))*(1.-smoothstep(.18,.34,q));float head=mix(-.45,.74,smoothstep(.24,.65,q));vec2 v=p-vec2(head,0.);float u=sat(-v.x/.68);float w=.025+.10*(1.-u);float m=step(.24,q)*step(v.x,0.)*step(-.68,v.x);float flame=(1.-smoothstep(w*.35,w,abs(v.y)+.035*fb(v*35.+q*12.)))*m;float core=exp(-length(v/vec2(.09,.06))*3.)*step(.24,q);return vec4(mix(vec3(1.,.25,.025),vec3(1.,1.,.86),sat(core+guard)),sat((guard+flame+core)*e));"
+});
+const newVariationIds=new Set(["slash-combo","slash-arc","slash-reverse","slash-cross-heavy","slash-charge","thrust-multi","thrust-drill-multi","blunt-solid","blunt-explode","blunt-crater","blunt-hammer","shot-laser","claw-combo","counter-fire"]);
+
 const contactSpecs={
+ "slash-combo":[.77,.68,.44],"slash-arc":[.72,.72,0],"slash-reverse":[.66,.72,.48],"slash-cross-heavy":[.52,0,0],"slash-charge":[.73,.75,.105],
+ "thrust-multi":[.79,.72,.14],"thrust-drill-multi":[.79,.72,.14],"shot-laser":[.58,.78,0],"claw-combo":[.77,.68,.44],"counter-fire":[.65,.74,0],
  "physical-thrust":[.52,-.04+.66*Math.cos(-.12),-.13+.66*Math.sin(-.12)],
  "physical-slash":[.55,.20,.16],
  spin:[.55,.42,0],pierce:[.62,.80,0],
@@ -183,10 +233,10 @@ const contactSpecs={
 };
 function comboPlacement(a,count,i,scale){
  const impact=impactPlacement(a,count,i,scale);if(impact)return impact;
- if(count===1||a.part==="none")return null;
+ if((count===1&&!newVariationIds.has(a.id))||a.part==="none")return null;
  const spec=contactSpecs[a.part];if(!spec)throw Error("連撃の命中基準が未登録: "+a.part);
  const [approach,cx,cy]=spec,[dx,dy,da]=impactPatterns[count][i];
- const ground=a.category==="地面攻撃",guard=a.category==="防御"&&a.id!=="counter";
+ const ground=a.category==="地面攻撃",guard=a.category==="防御"&&!["counter","counter-fire"].includes(a.id);
  const slash=a.category==="斬撃"||a.part==="physical-slash";
  const base=a.id==="cross"?(i===0?-38:52):a.rotation;
  // Ground stays on its original horizontal plane. Guard orientation stays unchanged.
@@ -225,6 +275,7 @@ function build(raw={}){
    add(part,begin,begin+d.duration,special&&placement?placement.rotation:0,(a.part==="none"?1:.74)*s.scale,placement?placement.targetX:a.part==="none"?0:ranged?.50:a.category==="打撃"?.14:.04,placement?.targetY??0);
   }}
   if((a.id==="bomb"||a.id==="shot-blast")&&h.id==="none"){for(let i=0;i<o.count;i++){const placement=comboPlacement(a,o.count,i,s.scale),begin=i*step+a.duration*(placement?.approach??.8),x=placement?.targetX??.5,y=placement?.targetY??0;add("hit-ring",begin,begin+.40,0,s.scale,x,y);add("hit-dust",begin,begin+.65,0,s.scale,x,y);}}
+  if(a.id==="blunt-crater"){for(let i=0;i<o.count;i++){const pos=comboPlacement(a,o.count,i,s.scale),begin=i*step+a.duration*pos.approach;add("attackfx-ground-crater",begin,begin+.72,0,s.scale*.82,pos.targetX,0);}}
   const name=a.name+(o.count>1?"・"+o.count+"連撃":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
   const c=C.create(duration,"SIDE");c.name=name;c.parts=parts;const compiled=C.compile(c);
   return {id:idFor(o),name,category:a.category,duration,color:"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。",options:o,source:compiled.source,composition:compiled.composition};
