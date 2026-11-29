@@ -130,9 +130,11 @@ const lightningRecords=LightningEffects.records.map(r=>r.id==="thunder-ball-ligh
 });
 function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  const $=id=>document.getElementById(id),records=lightningRecords.concat(catalog.records);let layers=[],selected=0,presetId="",locked=false;
- const select=$("shaderMagic"),attribute=$("shaderAttribute");
+ const select=$("shaderMagic"),attribute=$("shaderAttribute"),physical=typeof PhysicalCatalog!=="undefined"?PhysicalCatalog:null;
  const groupNames=[...new Set(records.map(r=>r.attribute))];
  const byId=id=>records.find(r=>r.id===id);
+ const physicalRecord=id=>{const o=physical?.fromId(id);return o?physical.build(o):null};
+ const physicalLayer=r=>layer({name:r.name,code:r.source});
  for(const name of groupNames)attribute.add(new Option(name+"（"+records.filter(r=>r.attribute===name).length+"）",name));
  function fill(name,id){attribute.value=groupNames.includes(name)?name:"雷";select.replaceChildren();for(const r of records.filter(r=>r.attribute===attribute.value))select.add(new Option((r.trial?"試作・想定Lv":"Lv")+r.lv+" "+r.name+(r.variant==="activation"?(r.formationDraft?" [発動・初期]":" [発動]"):r.variant==="sustain"?"":r.refined?" [改修]":r.draft?" [初期]":""),r.id));if(byId(id)?.attribute===attribute.value)select.value=id;}
  function choose(id){const r=byId(id);if(r)fill(r.attribute,id);return r;}
@@ -144,6 +146,21 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  select.onchange=()=>loadSelected();
  function stepMagic(n){if(locked||!select.options.length)return;select.selectedIndex=(select.selectedIndex+n+select.options.length)%select.options.length;loadSelected()}
  $("shaderMagicPrev").onclick=()=>stepMagic(-1);$("shaderMagicNext").onclick=()=>stepMagic(1);note();
+ 
+ function physicalOptions(){return {attack:$("physicalAttack").value,count:Number($("physicalCount").value),strength:$("physicalStrength").value,hit:$("physicalHit").value};}
+ function physicalFill(group,id){const list=physical.attacks.filter(a=>a.category===group),el=$("physicalAttack");el.replaceChildren();for(const a of list)el.add(new Option(a.name,a.id));if(list.some(a=>a.id===id))el.value=id;physicalUpdate();}
+ function physicalUpdate(){const a=physical.attacks.find(a=>a.id===$("physicalAttack").value);if(!a)return;const only=a.id==="hit-only",cross=a.id==="cross",rapid=a.id==="rapid";$("physicalCount").disabled=locked||only||cross;if(only)$("physicalCount").value="1";if(cross)$("physicalCount").value="2";if(rapid&&Number($("physicalCount").value)<2)$("physicalCount").value="2";if(only&&$("physicalHit").value==="none")$("physicalHit").value="flash";$("physicalNote").textContent=a.name+" / "+a.category+" / "+$("physicalCount").value+"回 / "+(physical.hits.find(h=>h.id===$("physicalHit").value)?.name||"");}
+ function physicalChoose(o){if(!physical||!o)return;const a=physical.attacks.find(x=>x.id===o.attack);$("physicalGroup").value=a.category;physicalFill(a.category,a.id);$("physicalCount").value=String(o.count);$("physicalStrength").value=o.strength;$("physicalHit").value=o.hit;physicalUpdate();}
+ if(physical&&$("physicalGroup")){
+  for(const g of new Set(physical.attacks.map(a=>a.category)))$("physicalGroup").add(new Option(g,g));
+  for(const h of physical.hits)$("physicalHit").add(new Option(h.name,h.id));
+  for(const s of physical.strengths)$("physicalStrength").add(new Option(s.name,s.id));
+  physicalChoose(physical.options());
+  $("physicalGroup").onchange=()=>physicalFill($("physicalGroup").value,"");
+  for(const k of ["physicalAttack","physicalCount","physicalStrength","physicalHit"])$(k).onchange=physicalUpdate;
+  $("physicalLoad").onclick=()=>{if(locked)return;try{const r=physical.build(physicalOptions());if(hasEdits()&&!confirm("現在の編集内容を置き換えますか？"))return;layers=[physicalLayer(r)];selected=0;presetId=r.id;physicalChoose(r.options);render();$("physicalNote").textContent=r.note;$("physicalStatus").textContent="GLSL生成済み。描画状況は下部のステータスを確認してください。";onPreset(r);}catch(e){$("physicalStatus").textContent="作成失敗："+e.message;}};
+ }
+
  function current(){return layers[selected]}
  function render(){const l=current(),list=$("shaderLayerList");list.replaceChildren();layers.forEach((v,i)=>{const b=document.createElement("button");b.type="button";b.textContent=(v.visible?"● ":"○ ")+(i+1)+". "+v.name;b.className=i===selected?"active":"";b.disabled=locked;b.onclick=()=>{selected=i;render()};list.append(b)});$("shaderLayerEditor").hidden=!l;if(!l)return;
  for(const key of ["name","blend","opacity","start","end","x","y","scale","rotation","code"]){$("shader"+key[0].toUpperCase()+key.slice(1)).value=l[key]}$("shaderVisible").checked=l.visible;const box=$("shaderParams");box.replaceChildren();for(const a of parameters(l.code)){const lab=document.createElement("label"),i=document.createElement("input");lab.textContent=a.name;i.type="number";i.min=a.min;i.max=a.max;i.step=a.step;i.value=l.values[a.name]??a.value;i.disabled=locked;i.onchange=()=>{l.values[a.name]=bound(i.value,a.min,a.max,a.value);i.value=l.values[a.name];onChange()};lab.append(i);box.append(lab)}}
@@ -151,14 +168,14 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  function add(code=defaultSource){if(layers.length>=6)return;update(()=>{layers.push(layer({name:"シェーダー "+(layers.length+1),code}));selected=layers.length-1})}
  $("shaderAdd").onclick=()=>add();$("shaderDuplicate").onclick=()=>{if(current()&&layers.length<6)update(()=>{layers.push(layer({...current(),name:current().name+" コピー"}));selected=layers.length-1})};$("shaderDelete").onclick=()=>update(()=>layers.splice(selected,1));$("shaderUp").onclick=()=>{if(selected>0)update(()=>{[layers[selected-1],layers[selected]]=[layers[selected],layers[selected-1]];selected--})};$("shaderDown").onclick=()=>{if(selected<layers.length-1)update(()=>{[layers[selected+1],layers[selected]]=[layers[selected],layers[selected+1]];selected++})};
  $("shaderReset").onclick=()=>{if(!layers.length||confirm("シェーダーレイヤーを解除して基本形状に戻しますか？"))update(()=>{layers=[];presetId=""})};
- function hasEdits(){const r=byId(presetId);if(!r)return layers.length>0;const c=getConfig();return JSON.stringify(normalize(layers))!==JSON.stringify([preset(r)])||c.color!==r.color||c.core!=="#ffffff"||Number(c.duration)!==r.duration||Number(c.size)!==88||Number(c.glow)!==65||Number(c.speed)!==1||c.notes!==r.note;}
+ function hasEdits(){const pr=physicalRecord(presetId),r=pr||byId(presetId);if(!r)return layers.length>0;const c=getConfig();return JSON.stringify(normalize(layers))!==JSON.stringify([pr?physicalLayer(pr):preset(r)])||c.color!==r.color||c.core!=="#ffffff"||Number(c.duration)!==r.duration||Number(c.size)!==88||Number(c.glow)!==65||Number(c.speed)!==1||c.notes!==r.note;}
  function loadSelected(force=false){const r=byId(select.value);if(!r||locked){choose(lastChoice);return}if(!force&&r.id===presetId){lastChoice=r.id;note(true);return}if(hasEdits()&&!confirm("現在の編集内容を置き換えますか？")){choose(lastChoice);note();return}layers=[preset(r)];selected=0;presetId=r.id;lastChoice=r.id;render();note(true);onPreset(r)}
  $("shaderMagicLoad").onclick=()=>loadSelected(true);
  for(const key of ["name","blend","opacity","start","end","x","y","scale","rotation","code","visible"]){const i=$("shader"+key[0].toUpperCase()+key.slice(1));i.addEventListener("change",()=>{if(!current()||locked)return;const v=key==="visible"?i.checked:i.type==="number"?Number(i.value):i.value;layers[selected]=layer({...current(),[key]:v});render();onChange(key==="code"?"code":"layer")})}
  $("shaderCode").addEventListener("input",()=>{if(current()&&!locked){current().code=$("shaderCode").value;onChange("code")}});
  $("shaderApplyCode").onclick=()=>{if(!locked)onApply()};
  $("shaderCopy").onclick=async()=>{if(!current())return;try{await navigator.clipboard.writeText(current().code)}catch{$("shaderCode").focus();$("shaderCode").select()}};
- return {restorePreset(id){const r=records.find(r=>r.id===id);if(!r)return null;layers=[preset(r)];selected=0;presetId=r.id;choose(id);lastChoice=id;note(true);render();return r},read:()=>({shaderLayers:normalize(layers),shaderPresetId:presetId}),write(c){layers=normalize(c.shaderLayers);presetId=c.shaderPresetId||"";if(presetId&&byId(presetId)){choose(presetId);lastChoice=presetId;note(true)}selected=0;render()},lock(v){if(locked===v)return;locked=v;for(const el of $("shaderStudio").querySelectorAll("button,input,select,textarea"))el.disabled=v;if(!v)render()},show(v){$("shaderStudio").hidden=!v;},reset(){layers=[];selected=0;presetId="";render()}};
+ return {restorePreset(id){const pr=physicalRecord(id);if(pr){layers=[physicalLayer(pr)];selected=0;presetId=pr.id;physicalChoose(pr.options);render();return pr;}const r=records.find(r=>r.id===id);if(!r)return null;layers=[preset(r)];selected=0;presetId=r.id;choose(id);lastChoice=id;note(true);render();return r},read:()=>({shaderLayers:normalize(layers),shaderPresetId:presetId}),write(c){layers=normalize(c.shaderLayers);presetId=c.shaderPresetId||"";if(presetId&&byId(presetId)){choose(presetId);lastChoice=presetId;note(true)}else if(physical?.fromId(presetId)&&$("physicalGroup"))physicalChoose(physical.fromId(presetId));selected=0;render()},lock(v){if(locked===v)return;locked=v;for(const el of $("shaderStudio").querySelectorAll("button,input,select,textarea"))el.disabled=v;if(!v){render();if(physical&&$("physicalGroup"))physicalUpdate();}},show(v){$("shaderStudio").hidden=!v;},reset(){layers=[];selected=0;presetId="";render()}};
 }
 return {sources,records:lightningRecords.concat(catalog.records),parameters,layer,normalize,preset,createRenderer,setup};
 })({
