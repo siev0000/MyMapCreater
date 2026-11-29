@@ -9,6 +9,10 @@
 
 ## 最新の再開地点（2026-11-30 JST）
 
+### 効果音制作 v4 固定再生バー
+- 再生・停止・ループ・再生時刻をメイン先頭のstickyバーへ移動。全画面スクロール中に上端固定。既存DOM IDと再生処理・生成処理は不変。ID重複なし・配置を静的確認。実ブラウザー/スマホスクロール・Pages配信未確認。
+- プレビュー https://siev0000.github.io/MyMapCreater/tools/sound-creator/?v=4 。
+
 ### 効果音制作 v3 試聴修正
 - 無音の報告に対し生成WAVの標準audio直接再生、音量初期75%、試聴専用ピーク補正、660Hz音声テストと状態表示を追加。生成波形・56種・WAV出力は不変。原因特定・実機試聴・Pages配信は未確認。
 - プレビュー https://siev0000.github.io/MyMapCreater/tools/sound-creator/?v=3 。次は音声テストと標準プレーヤーで確認。
