@@ -155,6 +155,51 @@ Object.assign(bodies,{
  "counter":"float x=mix(-.6,.72,smoothstep(.05,.63,q));float z=(1.-smoothstep(.005,.045,abs(p.y-.22*p.x)))*step(p.x,x)*smoothstep(x-.75,x-.12,p.x);float core=exp(-length(p-vec2(x,.22*x))*18.);return vec4(mix(vec3(.66,.87,1.),vec3(1.),sat(z+core)),sat((z+core)*e));"
 });
 
+
+// Contact coordinates in the unrotated part at the indicated local time.
+// Arc attacks use an approximate blade contact; flight and ground anchors follow the shader.
+const contactSpecs={
+ "physical-thrust":[.52,-.04+.66*Math.cos(-.12),-.13+.66*Math.sin(-.12)],
+ "physical-slash":[.55,.20,.16],
+ spin:[.55,.42,0],pierce:[.62,.80,0],
+ arrow:[.82,-.75+1.5*.82+.05,0],bullet:[.82,-.8+1.6*.82,0],scatter:[.82,-.76+1.52*.82,0],
+ cannon:[.82,-.72+1.44*.82,0],
+ knife:[.82,-.73+1.46*.82,.18*Math.sin(Math.PI*.82)],
+ javelin:[.82,-.73+1.46*.82+.29*Math.cos(.35*Math.cos(Math.PI*.82)),.25*Math.sin(Math.PI*.82)+.29*Math.sin(.35*Math.cos(Math.PI*.82))],
+ stone:[.82,-.73+1.46*.82,.45*Math.sin(Math.PI*.82)],
+ bomb:[.80,-.68+1.36*.80,.40*Math.sin(Math.PI*.80)],
+ wave:[.82,-.62+1.17*.82+.11,0],
+ claw:[.55,.20,-.10],fang:[.55,0,0],charge:[.66,.62+.32*.62,0],
+ crack:[.55,.35,-.30],ground:[.55,0,-.32],debris:[.55,0,-.32],
+ guard:[.55,.40,0],shield:[.55,.32,0],
+ "slash-thin":[.55,.37,.16],"slash-heavy":[.55,.38,.16],"slash-draw":[.54,.78,.06+.16*.78],
+ "thrust-quick":[.70,.76,0],"thrust-heavy":[.70,.76,0],"thrust-drill":[.70,.76,0],
+ "shot-fast":[.82,-.78+1.56*.82,0],"shot-pierce":[.82,-.78+1.56*.82,0],"shot-blast":[.80,-.78+1.56*.80,0],
+ "throw-axe":[.82,-.68+1.36*.82,.25*Math.sin(Math.PI*.82)],
+ "throw-boomerang":[.50,.70,0],"throw-volley":[.82,-.73+1.46*.82,.15*Math.sin(Math.PI*.82)],
+ "wave-thin":[.82,-.60+1.14*.82+.10,0],"wave-double":[.82,-.60+1.14*.82+.10,0],"wave-wide":[.82,-.60+1.14*.82+.10,0],
+ "claw-heavy":[.55,.20,-.10],"ground-crater":[.55,0,-.31],"ground-spray":[.55,0,-.34],"ground-dust":[.55,0,-.32],
+ "guard-break":[.55,.36,0],"parry-flash":[.55,0,0],counter:[.63,.72,.22*.72]
+};
+function comboPlacement(a,count,i,scale){
+ const impact=impactPlacement(a,count,i,scale);if(impact)return impact;
+ if(count===1||a.part==="none")return null;
+ const spec=contactSpecs[a.part];if(!spec)throw Error("連撃の命中基準が未登録: "+a.part);
+ const [approach,cx,cy]=spec,[dx,dy,da]=impactPatterns[count][i];
+ const ground=a.category==="地面攻撃",guard=a.category==="防御"&&a.id!=="counter";
+ const slash=a.category==="斬撃"||a.part==="physical-slash";
+ const base=a.id==="cross"?(i===0?-38:52):a.rotation;
+ // Ground stays on its original horizontal plane. Guard orientation stays unchanged.
+ // Slash rotation describes the blade arc, not the attacker's side.
+ const rotation=ground||guard||a.id==="cross"?base:slash?Math.max(-65,Math.min(65,base+da*.55)):Math.max(-35,Math.min(35,base+da*.65));
+ const actualScale=scale*(a.id==="wave-large"?1.24:1);
+ const rad=rotation*Math.PI/180,br=base*Math.PI/180;
+ const anchorX=actualScale*(cx*Math.cos(br)-cy*Math.sin(br));
+ const anchorY=actualScale*(cx*Math.sin(br)+cy*Math.cos(br));
+ const targetX=anchorX+dx*(ground?3:1.35),targetY=anchorY+(ground?0:dy*(guard?.65:1));
+ return {rotation,x:targetX-actualScale*(cx*Math.cos(rad)-cy*Math.sin(rad)),y:targetY-actualScale*(cx*Math.sin(rad)+cy*Math.cos(rad)),targetX,targetY,approach};
+}
+
 const definitions=Object.entries(bodies).map(([id,code])=>({id:"attackfx-"+id,version:1,name:"物理・"+id,category:"物理攻撃・追加",view:"BOTH",duration:.5,description:"物理攻撃制作素材",dependencies:["fire-common@1"],params:[],body:"if(q<=0.||q>=1.)return vec4(0.);float e=smoothstep(0.,.045,q)*(1.-smoothstep(.72,1.,q));"+code}));
 const find=(rows,id)=>rows.find(x=>x.id===id);
 function options(raw={}){const a=find(attacks,raw.attack)||attacks[0],h=find(hits,raw.hit)||hits[0],s=find(strengths,raw.strength)||strengths[1];let count=Math.max(1,Math.min(4,Math.round(Number(raw.count)||1)));if(a.id==="rapid")count=Math.max(2,count);if(a.id==="cross")count=2;if(a.id==="hit-only")count=1;return {attack:a.id,hit:a.id==="hit-only"&&h.id==="none"?"flash":h.id,strength:s.id,count};}
@@ -167,24 +212,24 @@ function build(raw={}){
   const ms=v=>Math.round(v*1000)/1000;
   const add=(part,begin,end,rotation=0,scale=1,x=0,y=0)=>{begin=ms(begin);end=ms(end);const p=C.instance(part,"p"+parts.length,begin,end,1);p.rotation=rotation;p.scale=scale;p.x=p.endX=x;p.y=p.endY=y;if("powerScale" in p.params)p.params.powerScale=s.power;parts.push(p);duration=Math.max(duration,end);};
   if(a.part!=="none"){
-   if(old&&a.id!=="cross"){const part=a.part+"-"+o.count,d=C.get(part,1);add(part,0,d.duration,a.rotation,s.scale);}
+   if(old&&o.count===1){const part=a.part+"-1",d=C.get(part,1);add(part,0,d.duration,a.rotation,s.scale);}
    else for(let i=0;i<o.count;i++){
     const begin=i*step,part=old?a.part+"-1":"attackfx-"+a.part,d=old?C.get(part,1).duration:a.duration;
-    const placement=impactPlacement(a,o.count,i,s.scale);
+    const placement=comboPlacement(a,o.count,i,s.scale);
     add(part,begin,begin+d,placement?placement.rotation:a.id==="cross"?(i===0?-38:52):a.rotation,s.scale*(a.id==="wave-large"?1.24:1),placement?.x??0,placement?.y??0);
    }
   }
   if(h.id!=="none"){const special=["heavy-impact","piercing-impact"].includes(h.id),part=special?"attackfx-hit-"+h.id:"hit-"+h.id,d=C.get(part,1);for(let i=0;i<o.count;i++){
-   const ranged=["射撃","投擲","斬撃波"].includes(a.category),placement=impactPlacement(a,o.count,i,s.scale);
+   const ranged=["射撃","投擲","斬撃波"].includes(a.category),placement=comboPlacement(a,o.count,i,s.scale);
    const begin=a.part==="none"?0:i*step+a.duration*(placement?placement.approach:ranged?.82:a.category==="打撃"?.48:.55);
    add(part,begin,begin+d.duration,special&&placement?placement.rotation:0,(a.part==="none"?1:.74)*s.scale,placement?placement.targetX:a.part==="none"?0:ranged?.50:a.category==="打撃"?.14:.04,placement?.targetY??0);
   }}
-  if((a.id==="bomb"||a.id==="shot-blast")&&h.id==="none"){for(let i=0;i<o.count;i++){const begin=i*step+a.duration*.8;add("hit-ring",begin,begin+.40,0,s.scale,.5,0);add("hit-dust",begin,begin+.65,0,s.scale,.5,0);}}
+  if((a.id==="bomb"||a.id==="shot-blast")&&h.id==="none"){for(let i=0;i<o.count;i++){const placement=comboPlacement(a,o.count,i,s.scale),begin=i*step+a.duration*(placement?.approach??.8),x=placement?.targetX??.5,y=placement?.targetY??0;add("hit-ring",begin,begin+.40,0,s.scale,x,y);add("hit-dust",begin,begin+.65,0,s.scale,x,y);}}
   const name=a.name+(o.count>1?"・"+o.count+"連撃":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
   const c=C.create(duration,"SIDE");c.name=name;c.parts=parts;const compiled=C.compile(c);
   return {id:idFor(o),name,category:a.category,duration,color:"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。",options:o,source:compiled.source,composition:compiled.composition};
  });
 }
-return {attacks,hits,strengths,definitions,options,idFor,fromId,build,impactPlacement};
+return {attacks,hits,strengths,definitions,options,idFor,fromId,build,impactPlacement,comboPlacement};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;

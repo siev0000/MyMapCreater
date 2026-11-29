@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,61);assert.equal(P.build({attack:"slash",count:4}).composition.parts[0].partId,"physical-slash-4");assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
+assert.equal(P.attacks.length,61);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="physical-slash-1").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
 
 assert.equal(P.hits.length,8);
 for(const attack of ["blunt","smash","upper","shock"]){const r=P.build({attack,count:4});assert.equal(r.composition.parts.length,4);assert.ok(r.source.includes("float rush="));}
@@ -26,3 +26,20 @@ for(const a of impacts)for(const strength of P.strengths)for(let count=1;count<=
  }
  assert.equal(points.size,count);assert.ok(count===1||angles.size>1);
 }
+
+for(const a of P.attacks.filter(a=>a.id!=="hit-only"))for(const strength of P.strengths)for(let count=2;count<=4;count++){
+ const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count,ps=r.composition.parts;
+ assert.equal(ps.length,n*2);
+ const points=new Set();
+ for(let i=0;i<n;i++){
+  const p=ps[i],h=ps[n+i],v=P.comboPlacement(a,n,i,strength.scale);
+  assert.ok(v&&Math.abs(p.x-v.x)<.001&&Math.abs(p.y-v.y)<.001);
+  assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);
+  assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);
+  assert.ok(Math.cos(p.rotation*Math.PI/180)>0);
+  if(a.category==="地面攻撃"){assert.equal(p.rotation,0);assert.equal(p.y,0);}
+  points.add(h.x+","+h.y);
+ }
+ assert.equal(points.size,n);
+}
+for(const attack of ["bomb","shot-blast"]){const r=P.build({attack,count:4});for(let i=0;i<4;i++){const p=P.comboPlacement(P.attacks.find(a=>a.id===attack),4,i,1);for(const h of r.composition.parts.slice(4+i*2,6+i*2)){assert.ok(Math.abs(h.x-p.targetX)<.001&&Math.abs(h.y-p.targetY)<.001);}}}
