@@ -48,3 +48,16 @@ for(const [options,k] of [[{disaster:"fire"},"background"],[{disaster:"eruption"
 const ease=t=>t*t*(3-2*t),field=(x,y)=>Math.sin(x*1.13+y*.57)*.3+Math.cos(y*1.7-x*.4)*.2+.5;
 function loopSample(x,y,t,dx,dy){t=M.scenePhase(t);return (1-ease(t))*field(x+dx*t,y+dy*t)+ease(t)*field(x+dx*(t-1),y+dy*(t-1));}
 for(const [dx,dy] of [[0,-3],[2,0],[-1.5,0]])for(let i=0;i<100;i++){const x=i*.731,y=i*.327,e=1e-6,a=loopSample(x,y,0,dx,dy),b=loopSample(x,y,1-e,dx,dy),c=loopSample(x,y,e,dx,dy);assert.equal(loopSample(x,y,1,dx,dy),a);assert.ok(Math.abs(a-b)<1e-5);assert.ok(Math.abs((c-a)/e-(a-b)/e)<1e-4);}
+
+assert.equal(M.editableScene().imageFormat,"png");
+assert.equal(M.editableScene().webpQuality,100);
+assert.equal(M.editableScene({imageFormat:"jpg",webpQuality:110}).imageFormat,"png");
+assert.equal(M.editableScene({webpQuality:0}).webpQuality,1);
+const webpScene=M.editableScene({baseTerrain:"forest",imageFormat:"webp",webpQuality:87});
+assert.equal(M.imageSpec(webpScene).mime,"image/webp");assert.equal(M.imageSpec(webpScene).quality,.87);
+assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(webpScene))),webpScene);
+for(const job of M.batchPlan(webpScene,M.groups.base,Object.keys(M.batchPeriods))){assert.equal(job.state.imageFormat,"webp");assert.equal(job.state.webpQuality,87);}
+(async()=>{for(const format of ["png","webp"]){const spec=M.imageSpec({imageFormat:format,webpQuality:87});const blob=await M.encodeImage({toBlob(cb,mime,q){assert.equal(mime,spec.mime);assert.equal(q,spec.quality);cb({type:mime});}},spec);assert.equal(blob.type,spec.mime);}
+await assert.rejects(M.encodeImage({toBlob(cb){cb({type:"image/png"});}},M.imageSpec(webpScene)));
+await assert.rejects(M.encodeImage({toBlob(cb){cb(null);}},M.imageSpec(webpScene)));
+})().catch(e=>{console.error(e);process.exitCode=1;});
