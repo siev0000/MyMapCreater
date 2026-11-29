@@ -101,5 +101,15 @@ function composedSource(s,k){let id=s.baseTerrain;if(s.landmark&&(k==="backgroun
 function sceneSource(s,k){return s.code[k]||(s.mode==="legacy"?themeSources[s.theme][k]:composedSource(s,k));}
 function filename(s){return s.mode==="legacy"?s.theme:[s.baseTerrain,s.special,...s.extras,...s.environment,s.landmark].filter(Boolean).join("+");}
 
-const api={groups,preset,filename,themes,themeSources,layers,names,defaults,normalize:normalizeScene,sources,source:sceneSource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+
+const weatherRows=[["none","なし（晴れ）",null],["clouds","曇り","magic-cs-455-sustain"],["rain","雨","magic-cs-299-sustain"],["fog","霧・冷霧","magic-cs-277-sustain"],["snow","雪","magic-cs-278-sustain"],["snowfall","雪景色","magic-cs-272-sustain"],["blizzard","吹雪","magic-cs-282-sustain"],["ground-snow","地吹雪","magic-cs-286-sustain"],["wind","強風","magic-cs-460-sustain"],["storm","大嵐","magic-cs-468-sustain"],["rainstorm","暴風雨","magic-cs-470-sustain"],["sandstorm","砂嵐","magic-cs-497-sustain"],["duststorm","砂塵暴風","magic-cs-467-sustain"],["thundercloud","雷雲","thunder-thundercloud-sustain"],["thunder-rain","雷雨","thunder-thunder-rain-sustain"],["supercell","巨大積乱雲","thunder-supercell-sustain"],["poison-fog","毒霧","magic-cs-357-sustain"]];
+const weather=Object.fromEntries(weatherRows.map(([id,name,sourceId])=>[id,{id,name,sourceId}]));
+function weatherSource(id,studio){const r=weather[id];if(!r||!r.sourceId)return null;const record=studio.records.find(x=>x.id===r.sourceId&&x.loop),original=studio.sources[r.sourceId];if(!record||typeof original!=="string")throw Error("持続エフェクトが見つかりません: "+r.sourceId);
+const main=/void main\(\)\{vec2 p=\(vUv-\.5\)\*2\.;p\*=vec2\(max\(1\.,uAspect\),max\(1\.,1\.\/uAspect\)\);p\/=max\(\.1,uSize\);gl_FragColor=effect\(p,uTime,uProgress\);\}\s*$/;
+if(!main.test(original))throw Error("天候GLSLの座標形式が未対応: "+r.sourceId);
+return {record,code:original.replace(main,"void main(){vec2 p=(vUv-.5)*2.;p.x*=1.12;gl_FragColor=effect(p,uTime,uProgress);}")};}
+function weatherSettings(s,studio){const w=weatherSource(s.weather,studio);if(!w)return null;const [width,height]=[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)];return {width,height,duration:w.record.duration,speed:1,size:100,glow:45,seed:s.seed,color:w.record.color||"#b9d9ef",core:"#ffffff",shape:"lightning",shaderLayers:[studio.layer({name:weather[s.weather].name,code:w.code})]};}
+function normalizeWeather(raw,s){s.weather=Object.prototype.hasOwnProperty.call(weather,raw.weather)?raw.weather:"none";const bound=(v,lo,hi,d)=>v!=null&&v!==""&&Number.isFinite(Number(v))?Math.max(lo,Math.min(hi,Number(v))):d;s.weatherOpacity=bound(raw.weatherOpacity,0,100,75);s.weatherSpeed=bound(raw.weatherSpeed,.25,3,1);s.weatherVisible=raw.weatherVisible!==false;return s;}
+
+const api={weather,weatherSource,weatherSettings,groups,preset,filename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeWeather(raw||{},normalizeScene(raw||{})),sources,source:sceneSource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);

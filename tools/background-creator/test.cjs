@@ -9,3 +9,13 @@ assert.match(M.source(forest,"ground"),/terrainBaseMain/);
 assert.notEqual(M.source(forest,"ground"),M.source(M.normalize(M.preset("forest")),"ground"));
 assert.deepEqual(M.normalize({...forest,extras:["road-1","road-3"]}).extras,["road-3"]);
 for(const id of Object.keys(M.themes)){const p=M.normalize(M.preset(id));assert.deepEqual(M.normalize(JSON.parse(JSON.stringify(p))),p);for(const k of M.layers){const src=M.source(p,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));assert.equal(src.split("{").length,src.split("}").length);}}
+
+assert.equal(Object.keys(M.weather).length,17);
+assert.equal(M.normalize().weather,"none");
+assert.equal(M.normalize({weather:"rain",weatherOpacity:110,weatherSpeed:.1}).weatherOpacity,100);
+assert.equal(M.normalize({weather:"rain",weatherSpeed:.1}).weatherSpeed,.25);
+const catalog=require("../effect-creator/magic-catalog.js");
+const lightning=require("../effect-creator/lightning-presets.js");
+const fs=require("node:fs"),path=require("node:path");
+const studio=new Function("MagicCatalog","LightningEffects",fs.readFileSync(path.join(__dirname,"../effect-creator/shader-studio.js"),"utf8")+"\nreturn ShaderStudio;")(catalog,lightning);
+for(const id of Object.keys(M.weather)){const s=M.normalize({weather:id});const p=M.weatherSettings(s,studio);if(id==="none"){assert.equal(p,null);continue;}assert.ok(p.shaderLayers[0].code.includes("p.x*=1.12"));assert.deepEqual(M.normalize(JSON.parse(JSON.stringify(s))),s);for(const k of M.layers)assert.equal(M.source(s,k),M.source(M.normalize(),k));}
