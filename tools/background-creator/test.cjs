@@ -27,3 +27,15 @@ assert.equal(M.editableScene({theme:"forest",code:{ground:"void main(){}"}}).cod
 for(const [key,options] of Object.entries(M.sceneryCatalog))for(const id of Object.keys(options)){const s=M.editableScene({[key]:id});assert.equal(s[key],id);assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(s))),s);for(const k of M.layers){const src=M.source(s,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
 assert.equal(M.animated(M.editableScene({motion:"auto"})),true);
 assert.equal(M.animated(M.editableScene({motion:"auto",interior:"house"})),false);
+
+const batchBase=M.editableScene({baseTerrain:"forest",weather:"rain",period:"night",extras:["road-2"],season:"winter",code:{ground:"void main(){}"}});
+const beforeBatch=JSON.stringify(batchBase);
+const jobs=M.batchPlan(batchBase,["forest","desert","forest","unknown"],["night","day","day"],{keep:true});
+assert.equal(jobs.length,4);assert.equal(JSON.stringify(batchBase),beforeBatch);
+for(const job of jobs){assert.equal(job.state.weather,"none");assert.deepEqual(job.state.code,{});assert.deepEqual(job.state.extras,["road-2"]);assert.equal(job.state.season,"winter");}
+const allJobs=M.batchPlan(batchBase,M.groups.base,Object.keys(M.batchPeriods));
+assert.equal(allJobs.length,42);assert.equal(new Set(allJobs.map(x=>x.id)).size,42);
+for(const job of allJobs){assert.equal(job.state.season,"normal");assert.deepEqual(job.state.extras,[]);assert.equal(job.state.weather,"none");for(const k of M.layers)assert.match(M.source(job.state,k),/void main\(\)/);}
+assert.throws(()=>M.batchPlan(batchBase,[],["day"]));
+assert.throws(()=>M.batchPlan(batchBase,["forest"],[]));
+assert.throws(()=>M.batchPlan({interior:"temple"},["forest"],["day"]));

@@ -140,5 +140,23 @@ function scenerySource(s,k){if(s.code[k])return s.code[k];const src=s.interior==
 function animated(s){return s.interior==="none"&&(s.motion!=="none"||s.disaster!=="none");}
 function sceneryFilename(s){return [filename(s),...Object.keys(sceneryCatalog).filter(k=>s[k]!==sceneryDefaults[k]&&k!=="motion").map(k=>s[k])].join("+");}
 
-const api={sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+
+const batchPeriods={day:"昼",sunset:"夕方",night:"夜"};
+function batchPlan(raw,terrainIds,periodIds,options={}){
+ const base=normalizeScenery(raw||{},editableScene(raw||{}));
+ const terrain=groups.base.filter(k=>Array.isArray(terrainIds)&&terrainIds.includes(k));
+ const periods=Object.keys(batchPeriods).filter(k=>Array.isArray(periodIds)&&periodIds.includes(k));
+ if(!terrain.length||!periods.length)throw Error("基本地形と時間帯を1つ以上選んでください");
+ if(base.interior!=="none")throw Error("室内を「屋外」にしてから地形一括出力してください");
+ if(terrain.length*periods.length>42)throw Error("最大42組までです");
+ const keep=options.keep===true;
+ const jobs=[];
+ for(const id of terrain)for(const period of periods){
+  const s=normalizeScenery({...base,baseTerrain:id,theme:id,period,mode:"layers",code:{},weather:"none",...(keep?{}:{special:"",environment:[],extras:[],landmark:"",...sceneryDefaults})},editableScene({...base,baseTerrain:id,theme:id,period,mode:"layers",code:{},weather:"none",...(keep?{}:{special:"",environment:[],extras:[],landmark:""})}));
+  jobs.push({id:id+"/"+period,terrain:id,period,state:s});
+ }
+ return jobs;
+}
+
+const api={batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);
