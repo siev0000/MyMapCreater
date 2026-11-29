@@ -53,3 +53,5 @@ for(const id of ["claw","fang","tail","tail-sweep","charge","wing","wing-flap","
 assert.equal(P.attacks.find(a=>a.id==="tail").name,"尾の突き");assert.equal(P.attacks.find(a=>a.id==="tail-sweep").name,"尾の回転薙ぎ払い");assert.equal(P.build({attack:"tail"}).composition.parts[0].partId,"attackfx-tail-sweep");assert.equal(P.build({attack:"tail-sweep"}).composition.parts[0].partId,"attackfx-tail-low-sweep");
 
 assert.equal(P.attacks.find(a=>a.id==="wing").name,"翼の横薙ぎ");assert.equal(P.attacks.find(a=>a.id==="wing-flap").name,"翼の羽ばたき・突風");for(const id of ["tail-sweep","wing","wing-flap"]){const a=P.attacks.find(a=>a.id===id);for(let i=0;i<4;i++)assert.equal(P.comboPlacement(a,4,i,1).rotation,0);}
+
+for(const [id,x,y,approach] of [["tail-sweep",.62,-.25,.67],["wing",.62,0,.64],["wing-flap",.65,-.19,.78]]){const a=P.attacks.find(a=>a.id===id),v=P.comboPlacement(a,1,0,1);assert.ok(Math.abs(v.targetX-x)<.001&&Math.abs(v.targetY-y)<.001&&Math.abs(v.approach-approach)<.001);}
