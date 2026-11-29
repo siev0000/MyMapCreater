@@ -4,10 +4,21 @@
 
 更新日：2026-11-30（日本時間）
 対象：siev0000/MyMapCreater / main
-確認した実装・仕様の基準コミット：`8edeabc6a6ba61c4bb1876867402437456274b5e`
+確認した実装・仕様の基準コミット：`79c86acde96f0ab5d634d483e5463aee39d9280d`
 本ファイルと参照案内のみの更新コミットは上記基準に含まない。作業再開時は必ず最新HEADを確認する。
 
 ## 最新の再開地点（2026-11-30 JST）
+
+### エフェクト制作：次チャット再開用要約（2026-11-30 08:38 JST）
+
+- 現行コード確認基準：main `79c86acde96f0ab5d634d483e5463aee39d9280d`。触手追加 `5b36ceeeef5d637f26c3e52843f36b28c9014a1e`、カテゴリ分離・スライム追加 `291f532f6f536fcb164a3f715027c8f8b8a0aef2`。後続の効果音制作変更を保持する。AGENTS.md / docs/README.md は現行基準で404、ルートREADMEと docs/specs/README.md を参照。
+- 最新エフェクト画面：https://siev0000.github.io/MyMapCreater/tools/effect-creator/?v=tentacle-slime-1 。物理90種、独立カテゴリ「触手攻撃」12種（吸盤型6＋スライム型6）。突き・叩きつけ・薙ぎ払い・拘束・乱撃・群。拘束3本、乱撃4本、群5本。IDは tentacle-{thrust,slam,sweep,bind,flurry,field} と slime- 接頭辞付き。吸盤型赤紫、スライム型青緑・吸盤なし・半透明・丸い先端・幅の伸縮。色・強度・1〜4連撃・ヒットは既存設定を利用。新規の本数/太さ/長さ/速度/うねり/吸盤切替UIとスライム着弾飛沫は未実装。命中時の潰れ・飛散は提案段階。
+- 変更ファイル：tools/effect-creator/physical-catalog.js、physical-catalog.test.cjs、index.html、docs/specs/12-effect-creator.md、docs/HANDOFF.md。物理キャッシュ tentacle-slime-1、魔法キャッシュ wind-speed-tornado-1。既存78種の生成結果完全一致、吸盤型6種のGLSL一致、全90×8×3×4=8640入力のJS生成検証成功（追加時点）。全CJSテストの実行・実WebGLコンパイル・描画・Pages配信は未確認。最新HEADで再実行すること。
+- 次の作業：最新HEAD取得→README・本節・対象仕様書確認→物理カテゴリ表示と12種の再生を実ブラウザーで確認→枠外/透明/着点/連撃/出力を確認→ユーザーの次の修正指定を優先。専用調整UIと飛沫は未完候補であり、自動的に作業範囲を広げない。変更後は既存生成結果の比較、テスト、キャッシュ更新、仕様と引き継ぎ更新。
+- 検証環境の注意：fetch_file で effect-components.js が空文字になる事象あり。GitHub contents URL の fetch では本文取得できた。Node相当の検証では thunder-components.js → effect-components.js → physical-catalog.js の依存順を守る。空ファイルを上書きしない。過去のEGL初期化失敗により実描画未確認。
+- 風：突風基準の白黄緑、噴流の矩形輪郭解消、風弾10魔法の飛翔約3倍速、竜巻4魔法5素材の多層渦強化まで実装済み。最新の風は目視待ち。尾の突きは旧演出復元を保持、回転足払いと翼2種は最新改修を維持。
+- 共通：攻撃側左→対象右、背景透過、地表円SIDEは横1:縦0.34、単発は透明終了、発動/持続分離、既存承認素材を無断変更しない。新規制作はGLSL、画像生成AIは事前承認。ゲーム本体・@game_data・Notionは別管理。Codexローカル未push変更は未確認。
+
 
 ### 効果音制作 v6 外部素材加工
 - ユーザー合意：自作音と外部素材の収集・加工・合成を併用。外部素材の非破壊切り出し・速度/音程・音量・フェード・逆再生・加工WAV保存を追加。元音源19件・自作56種を保持。PCM数値確認、実機・Pages未確認。
