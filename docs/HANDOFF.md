@@ -9,6 +9,10 @@
 
 ## 最新の再開地点（2026-11-30 JST）
 
+### 効果音制作 v6 外部素材加工
+- ユーザー合意：自作音と外部素材の収集・加工・合成を併用。外部素材の非破壊切り出し・速度/音程・音量・フェード・逆再生・加工WAV保存を追加。元音源19件・自作56種を保持。PCM数値確認、実機・Pages未確認。
+- https://siev0000.github.io/MyMapCreater/tools/sound-creator/?v=6 。次は素材補充・ローカル取込・レイヤー合成（未実装）。
+
 ### 効果音制作 v5 外部素材
 - CC0外部素材19件（物理12、魔法7）を元バイナリ同梱。出典と用途候補、自作56種との切替・固定バー・元音源保存・波形デコード試行。音質と実機再生・Pages配信は未確認。
 - https://siev0000.github.io/MyMapCreater/tools/sound-creator/?v=5 。出典 `tools/sound-creator/assets/external/SOURCES.md`。不足属性の補充と試聴評価が次。

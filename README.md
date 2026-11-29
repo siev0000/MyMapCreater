@@ -5,7 +5,7 @@
 [ツール選択画面](./index.html) からマップ・名前生成・図形カタログ・エフェクト作成へ移動できます。
 各ツールのヘッダー左端に共通ホームアイコンがあります。押すと未保存の内容が失われる可能性を確認し、OK時のみ選択画面へ戻ります。新規ツールはヘッダーに `data-tool-home` を付け、`shared/tool-home.js` と `shared/tool-home.css` を読み込んで共通化します。検証: `node shared/tool-home.test.cjs`。
 
-- [効果音制作（試作）](./tools/sound-creator/index.html) — 波形プレビュー、DSP合成、56種（物理攻撃27、魔法28、UI1）プリセット、CC0外部素材19件、試聴、WAV・設定JSON入出力。[仕様](./docs/specs/14-sound-creator.md)。
+- [効果音制作（試作）](./tools/sound-creator/index.html) — 波形プレビュー、DSP合成、56種（物理攻撃27、魔法28、UI1）プリセット、CC0外部素材19件・切り出し等の加工、試聴、WAV・設定JSON入出力。[仕様](./docs/specs/14-sound-creator.md)。
 - [背景制作](./tools/background-creator/index.html) — 横スクロール用の39地形の足場・背景・空のGLSL生成、合成プレビュー、個別PNG/WebP・複数地形・全素材ZIP出力。[仕様](./docs/specs/13-background-creator.md)。
 - [エフェクト作成](./tools/effect-creator/index.html) — GLSLを初期描画方式とするアニメーション編集・透過スプライトシート出力。CS雷魔法24種のCanvas/GLSL専用プリセットとGLSL試作（連鎖球雷）、属性別の他魔法320種のGLSL初期制作案、GLSLコード編集・レイヤー合成と制作備考を収録。
 - [GLSL部品組み合わせ制作（試作）](./tools/effect-creator/component-studio.html) — 部品ライブラリ、タイムライン、単体・全体プレビュー、構成保存・透過画像出力。既存魔法の置換はしない。
