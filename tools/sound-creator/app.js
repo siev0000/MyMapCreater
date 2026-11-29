@@ -7,15 +7,26 @@ const definitions=[
 ];
 let p=M.validate({type:"slash",seed:1}),samples=null,ctx=null,source=null,gain=null,playing=false,start=0,raf=0,queued=0;
 const fields={};
-for(const [type,item] of Object.entries(M.presets)){
- const b=document.createElement("button");b.type="button";b.dataset.type=type;b.textContent=item.name;b.addEventListener("click",()=>{p=M.validate({type,seed:p.seed});refresh();});$("presets").append(b);
+const filters=["物理攻撃","魔法","UI"];
+let currentCategory=M.categories[p.type][0];
+const categoryBar=document.createElement("div");categoryBar.className="category-bar";categoryBar.setAttribute("aria-label","分類");$("presets").before(categoryBar);
+for(const cat of filters){const b=document.createElement("button");b.type="button";b.dataset.category=cat;b.textContent=cat;b.addEventListener("click",()=>{currentCategory=cat;renderPresets();});categoryBar.append(b);}
+function renderPresets(){
+ $("presets").replaceChildren();
+ for(const b of categoryBar.children)b.setAttribute("aria-pressed",String(b.dataset.category===currentCategory));
+ const groups=new Map();
+ for(const [type,item] of Object.entries(M.presets)){
+ const [cat,group]=M.categories[type];if(cat!==currentCategory)continue;
+ if(!groups.has(group)){const box=document.createElement("div");box.className="preset-group";const label=document.createElement("div");label.className="preset-group-label";label.textContent=group;const buttons=document.createElement("div");buttons.className="preset-buttons";box.append(label,buttons);$("presets").append(box);groups.set(group,buttons);}
+ const b=document.createElement("button");b.type="button";b.dataset.type=type;b.textContent=item.name;b.setAttribute("aria-pressed",String(type===p.type));b.addEventListener("click",()=>{p=M.validate({type,seed:p.seed});refresh();});groups.get(group).append(b);
+ }
 }
 for(const [key,name,unit,step,help] of definitions){
  const div=document.createElement("div");div.className="control";const label=document.createElement("label");label.htmlFor="param-"+key;label.textContent=name;const output=document.createElement("output");label.append(output);const input=document.createElement("input");input.type="range";input.id="param-"+key;input.min=M.ranges[key][0];input.max=M.ranges[key][1];input.step=step;const hint=document.createElement("small");hint.textContent=help;div.append(label,input,hint);$("controls").append(div);fields[key]={input,output,unit};
  input.addEventListener("input",()=>{p[key]=Number(input.value);output.textContent=display(key);stop();cancelAnimationFrame(queued);queued=requestAnimationFrame(generate);});
 }
 function display(key){return (key==="duration"?p[key].toFixed(2):key==="decay"?p[key].toFixed(1):Math.round(p[key]))+" "+fields[key].unit;}
-function refresh(){for(const [key,f] of Object.entries(fields)){f.input.value=p[key];f.output.textContent=display(key);}for(const b of $("presets").children)b.setAttribute("aria-pressed",String(b.dataset.type===p.type));$("seed").value=p.seed;generate();}
+function refresh(){for(const [key,f] of Object.entries(fields)){f.input.value=p[key];f.output.textContent=display(key);}currentCategory=M.categories[p.type][0];renderPresets();$("seed").value=p.seed;generate();}
 function generate(){cancelAnimationFrame(queued);stop();samples=M.synth(p,RATE);let peak=0;for(const x of samples)peak=Math.max(peak,Math.abs(x));$("info").textContent=p.duration.toFixed(2)+" 秒 / 44.1 kHz / ピーク "+Math.round(peak*100)+"%";$("status").textContent="生成完了。再生して確認できます。";draw();}
 function draw(position=null){
  const c=$("wave"),rect=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(rect.width*d)),h=Math.max(1,Math.round(rect.height*d));
