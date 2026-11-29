@@ -174,5 +174,33 @@ function batchPlan(raw,terrainIds,periodIds,options={}){
  return jobs;
 }
 
-const api={imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+
+function allAssetPlan(raw={}){
+ const input=normalizeScenery(raw,editableScene(raw));
+ // Reproducible reference assets, independent of current editing choices.
+ const common={...defaults,width:input.width,height:input.height,pixel:input.pixel,seed:input.seed,imageFormat:input.imageFormat,webpQuality:input.webpQuality,weatherOpacity:input.weatherOpacity,weatherSpeed:input.weatherSpeed,code:{},mode:"layers"};
+ const jobs=[];
+ function add(id,category,label,kind,patch){
+  const r={...common,...preset(patch.baseTerrain||"grassland"),...patch};
+  const s=normalizeScenery(r,editableScene(r));
+  jobs.push({id,category,label,kind,state:s});
+ }
+ for(const [group,ids] of Object.entries(groups))for(const id of ids)for(const period of Object.keys(batchPeriods)){
+  const p=preset(id);add("terrain/"+group+"/"+id+"/"+period,"terrain",themes[id].name+"・"+batchPeriods[period],"static",{...p,period});
+ }
+ const representative={settlement:{bridge:"river",harbor:"sea",castle:"hills"},altitude:{highland:"mountain",clouds:"mountain",sky:"hills"},props:{crystals:"cave"},motion:{water:"river",lava:"lava",wind:"forest",auto:"mountain",cloud:"grassland"},disaster:{fire:"forest",flood:"river",typhoon:"sea",eruption:"volcano"}};
+ for(const key of ["settlement","interior","season","altitude","celestial","props","motion","disaster"]){
+  for(const [id,label] of Object.entries(sceneryCatalog[key])){
+   if(id===sceneryDefaults[key])continue;
+   const kind=key==="motion"||key==="disaster"?"animated":"static";
+   const period=key==="celestial"&&id!=="sun"?"night":"day";
+   add("scenery/"+key+"/"+id,key,label,kind,{baseTerrain:representative[key]?.[id]||"grassland",[key]:id,period});
+  }
+ }
+ for(const w of Object.values(weather))if(w.sourceId)add("weather/"+w.id,"weather",w.name,"weather",{weather:w.id});
+ return jobs;
+}
+function allAssetSummary(raw){const jobs=allAssetPlan(raw);const staticSets=jobs.filter(j=>j.kind==="static").length,animatedSets=jobs.filter(j=>j.kind==="animated").length,weatherSets=jobs.filter(j=>j.kind==="weather").length;return {staticSets,animatedSets,weatherSets,total:jobs.length,images:staticSets*3+animatedSets*3+weatherSets*2};}
+
+const api={allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);

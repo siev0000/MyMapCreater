@@ -61,3 +61,9 @@ for(const job of M.batchPlan(webpScene,M.groups.base,Object.keys(M.batchPeriods)
 await assert.rejects(M.encodeImage({toBlob(cb){cb({type:"image/png"});}},M.imageSpec(webpScene)));
 await assert.rejects(M.encodeImage({toBlob(cb){cb(null);}},M.imageSpec(webpScene)));
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const allAssetBase=M.editableScene({baseTerrain:"forest",interior:"temple",imageFormat:"webp",webpQuality:82,seed:123,weather:"rain",extras:["road-2"],code:{ground:"void main(){}"}});
+const allAssetSnapshot=JSON.stringify(allAssetBase),allAssets=M.allAssetPlan(allAssetBase);
+assert.deepEqual(M.allAssetSummary(allAssetBase),{staticSets:148,animatedSets:9,weatherSets:16,total:173,images:503});
+assert.equal(new Set(allAssets.map(j=>j.id)).size,173);assert.equal(JSON.stringify(allAssetBase),allAssetSnapshot);
+for(const j of allAssets){const s=j.state;assert.equal(s.imageFormat,"webp");assert.equal(s.webpQuality,82);assert.equal(s.seed,123);assert.deepEqual(s.code,{});if(j.kind==="animated")assert.ok(M.animated(s));if(j.kind==="weather")assert.ok(M.weatherSettings(s,studio));for(const k of M.layers){const src=M.source(s,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}

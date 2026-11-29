@@ -14,7 +14,7 @@ function renderLayers(){for(const k of M.layers)renderOne(state,programs[k].p,bu
 function composite(target,x,view="all",seam=false,visibility=true){const c=target.getContext("2d"),w=state.width,h=state.height;c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;for(const k of ["sky","background","ground"]){if(view!=="all"&&view!==k)continue;if(view==="all"&&visibility&&!state.visible[k])continue;const o=seam?Math.floor(w/2):Math.floor(M.offset(k,x,w));c.drawImage(buffers[k],-o,0);if(o)c.drawImage(buffers[k],w-o,0);}if(view==="weather"||(view==="all"&&state.weatherVisible))paintWeather(c,weatherTime,view==="weather");if(seam){c.fillStyle="#fff8";c.fillRect(Math.floor(w/2),0,1,h);}}
 function draw(){if(!valid)return;if(canvas.width!==state.width||canvas.height!==state.height){canvas.width=state.width;canvas.height=state.height;}composite(canvas,distance,$("view").value,$("seam").checked);$("time").textContent=Math.round(distance)+" px";$("seek").value=Math.round((distance%state.width)/state.width*1000);dirty=false;}
 function tick(now){if(playing&&last){const dt=Math.min(.1,(now-last)/1000);distance=(distance+dt*state.speed)%(state.width*100);weatherTime+=dt*state.weatherSpeed;sceneTime=M.advanceScenePhase(sceneTime,dt);if(M.animated(state)&&now-lastSceneFrame>=100){renderLayers();lastSceneFrame=now;}dirty=true;}last=now;if(dirty&&valid){try{draw();}catch(e){playing=false;dirty=false;status("描画失敗： "+e.message);}}requestAnimationFrame(tick);}
-function sync(){const format=M.imageSpec(state);$("webpQualityField").hidden=format.ext!=="webp";updateBatchCount();$("weatherVisible").checked=state.weatherVisible;const w=M.weather[state.weather];$("weatherSourceInfo").textContent=w.sourceId?"再利用元： "+w.sourceId:"天候なし";$("weatherSheet").disabled=!w.sourceId;$("layerSheet").disabled=!M.animated(state);$("compositionSummary").textContent=M.filename(state).split("+").map(id=>M.themes[id]?.name||id).join(" ＋ ");for(const el of document.querySelectorAll("[data-group]"))el.checked=state[el.dataset.group].includes(el.value);for(const el of document.querySelectorAll("[data-field]"))el.value=state[el.dataset.field];for(const el of document.querySelectorAll("[data-visible]"))el.checked=state.visible[el.dataset.visible];for(const el of document.querySelectorAll("[data-read]"))el.textContent=state[el.dataset.read]+"%";}
+function sync(){const format=M.imageSpec(state);$("webpQualityField").hidden=format.ext!=="webp";updateBatchCount();updateAllAssetCount();$("weatherVisible").checked=state.weatherVisible;const w=M.weather[state.weather];$("weatherSourceInfo").textContent=w.sourceId?"再利用元： "+w.sourceId:"天候なし";$("weatherSheet").disabled=!w.sourceId;$("layerSheet").disabled=!M.animated(state);$("compositionSummary").textContent=M.filename(state).split("+").map(id=>M.themes[id]?.name||id).join(" ＋ ");for(const el of document.querySelectorAll("[data-group]"))el.checked=state[el.dataset.group].includes(el.value);for(const el of document.querySelectorAll("[data-field]"))el.value=state[el.dataset.field];for(const el of document.querySelectorAll("[data-visible]"))el.checked=state.visible[el.dataset.visible];for(const el of document.querySelectorAll("[data-read]"))el.textContent=state[el.dataset.read]+"%";}
 function change(raw){try{const next=M.editableScene(raw);prepareWeather(next);prepare(next);state=next;valid=false;renderLayers();sync();status("");return true;}catch(e){status("描画失敗： "+e.message);sync();return false;}}
 function selectTab(k){tab=k;for(const b of document.querySelectorAll("[data-tab]"))b.setAttribute("aria-selected",String(b.dataset.tab===k));for(const p of document.querySelectorAll("[data-pane]"))p.hidden=p.dataset.pane!==k;$("editor").hidden=!M.layers.includes(k);if(M.layers.includes(k)){$("shader").value=M.source(state,k);$("view").value=k;}else $("view").value="all";dirty=true;}
 for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>{if(M.layers.includes(tab)&&$("shader").value!==M.source(state,tab)&&!confirm("未反映のGLSL編集を破棄しますか？"))return;selectTab(b.dataset.tab);};
@@ -69,7 +69,68 @@ $("multiExport").onclick=async()=>{
  }catch(e){$("batchStatus").textContent=multiCancelled?"中止しました（ZIP未出力）":"一括出力失敗： "+e.message;}
  finally{multiBusy=false;for(const [el,disabled] of savedControls)el.disabled=disabled;$("multiCancel").disabled=true;playing=wasPlaying&&valid;$("play").textContent=playing?"停止":"再生";dirty=true;updateBatchCount();}
 };
-batchChecks("data-batch-terrain",[state.baseTerrain]);batchChecks("data-batch-period",[state.period]);
+
+function updateAllAssetCount(){const n=M.allAssetSummary(state);const w=state.width,h=state.height,limit=w*4>8192||h*3>8192||w*h*12>12000000;$("allAssetCount").textContent=n.staticSets+" 静止背景 / "+n.animatedSets+" 動的背景 / "+n.weatherSets+" 天候 / 画像 "+n.images+" 枚"+(limit?"（解像度を下げてください）":"");$("allAssetExport").disabled=multiBusy||limit;}
+$("allAssetCancel").onclick=()=>{multiCancelled=true;$("allAssetStatus").textContent="中止処理中…";};
+$("allAssetExport").onclick=async()=>{
+ if(multiBusy)return;
+ if(!valid){$("allAssetStatus").textContent="描画が完了していません";return;}
+ const w=state.width,h=state.height;
+ if(w*4>8192||h*3>8192||w*h*12>12000000){$("allAssetStatus").textContent="シート出力の解像度上限を超えています";return;}
+ const jobs=M.allAssetPlan(state),format=M.imageSpec(state),wasPlaying=playing,entries=[],records=[],failures=[],savedControls=new Map(),enc=new TextEncoder();
+ let totalBytes=0,done=0;
+ const maxBytes=256*1024*1024;
+ const stop=()=>{if(multiCancelled)throw Error("中止しました");if(!gl||gl.isContextLost())throw Error("WebGLコンテキスト消失");};
+ const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
+ function canvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").imageSmoothingEnabled=false;return c;}
+ const encode=async(c,name)=>{const blob=await M.encodeImage(c,format);stop();return {name,bytes:new Uint8Array(await blob.arrayBuffer())};};
+ const json=(name,value)=>({name,bytes:enc.encode(JSON.stringify(value,null,2))});
+ const meta={imageFormat:format.ext,webpQuality:format.quality===undefined?null:Math.round(format.quality*100)};
+ function commitEntries(staged){const n=staged.reduce((sum,e)=>sum+e.bytes.byteLength,0);if(totalBytes+n>maxBytes)throw Error("ZIPの256MiB上限を超えました。解像度またはWebP品質を下げてください");totalBytes+=n;for(const e of staged)entries.push(e);}
+ multiBusy=true;multiCancelled=false;playing=false;$("play").textContent="再生";
+ for(const el of document.querySelectorAll(".workspace button,.workspace input,.workspace select,.workspace textarea")){if(el.id==="allAssetCancel")continue;savedControls.set(el,el.disabled);el.disabled=true;}
+ $("allAssetCancel").disabled=false;$("allAssetProgress").hidden=false;$("allAssetProgress").max=jobs.length;$("allAssetProgress").value=0;
+ try{
+  // Detect an unsupported requested codec before expensive rendering.
+  const probe=canvas(1,1);await M.encodeImage(probe,format);probe.width=1;stop();
+  for(const job of jobs){
+   stop();$("allAssetStatus").textContent=(done+1)+" / "+jobs.length+"： "+job.label;await yieldUI();stop();
+   const s=job.state,staged=[],files={},compiled=[],canvases=[];let renderer=null,animation=null,failed=null;
+   try{
+    if(job.kind==="weather"){
+     const p=weatherConfig(s);renderer=ShaderStudio.createRenderer(p,p.shaderLayers[0].code);
+     const sheet=canvas(w*4,h*3),frame=canvas(w,h),ctx=frame.getContext("2d");canvases.push(sheet,frame);
+     for(let i=0;i<12;i++){stop();renderer.render(p.duration*i/12);ctx.clearRect(0,0,w,h);ctx.globalAlpha=s.weatherOpacity/100;ctx.drawImage(renderer.canvas,0,0,w,h);sheet.getContext("2d").drawImage(frame,i%4*w,Math.floor(i/4)*h);if(i===0){files.still="weather."+format.ext;staged.push(await encode(frame,job.id+"/"+files.still));}await yieldUI();}
+     files.sheet="weather-sheet."+format.ext;staged.push(await encode(sheet,job.id+"/"+files.sheet));animation={columns:4,rows:3,frames:12,duration:p.duration/s.weatherSpeed,loop:true,frameDurationMs:p.duration/s.weatherSpeed*1000/12,...meta,width:w,height:h,files:{weather:files.sheet}};
+    }else if(job.kind==="animated"){
+     // Render and encode one layer at a time to keep peak canvas memory bounded.
+     for(const k of M.layers){stop();const p=program(M.source(s,k));compiled.push(p);const sheet=canvas(w*4,h*3),frame=canvas(w,h);canvases.push(sheet,frame);
+      for(let i=0;i<M.sceneLoop.frames;i++){stop();renderOne(s,p,frame,M.sceneFramePhase(i));sheet.getContext("2d").drawImage(frame,i%4*w,Math.floor(i/4)*h);await yieldUI();}
+      files[k]=k+"-sheet."+format.ext;staged.push(await encode(sheet,job.id+"/"+files[k]));sheet.width=frame.width=1;sheet.height=frame.height=1;
+     }
+     animation={...M.sceneLoop,loop:true,frameDurationMs:M.sceneLoop.duration*1000/M.sceneLoop.frames,...meta,width:w,height:h,files:{...files}};
+    }else{
+     for(const k of M.layers){stop();const p=program(M.source(s,k));compiled.push(p);const c=canvas(w,h);canvases.push(c);renderOne(s,p,c,0);files[k]=k+"."+format.ext;staged.push(await encode(c,job.id+"/"+files[k]));c.width=c.height=1;}
+    }
+    if(animation){files.animation="animation.json";staged.push(json(job.id+"/"+files.animation,animation));}
+    files.settings="settings.json";staged.push(json(job.id+"/"+files.settings,s));
+   }catch(e){stop();failed=String(e.message||e);}
+   finally{for(const p of compiled)gl.deleteProgram(p);if(renderer)renderer.dispose();for(const c of canvases){c.width=c.height=1;}}
+   stop();
+   if(failed){failures.push({path:job.id,label:job.label,error:failed});}
+   else{commitEntries(staged);records.push({path:job.id,category:job.category,kind:job.kind,label:job.label,baseTerrain:s.baseTerrain,period:s.period,width:w,height:h,files});}
+   $("allAssetProgress").value=++done;await yieldUI();
+  }
+  stop();commitEntries([json("manifest.json",{schema:1,complete:failures.length===0,expected:jobs.length,count:records.length,failed:failures.length,...meta,scenes:records,failures})]);
+  if(!records.length)throw Error("すべての素材の生成に失敗しました："+(failures[0]?.error||""));
+  if(failures.length)commitEntries([json("errors.json",failures)]);
+  stop();download(storedZip(entries),"background-all-"+format.ext+(failures.length?"-partial":"")+".zip");
+  $("allAssetStatus").textContent=failures.length?records.length+" 件成功・"+failures.length+" 件失敗（partial ZIP内のerrors.json参照）":records.length+" 件の全素材ZIPを作成しました";
+ }catch(e){$("allAssetStatus").textContent=multiCancelled?"中止しました（ZIP未出力）":"全素材出力失敗： "+e.message;}
+ finally{multiBusy=false;for(const [el,disabled] of savedControls)el.disabled=disabled;$("allAssetCancel").disabled=true;playing=wasPlaying&&valid;$("play").textContent=playing?"停止":"再生";dirty=true;updateBatchCount();updateAllAssetCount();}
+};
+
+batchChecks("data-batch-terrain",[state.baseTerrain]);batchChecks("data-batch-period",[state.period]);updateAllAssetCount();
 
 $("save").onclick=()=>download(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),M.filename(state)+"-background.json");$("load").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>400000)throw Error("JSONサイズが大きすぎます");const data=JSON.parse(await f.text());if(data.schema!==1||!Object.prototype.hasOwnProperty.call(M.themes,data.theme))throw Error("非対応の背景設定");const normalized=M.normalize(data);if(normalized.mode==="legacy"&&!confirm("旧単独テーマの設定です。重ね合わせ方式に変換して読み込みます。元の描画と異なる場合があります。続けますか？"))return;if(change(data))selectTab(tab);}catch(err){status("読込失敗： "+err.message);}finally{e.target.value="";}};
 surface.addEventListener("webglcontextlost",e=>{e.preventDefault();valid=false;playing=false;status("WebGLコンテキストが失われました。ページを再読込してください。");});
