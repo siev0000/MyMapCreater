@@ -5,3 +5,5 @@
 
 /* Keep playback within reach throughout the complete editor, not just the preview panel. */
 .playback-dock{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;background:#192735;border:1px solid #537088;border-radius:8px;padding:8px 12px;box-shadow:0 4px 12px #0005}.playback-dock button{min-height:40px;white-space:nowrap}.playback-dock label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.playback-dock #time{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:#aabccb}.playback-dock #play{min-width:90px}.playback-dock #stop{min-width:76px}@media(max-width:540px){.playback-dock{padding:6px;gap:6px;font-size:13px}.playback-dock button{padding:7px 9px;min-height:42px}.playback-dock #play{min-width:70px}.playback-dock #stop{min-width:65px}}
+
+.mode-bar{display:flex;gap:8px;flex-wrap:wrap}.mode-bar button[aria-pressed=true]{background:#235b75;border-color:#80c9ee}.active-sound{font-size:12px;max-width:100%;overflow-wrap:anywhere;color:#d0e6f5}.asset-link,#externalSource a{color:#91cafa}#externalDetails{margin-top:12px}[hidden]{display:none!important}
