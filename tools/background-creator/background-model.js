@@ -200,32 +200,42 @@ function allAssetPlan(raw={}){
  for(const w of Object.values(weather))if(w.sourceId)add("weather/"+w.id,"weather",w.name,"weather",{weather:w.id});
  return jobs;
 }
-function allAssetSummary(raw){const jobs=allAssetPlan(raw);const staticSets=jobs.filter(j=>j.kind==="static").length,animatedSets=jobs.filter(j=>j.kind==="animated").length,weatherSets=jobs.filter(j=>j.kind==="weather").length;return {staticSets,animatedSets,weatherSets,total:jobs.length,images:staticSets*4+animatedSets*4+weatherSets*2};}
+function allAssetSummary(raw){const jobs=allAssetPlan(raw);const staticSets=jobs.filter(j=>j.kind==="static").length,animatedSets=jobs.filter(j=>j.kind==="animated").length,weatherSets=jobs.filter(j=>j.kind==="weather").length;return {staticSets,animatedSets,weatherSets,total:jobs.length,images:jobs.reduce((n,j)=>n+(j.kind==='weather'?2:activeExportKeys(j.state).length),0)};}
 
 
-const renderKeys=["ground","background","sky","prop1","prop2"];
-const exportKeys=["background","ground","prop1","prop2"];
-const exportLabels={background:"背景",ground:"地面",prop1:"設置物1",prop2:"設置物2"};
-const exportStack={background:["sky","background"],ground:["ground"],prop1:["prop1"],prop2:["prop2"]};
+const propKeys=["prop1","prop2","prop3","prop4","prop5"];
+const renderKeys=["ground","background","sky",...propKeys];
+const exportKeys=["background","ground",...propKeys];
+const exportLabels={background:"背景",ground:"地面",...Object.fromEntries(propKeys.map((k,i)=>[k,"設置物"+(i+1)]))};
+const exportStack={background:["sky","background"],ground:["ground"],...Object.fromEntries(propKeys.map(k=>[k,[k]]))};
+function propPlan(s){
+ if(s.interior!=="none"||(s.code.background&&!s.code.background.includes("// separated-background-v1")))return [];
+ const ids=[s.special,...s.extras,...s.environment].filter(Boolean);
+ const selected=(list)=>ids.filter(id=>list.includes(id)).map(middleOverlay).join("");
+ const explicit=s.props!=="none"&&s.propDensity>0?sceneProps(s,"background"):"";
+ const groups=[
+  {label:"建物・人工物",code:s.buildingDensity>0?buildings(s):""},
+  {label:"岩・鉱石・大型装飾",code:selected(["canyon","rock-field","rock-wall","battlefield","gold-mine","silver-vein","gem-vein"])+(s.props==="rocks"||s.props==="crystals"?explicit:"")},
+  {label:"樹木",code:s.props==="trees"?explicit:""},
+  {label:"草花・湿地植生",code:selected(["swamp","wetland","herbs","spring"])+(s.props==="flowers"?explicit:"")},
+  {label:"噴気",code:selected(["fumarole"])}
+ ];
+ return groups.filter(g=>g.code).map((g,i)=>({...g,key:propKeys[i]}));
+}
+function activeExportKeys(s){return ["background","ground",...propPlan(s).map(g=>g.key)];}
+function activeRenderKeys(s){return ["ground","background","sky",...propPlan(s).map(g=>g.key)];}
 function terrainName(id){return id==="grassland"?"平地":themes[id]?.name||id;}
 function weatherName(id){return id==="fog"?"霧":weather[id]?.name||id;}
 function assetName(s){return [terrainName(s.baseTerrain),s.special,...s.extras,...s.environment,s.landmark].filter(Boolean).map(x=>themes[x]?terrainName(x):x).concat(Object.keys(sceneryCatalog).filter(k=>s[k]!==sceneryDefaults[k]).map(k=>sceneryCatalog[k][s[k]])).join("+");}
 function assetFile(prefix,k,ext,sheet=false){if(!exportKeys.includes(k))throw Error("未対応の画像レイヤー");return prefix+"_"+exportLabels[k]+(sheet?"_シート":"")+"."+ext;}
 function assetLayout(job){if(job.category==="terrain"){const id=job.id.split("/")[2]||job.terrain;return {dir:"terrain/"+batchPeriods[job.state.period],prefix:terrainName(id)};}if(job.kind==="weather")return {dir:"weather",prefix:weatherName(job.state.weather)};return {dir:job.id,prefix:job.label};}
 function propSource(s,k){
- let a="";
- if(s.interior==="none"&&(!s.code.background||s.code.background.includes("// separated-background-v1"))){
-  const ids=[s.special,...s.extras,...s.environment].filter(Boolean),small=["swamp","wetland","herbs","spring","silver-vein","gem-vein"];
-  a=ids.filter(id=>small.includes(id)===(k==="prop2")).map(middleOverlay).join("");
-  if(k==="prop1")a+=buildings(s);
-  if((["flowers","crystals"].includes(s.props))===(k==="prop2"))a+=sceneProps(s,"background");
-  // Match the selected background tint, without creating alpha in empty pixels.
-  if(a&&s.tintStrength>0&&s.tintBackground!=="#ffffff")a+=block("v.rgb=mix(v.rgb,v.rgb*"+color(s.tintBackground)+","+(s.tintStrength/100).toFixed(3)+");");
- }
+ let a=propPlan(s).find(g=>g.key===k)?.code||"";
+ if(a&&s.tintStrength>0&&s.tintBackground!=="#ffffff")a+=block("v.rgb=mix(v.rgb,v.rgb*"+color(s.tintBackground)+","+(s.tintStrength/100).toFixed(3)+");");
  return common+"\nvec4 overlayOver(vec4 a,vec4 b){float alpha=b.a+a.a*(1.-b.a);return vec4((b.rgb*b.a+a.rgb*a.a*(1.-b.a))/max(alpha,.00001),alpha);}\nvoid main(){vec2 p=vUv;float y=p.y-uGround;vec4 v=vec4(0.);"+a+"gl_FragColor=v;}";
 }
 function renderSource(s,k){
- if(k==="prop1"||k==="prop2")return propSource(s,k);
+ if(propKeys.includes(k))return propSource(s,k);
  let src=scenerySource(s,k,true);
  if(k==="background"&&!s.code.background)src="// separated-background-v1\n"+src;
  // Raise cloud sampling and narrow the visible band to the upper sky.
@@ -239,5 +249,5 @@ function renderSource(s,k){
  return src;
 }
 
-const api={renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+const api={propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);

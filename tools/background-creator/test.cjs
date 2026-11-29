@@ -64,11 +64,11 @@ await assert.rejects(M.encodeImage({toBlob(cb){cb(null);}},M.imageSpec(webpScene
 
 const allAssetBase=M.editableScene({baseTerrain:"forest",interior:"temple",imageFormat:"webp",webpQuality:82,seed:123,weather:"rain",extras:["road-2"],code:{ground:"void main(){}"}});
 const allAssetSnapshot=JSON.stringify(allAssetBase),allAssets=M.allAssetPlan(allAssetBase);
-assert.deepEqual(M.allAssetSummary(allAssetBase),{staticSets:148,animatedSets:9,weatherSets:16,total:173,images:660});
+assert.deepEqual(M.allAssetSummary(allAssetBase),{staticSets:148,animatedSets:9,weatherSets:16,total:173,images:400});
 assert.equal(new Set(allAssets.map(j=>j.id)).size,173);assert.equal(JSON.stringify(allAssetBase),allAssetSnapshot);
 for(const j of allAssets){const s=j.state;assert.equal(s.imageFormat,"webp");assert.equal(s.webpQuality,82);assert.equal(s.seed,123);assert.deepEqual(s.code,{});if(j.kind==="animated")assert.ok(M.animated(s));if(j.kind==="weather")assert.ok(M.weatherSettings(s,studio));for(const k of M.layers){const src=M.source(s,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
 
-assert.deepEqual(M.exportKeys,["background","ground","prop1","prop2"]);
+assert.deepEqual(M.exportKeys,["background","ground","prop1","prop2","prop3","prop4","prop5"]);
 assert.equal(M.assetFile(M.assetName(M.editableScene()),"background","webp"),"平地_背景.webp");
 assert.equal(M.assetFile("森","prop2","png"),"森_設置物2.png");
 const splitScene=M.editableScene({settlement:"village",props:"flowers"});
@@ -77,5 +77,13 @@ assert.match(M.renderSource(splitScene,"prop2"),/hh\*\.7/);
 assert.doesNotMatch(M.renderSource(splitScene,"background"),/float wall=/);
 assert.match(M.renderSource(M.editableScene({baseTerrain:"mountain"}),"sky"),/smoothstep\(\.62,\.76,p.y\)/);
 const assetPaths=new Set();
-for(const job of M.allAssetPlan(allAssetBase)){const l=M.assetLayout(job);for(const k of job.kind==="weather"?["still","sheet"]:M.exportKeys){const f=job.kind==="weather"?l.prefix+(k==="sheet"?"_シート":"")+".webp":M.assetFile(l.prefix,k,"webp",job.kind==="animated");const path=l.dir+"/"+f;assert.ok(!assetPaths.has(path));assetPaths.add(path);}for(const k of M.renderKeys){const src=M.renderSource(job.state,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
-assert.equal(assetPaths.size,660);
+for(const job of M.allAssetPlan(allAssetBase)){const l=M.assetLayout(job);for(const k of job.kind==="weather"?["still","sheet"]:M.activeExportKeys(job.state)){const f=job.kind==="weather"?l.prefix+(k==="sheet"?"_シート":"")+".webp":M.assetFile(l.prefix,k,"webp",job.kind==="animated");const path=l.dir+"/"+f;assert.ok(!assetPaths.has(path));assetPaths.add(path);}for(const k of M.renderKeys){const src=M.renderSource(job.state,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
+assert.equal(assetPaths.size,400);
+
+assert.deepEqual(M.activeExportKeys(M.editableScene()),["background","ground"]);
+assert.deepEqual(M.activeExportKeys(M.editableScene({props:"flowers"})),["background","ground","prop1"]);
+const maxProps=M.editableScene({settlement:"village",props:"trees",special:"wetland",extras:["rock-wall"],environment:["fumarole"]});
+assert.equal(M.propPlan(maxProps).length,5);assert.equal(M.activeExportKeys(maxProps).length,7);
+assert.equal(M.propPlan(M.editableScene({props:"trees",propDensity:0})).length,0);
+assert.equal(M.propPlan(M.editableScene({settlement:"village",buildingDensity:0})).length,0);
+assert.equal(M.propPlan(M.editableScene({interior:"temple",settlement:"village"})).length,0);
