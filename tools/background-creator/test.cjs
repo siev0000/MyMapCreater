@@ -23,3 +23,7 @@ for(const id of Object.keys(M.weather)){const s=M.normalize({weather:id});const 
 for(const id of Object.keys(M.themes)){const p=M.normalize(M.preset(id)),s=M.editableScene(p),legacy=M.editableScene({schema:1,theme:id});assert.equal(s.mode,"layers");assert.equal(s.theme,s.baseTerrain);assert.equal(legacy.baseTerrain,p.baseTerrain);assert.deepEqual(legacy.environment,p.environment);assert.deepEqual(legacy.extras,p.extras);assert.equal(legacy.special,p.special);assert.equal(legacy.landmark,p.landmark);assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(s))),s);for(const k of M.layers)assert.equal(M.source(s,k),M.source(p,k));}
 const changed=M.editableScene({...forest,baseTerrain:"desert",weather:"rain"});assert.equal(changed.theme,"desert");assert.deepEqual(changed.extras,["road-2"]);assert.deepEqual(changed.environment,["poison-swamp"]);assert.equal(changed.weather,"rain");
 assert.equal(M.editableScene({theme:"forest",code:{ground:"void main(){}"}}).code.ground,"void main(){}");
+
+for(const [key,options] of Object.entries(M.sceneryCatalog))for(const id of Object.keys(options)){const s=M.editableScene({[key]:id});assert.equal(s[key],id);assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(s))),s);for(const k of M.layers){const src=M.source(s,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
+assert.equal(M.animated(M.editableScene({motion:"auto"})),true);
+assert.equal(M.animated(M.editableScene({motion:"auto",interior:"house"})),false);

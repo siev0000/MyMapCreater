@@ -14,3 +14,5 @@
 #compositionFields{border-top:1px solid #3b5064;padding-top:7px}#compositionFields details{margin:7px 0;border:1px solid #3b5064;border-radius:5px;padding:5px}#compositionFields summary{cursor:pointer;color:#b9e0ff}.overlay-choices{gap:6px 13px}.overlay-choices label{font-size:12px;white-space:nowrap}#compositionSummary{overflow-wrap:anywhere}
 
 .bg-workspace .settings-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+
+#compositionFields details .fields{margin-top:6px}#compositionFields details .fields input[type=color]{min-width:40px}
