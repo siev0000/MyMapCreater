@@ -29,3 +29,7 @@
 ## v7 外部素材の拡充
 - 50件追加、外部素材69件（物理37、魔法32）。旧19件、自作56種、加工機能は維持。全ID・パス・SHA重複なし、追加音源のWAV/OGGヘッダー・取得元SHA一致を確認。名前・系統・用途・作者・元ファイルの検索欄追加。素材の用途は候補分類であり、実試聴・品質・ブラウザー・Pages配信は未確認。
 - 追加配布元：Kenney Digital Audio / Sci-fi / Impact / RPG、artisticdude RPG Sound Pack、Juhani Junkala 512 Sound Effects (8-bit style)、JaggedStone Magic Spell SFX。出典一覧は assets/external/SOURCES.md。
+
+## v8 選択時の自動再生
+- 固定再生バーに自動再生チェックを追加（初期ON）。自作・外部の素材選択、および自作/外部切替で音源が変わった場合、既存の再生処理をクリック内で実行。OFF時は手動再生のみ。分類・検索・パラメータ操作・初期読込では自動再生しない。
+- localStorage `MyMapCreater.soundCreator.autoPlay` に0/1を保存、再読込時に復元。保存不可環境でも操作可能。DOM/音声モックでON/OFF・選択・手動再生・復元を確認。実ブラウザー音出しとPages配信は未確認。

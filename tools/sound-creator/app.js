@@ -11,6 +11,13 @@ let originalPCM=null,editedPCM=null,originalDuration=0;
 const editIds=['editStart','editEnd','editSpeed','editGain','editFadeIn','editFadeOut','editReverse'];
 const activeDuration=()=>external?externalDuration:p.duration;
 const activeName=()=>external?external.name:M.presets[p.type].name;
+const AUTO_PLAY_KEY="MyMapCreater.soundCreator.autoPlay";
+function restoreAutoPlay(){
+ try{const stored=localStorage.getItem(AUTO_PLAY_KEY);if(stored==="0"||stored==="1")$("autoPlay").checked=stored==="1";}catch(e){}
+}
+restoreAutoPlay();
+$("autoPlay").addEventListener("change",()=>{try{localStorage.setItem(AUTO_PLAY_KEY,$("autoPlay").checked?"1":"0");}catch(e){$("status").textContent="自動再生の設定をブラウザーに保存できませんでした。";}});
+function auditionSelection(){if($("autoPlay").checked)playCurrent();}
 const fields={};
 const filters=["物理攻撃","魔法","UI"];
 let currentCategory=M.categories[p.type][0];
@@ -23,7 +30,7 @@ function renderPresets(){
  for(const [type,item] of Object.entries(M.presets)){
  const [cat,group]=M.categories[type];if(cat!==currentCategory)continue;
  if(!groups.has(group)){const box=document.createElement("div");box.className="preset-group";const label=document.createElement("div");label.className="preset-group-label";label.textContent=group;const buttons=document.createElement("div");buttons.className="preset-buttons";box.append(label,buttons);$("presets").append(box);groups.set(group,buttons);}
- const b=document.createElement("button");b.type="button";b.dataset.type=type;b.textContent=item.name;b.setAttribute("aria-pressed",String(type===p.type));b.addEventListener("click",()=>{p=M.validate({type,seed:p.seed});refresh();});groups.get(group).append(b);
+ const b=document.createElement("button");b.type="button";b.dataset.type=type;b.textContent=item.name;b.setAttribute("aria-pressed",String(type===p.type));b.addEventListener("click",()=>{p=M.validate({type,seed:p.seed});refresh();auditionSelection();});groups.get(group).append(b);
  }
 }
 for(const [key,name,unit,step,help] of definitions){
@@ -118,7 +125,7 @@ function renderExternal(){
  const query=$("externalSearch").value.trim().toLowerCase();
  for(const item of ExternalSoundCatalog.filter(x=>x.category===externalCategory&&(!query||[x.name,x.group,x.related,x.author,x.original].join(" ").toLowerCase().includes(query)))){
  if(!groups.has(item.group)){const box=document.createElement("div");box.className="preset-group";const label=document.createElement("div");label.className="preset-group-label";label.textContent=item.group;const buttons=document.createElement("div");buttons.className="preset-buttons";box.append(label,buttons);grid.append(box);groups.set(item.group,buttons);}
- const b=document.createElement("button");b.type="button";b.textContent=item.name;b.setAttribute("aria-pressed",String(external?.id===item.id));b.addEventListener("click",()=>selectExternal(item));groups.get(item.group).append(b);
+ const b=document.createElement("button");b.type="button";b.textContent=item.name;b.setAttribute("aria-pressed",String(external?.id===item.id));b.addEventListener("click",()=>{selectExternal(item);auditionSelection();});groups.get(item.group).append(b);
  }
 }
 function switchMode(isExternal){
@@ -136,7 +143,7 @@ function selectExternal(item){
  (async()=>{try{const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!C)throw Error("波形デコード非対応");const res=await fetch(item.path);if(!res.ok)throw Error("HTTP "+res.status);const data=await res.arrayBuffer();const context=new C(1,1,44100);const buffer=await context.decodeAudioData(data);if(token!==externalToken)return;originalPCM=new Float32Array(buffer.length);for(let ch=0;ch<buffer.numberOfChannels;ch++){const data=buffer.getChannelData(ch);for(let i=0;i<data.length;i++)originalPCM[i]+=data[i]/buffer.numberOfChannels;}originalDuration=originalPCM.length/RATE;externalWave=originalPCM;externalDuration=originalDuration;resetEditFields();$("externalEdit").disabled=false;$("editStatus").textContent="加工可能。元音源を保持しています。";draw();}catch(e){if(token===externalToken){$("info").textContent=(externalDuration?externalDuration.toFixed(2)+" 秒 / ":"")+"外部素材 / 波形取得不可";$("editStatus").textContent="加工不可: "+e.message+"。元音源の再生・保存は可能です。";}}})();
 }
 $("externalSearch").addEventListener("input",renderExternal);
-$("modeSynth").addEventListener("click",()=>{if(external)switchMode(false);});
-$("modeExternal").addEventListener("click",()=>{if(!external)switchMode(true);});
+$("modeSynth").addEventListener("click",()=>{if(external){switchMode(false);auditionSelection();}});
+$("modeExternal").addEventListener("click",()=>{if(!external){switchMode(true);auditionSelection();}});
 
 refresh();
