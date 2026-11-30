@@ -59,14 +59,13 @@ const status=s=>$("extStatus").textContent=s;
 const rangeToggle=$("externalRangeToggle"),rangeOverlay=$("externalRangeOverlay"),rangeInfo=$("externalRangeInfo"),rangeScan=$("externalRangeScan");
 let rangeUnion=null,rangeCurrent=null,rangeSeen=new Set(),rangeFailure=false,rangeScanActive=false;
 function resetRange(){rangeUnion=null;rangeCurrent=null;rangeSeen=new Set();rangeFailure=false;updateRange();}
-function drawRangeRect(id,b){const el=$(id);el.hidden=!b;if(!b)return;el.setAttribute("x",b.x0);el.setAttribute("y",b.y0);el.setAttribute("width",b.x1-b.x0+1);el.setAttribute("height",b.y1-b.y0+1);}
+function drawRangeRect(id,b){const el=$(id);el.toggleAttribute("hidden",!b);if(!b)return;el.setAttribute("x",b.x0);el.setAttribute("y",b.y0);el.setAttribute("width",b.x1-b.x0+1);el.setAttribute("height",b.y1-b.y0+1);}
 function updateRange(){
  const show=rangeToggle.checked&&!!p;
- rangeOverlay.hidden=!show;rangeScan.disabled=!show||busy||dirty||!adapter||!!adapter.live||rangeScanActive||rangeFailure;
- if(!show){rangeInfo.textContent=rangeToggle.checked?"計測待ち":"";return;}
+ rangeOverlay.toggleAttribute("hidden",!show);rangeScan.disabled=!show||busy||dirty||!adapter||!!adapter.live||rangeScanActive||rangeFailure;
+ if(!show){rangeInfo.textContent=rangeToggle.checked?"計測待ち":"詳細表示を有効にすると計測します。";return;}
  const w=p.width,h=p.height,n=EffectEngine.plan(p).frames;
  rangeOverlay.setAttribute("viewBox","0 0 "+w+" "+h);
- const frame=$("externalRangeFrame");frame.setAttribute("width",Math.max(0,w-1));frame.setAttribute("height",Math.max(0,h-1));
  $("externalRangeAxes").setAttribute("d","M"+w/2+" 0V"+h+" M0 "+h/2+"H"+w);
  drawRangeRect("externalRangeCurrent",rangeCurrent);drawRangeRect("externalRangeUnion",rangeUnion);
  if(rangeFailure){rangeInfo.textContent="黄：出力 "+w+"×"+h+" px / 描画範囲の読取不可";return;}
@@ -102,7 +101,7 @@ const form=()=>M.normalize({...Object.fromEntries(keys.map(k=>[k,input(k).value]
 function showConfig(c){for(const k of keys)input(k).value=c[k];studio.write(c);info();dirty=true;buttons()}
 function info(){const isShader=input("engine").value==="shader";$("extEngineInfo").textContent=descriptions[input("engine").value];studio.show(isShader);input("count").parentElement.hidden=isShader;input("shape").parentElement.hidden=isShader&&studio.read().shaderLayers.length>0;}
 function buttons(){audio.lock(busy);studio.lock(busy);header.disabled=busy;$("extSample").disabled=busy;$("extSampleLoad").disabled=busy;$("extComparePrevious").disabled=busy||!previous;let usable=!!adapter&&!busy&&!dirty,previewUsable=!!adapter&&!busy&&(!dirty||fallbackPreview);for(const b of controls)b.disabled=!usable||(adapter?.live&&b.dataset.extExport!=="png");for(const id of ["externalRewind","externalPrev","externalNext","externalSeek"])$(id).disabled=!previewUsable||!!adapter?.live;$("externalPlay").disabled=!previewUsable;$("extApply").disabled=busy;$("extCopySize").disabled=busy;$("extLoad").disabled=busy;for(const k of keys)input(k).disabled=busy;rangeToggle.disabled=rangeScanActive;updateRange()}
-function resize(){if(!p||!stage.clientWidth||!stage.clientHeight)return;let q=EffectLayout.fitSize(p.width,p.height,stage.clientWidth,stage.clientHeight,$("externalZoom").value);preview.style.width=q.width+"px";preview.style.height=q.height+"px"}
+function resize(){if(!p||!stage.clientWidth||!stage.clientHeight)return;let q=EffectLayout.fitSize(p.width,p.height,stage.clientWidth,stage.clientHeight,$("externalZoom").value);const frame=$("externalPreviewFrame");frame.style.width=preview.style.width=q.width+"px";frame.style.height=preview.style.height=q.height+"px"}
 function setPlay(v){if(!v)audio.stop();playing=v;$("externalPlay").textContent=v?"停止":"再生";if(adapter?.live){if(v&&active)adapter.play();else adapter.pause()}}
 function render(i){if(!adapter||!p)return;adapter.render(i/p.fps);copy(adapter.canvas,preview);shown=i;measureRange(i);$("externalSeek").value=i;$("externalTime").textContent=adapter.live?"リアルタイム":(i+1)+"/"+EffectEngine.plan(p).frames+" コマ"}
 function tick(t){const dt=last?Math.min(.1,(t-last)/1000):0;last=t;if(active&&adapter&&!busy&&(!dirty||fallbackPreview)){try{const n=EffectEngine.plan(p).frames;if(playing){pos+=dt*p.fps*Number($("externalSpeed").value);if(pos>=n){if($("externalLoop").checked||adapter.live)pos%=n;else{pos=n-1;setPlay(false)}}}audio.sync({playing:playing&&p.engine==="shader",time:pos/p.fps,duration:p.duration,speed:Number($("externalSpeed").value)});const i=Math.floor(pos);if(adapter.live?playing:i!==shown)render(i)}catch(e){setPlay(false);dirty=true;fallbackPreview=false;report("描画失敗: "+err(e));status("描画失敗: "+err(e));$("extDiagnosticBox").open=true;buttons()}}requestAnimationFrame(tick)}

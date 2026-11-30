@@ -61,10 +61,10 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 .settings-tabs[data-engine-mode=shader]{grid-template-columns:repeat(4,minmax(0,1fr))}#shaderStudio{padding:0;margin:0}#shaderStudio [data-ext-part=magic] .magic-note{margin:6px 0}#settings-external a{color:#a9d9ff}#settings-external [data-ext-part=output] .fields{margin-top:6px}#externalTime{white-space:nowrap;font-variant-numeric:tabular-nums}#externalControls .transport{gap:4px}
 
 /* The guide is separate from the rendered/exported canvas. */
-.external-preview-frame{position:relative;flex:none;line-height:0}
+.external-preview-frame{position:relative;flex:none;line-height:0;width:128px;height:128px}
+.external-preview-frame::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px #ffdc70,inset 0 0 0 2px #333;z-index:2}
 .range-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .range-overlay rect,.range-overlay path{vector-effect:non-scaling-stroke;stroke-width:1.5;fill:none}
-.range-frame{stroke:#ffdc70}
 .range-axes{stroke:#dbe4ef;stroke-dasharray:2 5;opacity:.45}
 .range-union{stroke:#72d9ff;stroke-dasharray:6 3}
 .range-current{stroke:#ff91c8}
