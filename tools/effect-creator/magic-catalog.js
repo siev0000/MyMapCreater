@@ -11384,6 +11384,16 @@ vec4 effect(vec2 p,float t,float q){
  records.push(r);sources[id]=src;
 }
 
+
+{
+ const parent=records.find(r=>r.id==="magic-trial-wind-tornado-turbulence-dense-lower-hybrid");
+ const id="magic-trial-wind-tornado-turbulence-dense-lower-hybrid-aligned";
+ const r={...parent,id,name:"竜巻・タービュランス円盤積層試作（円盤向き・形状調整）",note:"比較試作：風の体積と既存のタービュランス積層を維持。追加ブレス円盤4枚のみ、隣接輪の傾き・回転方向に合わせ、不等間隔・異なる厚みと濃さ・途切れる風輪に変更。uWindFill、uBreathDisk、uBreathDiskSpinは維持。"};
+ const src=sources[parent.id],a=src.indexOf(" // Four interleaved accent disks, using the frozen breath-wind-jet@4 disk equations.\n"),b=src.indexOf(" float dust=0.;",a);
+ if(a<0||b<a)throw Error("aligned breath accent markers missing");
+ records.push(r);sources[id]=src.slice(0,a)+" // Irregular breath-disk accents aligned with neighbouring brush rings.\n if(uBreathDisk>.001){\n  for(int j=0;j<4;j++){\n   float k=float(j);\n   float layer=j==0?1.10:j==1?3.75:j==2?7.05:9.40;\n   float cy=(layer+.40)/12.;\n   float formed=smoothstep(.025+layer*(.031*9./11.),.13+layer*(.031*9./11.),q);\n   if(formed<=.001)continue;\n   float sizeFactor=j==0?.98:j==1?1.09:j==2?1.04:1.01;\n   float thickness=j==0?.68:j==1?.96:j==2?.80:.53;\n   float strength=j==0?.76:j==1?.93:j==2?.64:.52;\n   float radius=sizeFactor*(.095+.54*pow(cy,1.14))*mix(.72,1.,formed);\n   float ry=1.3*(.047+.065*cy)*thickness*mix(.72,1.,formed);\n   float cx=.065*sin(cy*5.+t*2.3)*sin(cy*3.14159265);\n   float neighbour=floor(layer+.5);\n   float tilt=.10*sin(neighbour*2.39996+t*2.1)+.065*sin(neighbour*1.7);\n   vec2 ax=dir2(tilt),side=vec2(-ax.y,ax.x);\n   vec2 z=p-vec2(cx,-.76+1.48*cy);\n   vec2 local=vec2(dot(z,ax)/max(.012,radius),dot(z,side)/max(.012,ry));\n   // A +90-degree rotation of the horizontal breath's coordinates maps transverse\n   // +y to -x, axial +x to +y. Use that handedness explicitly.\n   vec2 d=vec2(-local.x,local.y);\n   float rr=length(d);\n   if(rr>1.18)continue;\n   float a=atan(d.y,d.x);\n   float spin=(mod(neighbour,3.)<.5?-1.:1.)*(1.15+.085*neighbour*9./11.);\n   // Reflection reverses the angle; compensate so the visible rotation follows the brush ring.\n   float rot=a+t*TAU*2.*spin*uBreathDiskSpin+k*2.39996;\n   float warp=.055*sin(rot*(2.+mod(k,2.))+k*1.7)+.025*sin(rot*5.+k);\n   float pattern=.52+.48*sin(rot*(2.+mod(k,3.))+rr*(7.+k)+.7*sin(rot*5.));\n   float grain=fb(vec2(cos(rot)*4.+k,sin(rot)*4.+rr*3.));\n   float depth=.5-.5*sin(a);\n   float ring=1.-smoothstep(.09,.26,abs(rr-(.79+warp)));\n   float inner=1.-smoothstep(.07,.20,abs(rr-.46-.045*cos(rot*3.+k)));\n   float fill=(1.-smoothstep(.83,1.13,rr))*(.055+.09*grain);\n   // Tapered, broken arcs instead of four uniformly opaque solid disks.\n   float phase=fract(rot/TAU+k*.17);\n   float arc=smoothstep(.02,.17,phase)*(1.-smoothstep(.63+.055*k,.91+.02*k,phase));\n   float nearSide=.5-.5*sin(a);\n   float alpha=sat((fill+ring*(.25+.65*pattern)+inner*.22*pattern)*(.10+.90*arc)*mix(.38,1.,nearSide));\n   vec3 breathCol=mix(vec3(.39,.73,.59),vec3(.95,1.,.96),sat(depth*.53+pattern*.29+ring*.19));\n   vec3 col=mix(breathCol,wind4Light(1.,sat(.35+.55*pattern)).rgb,.46);\n   v=over(v,vec4(col,alpha*env*formed*uBreathDisk*strength));\n  }\n }\n"+src.slice(b);
+}
+
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
 return {records,rows,sources,code:resolvedCode,activationSource};
 })();
