@@ -26,6 +26,7 @@
 | [08-placeable-objects.md](08-placeable-objects.md) | 大型設備・家具などの配置 |
 | [09-indoor-supply-icon-catalog.md](09-indoor-supply-icon-catalog.md) | 室内物資アイコンの割り当て表 |
 | [10-shape-only-catalog.md](10-shape-only-catalog.md) | 家具・大型設備の図形のみの一覧とSVGプレビュー |
+| [15-unit-creator.md](15-unit-creator.md) | ユニット制作（独立ツール・試作） |
 | [14-sound-creator.md](14-sound-creator.md) | 効果音制作（独立ツール・試作） |
 | [13-background-creator.md](13-background-creator.md) | 横スクロール背景制作（独立ツール） |
 | [12-effect-creator.md](12-effect-creator.md) | 制作ポータル・エフェクト作成（独立ツール） |

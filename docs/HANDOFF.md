@@ -9,6 +9,12 @@
 
 ## 最新の再開地点（2026-11-30 JST）
 
+### ユニット制作 初版（2026-11-30）
+
+- ユーザー了承で独立画面 tools/unit-creator/ を追加。64シートの選択・分割、原画像比較、粘体/植物/精霊/汎用8モーション、GLSLテクスチャ変形・付加演出、既存EffectExport再利用によるPNG/WebP/ZIP、設定JSON。参照画像・既存エフェクト・効果音・ゲーム本体は変更なし。
+- モデルの4系統×8動作×101時点（3232状態）、端点一致、切り出し・アルファ境界・不正値のJS検証を実施（同一関数定義）。実ブラウザーWebGL・シート出力・Pages・視覚承認未確認。次に粘体・植物・精霊を実画面で比較し、関節分割・個別GLSLモデルの必要性を判断。[仕様](specs/15-unit-creator.md)。
+
+
 ### ユニット制作参照画像（2026-11-30）
 
 - ユーザー了承により fantasy_Strategy の現行作業ブランチ `ui/mobile-responsive-port-20260912`、HEAD `b9e03358f85712d8c1781a780d40fe475f733644` の `assets/images/units/1ファイルまとめ/` からユニット集・一覧・召喚集・ネームドのWebP64ファイル（16586692 bytes）を `assets/unit-reference/sheets/` へ無加工コピー。各blob SHA一致。参照用スナップショットであり原本はゲーム側。出典とファイル一覧は [参照画像README](../assets/unit-reference/README.md)・[manifest](../assets/unit-reference/manifest.json)。
