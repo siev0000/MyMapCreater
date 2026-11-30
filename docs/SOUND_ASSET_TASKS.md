@@ -1,0 +1,75 @@
+# 効果音素材の取得先タスク（正本）
+
+更新日：2026-11-30 JST
+対象：siev0000/MyMapCreater / main
+基準コミット：`d74d8a75dfd145a5e128d33885d5d909a4d2dab5`（外部200件、自作56件）
+
+目的：調査先の重複、同一音源の再取得、ライセンス未確認素材の登録を防ぐ。取得先単位で進捗を管理し、未調査・取得保留の候補から順に進める。音源そのものの正本は external-catalog.js と assets/external/SOURCES.md。ゲーム本体とは別管理。
+
+## 運用ルール
+
+1. 作業開始時は最新HEAD、README、HANDOFF、対象仕様、本表、[外部カタログ](../tools/sound-creator/external-catalog.js)、[出典台帳](../tools/sound-creator/assets/external/SOURCES.md) を確認。
+2. 新候補は**元配布ページの正規化URL・作者・パック名**で照合し、同一パックは既存IDを使用。別ミラー・別形式・再配布サイトを別の新素材として数えない。索引サイトを調べた際は検索語・確認範囲・発見パックIDを記録。
+3. 状態は「調査待ち → 調査中 → 取得待ち → 取得済 → 部分登録済／完了」。取得不能は「取得保留」、条件不適合は「除外」。調査中の担当・開始日、保留理由・再確認条件を記録。既存登録があってもパック全件調査済とはみなさない。
+4. 取得前に配布元のライセンスと素材単体の再配布・加工可否を確認。原則CC0。商用利用可だけでは登録しない。利用条件・取得元・原作者を記録。未確認なら保留。
+5. 元ファイルとハッシュで重複判定。形式違いは元の音源ID・ファイル名を照合し、必要に応じPCMで比較。取得したバイナリのヘッダー・SHA一致を確認。類似音はバリエーションとして区別する。
+6. 登録は音声ファイル・カタログ・出典台帳・件数表示・本表・仕様・HANDOFFを同一作業で更新。GitHub反映後に実ファイルとカタログを照合。試聴評価と登録確認は別状態。
+7. 調査済の範囲は原則再調査しない。未取得部分・保留解除条件・新規追加の確認のみ対象。自動定期実行やGitHub Issues作成は本表とは別（未設定）。
+
+## 追加取得候補（次の作業）
+
+| ID | 優先 | 配布元・素材集 | 対象 | ライセンス確認状況 | 状態 | 次の作業・注意 |
+|---|---|---|---|---|---|---|
+| SFX-101 | 最優先 | [Elemental Forces Sound Pack](https://morphonaut.itch.io/elemental-forces-sound-pack) | 炎・水・土・風 | CC0表記確認 | 取得保留 | 既報の未取得素材。正規DLまたは出典を追跡できる公開ミラーを探す。 |
+| SFX-102 | 最優先 | [Basic Spell Impacts](https://lentikula.itch.io/freecc0-basic-spell-impacts-sfx) | 炎・雷・氷・水 | CC0表記確認 | 取得保留 | 既報の未取得素材。正規DLを確認。 |
+| SFX-103 | 高 | [Healing Spell Impacts](https://lentikula.itch.io/healing-spell-impacts) | 回復・治癒 | CC0表記確認 | 調査待ち | 15音。正規DLとファイル一覧確認。 |
+| SFX-104 | 高 | [Druid Spell Impacts](https://lentikula.itch.io/druid-spell-impacts) | 土・植物・風 | CC0表記確認 | 調査待ち | 15音。正規DLとファイル一覧確認。 |
+| SFX-105 | 高 | [Magic SFX: Spells, Sparkles, Teleports & Portals](https://qvantor.itch.io/magic-sfx-spells-sparkles-teleports-portals) | 氷・回復・闇・聖光・召喚・転移 | CC0表記確認 | 調査待ち | 21音。無料取得可能範囲と再配布条件確認。 |
+| SFX-106 | 高 | [SpritePilot: Magic](https://spritepilot.com/free-game-assets/sound-effects/magic) | 炎・氷・雷・回復・毒・呪い・召喚 | CC0表記確認 | 調査待ち | 16音。ZIP/単品、規約、元データ確認。 |
+| SFX-107 | 高 | [SFXMint: Fantasy RPG](https://sfxmint.com/sets/fantasy-rpg) | 魔法・剣・弓矢 | CC0表記確認 | 調査待ち | 無料MP3範囲、加工可否とWAV変換を検討。 |
+| SFX-108 | 高 | [SFXMint: Sounds](https://sfxmint.com/sounds) | ドリル・チェンソー・機械・弓矢 | 個別確認必要 | 調査待ち | 107の登録済ファイルと重複させない。機械系を優先。 |
+| SFX-109 | 高 | [Happy Soul Music: Free Sound Effects](https://happysoulmusic.com/free-sound-effects/) | 炎・風・雷・地震・機械・武器 | 個別確認必要 | 調査待ち | パック別に条件と元音源を確認。 |
+| SFX-110 | 中 | [OpenGameArt: Quick Drill Fix](https://opengameart.org/content/quick-drill-fix) | ドリル・機械 | CC0候補 | 調査待ち | 個別ライセンスと取得可否確認。 |
+| SFX-111 | 中 | [OpenGameArt: CC0 Sounds Library](https://opengameart.org/content/cc0-sounds-library) | 弓・機械・環境・魔法 | 個別確認必要 | 調査待ち | 索引。発見したパックを別IDで登録してから取得。既存パック除外。 |
+| SFX-112 | 中 | [OpenGameArt: CC0 Sound Effects](https://opengameart.org/content/cc0-sound-effects) | 機械・魔法・特殊 | 個別確認必要 | 調査待ち | 索引。111・既存パックとの重複除外。 |
+| SFX-113 | 中 | [itch.io: CC0 Sound Effects](https://itch.io/game-assets/assets-cc0/tag-sound-effects) | 不足属性・機械 | 個別確認必要 | 調査待ち | 索引。個別パックを別IDで登録し、調査語と確認範囲を記録。 |
+| SFX-114 | 中 | [Freesound](https://freesound.org/) | 雷鳴・風・燃焼・氷・機械・弓 | 個別確認必要 | 調査待ち | CC0限定で個別音源IDを記録。ログイン/API制限は回避しない。 |
+| SFX-115 | 中 | [CrunchySFX](https://crunchysfx.com/) | 機械・電磁・駆動 | 出力ライセンス要確認 | 調査待ち | 生成系候補。生成物の再配布条件・取得方法を確認。 |
+
+上記の「CC0表記確認」は2026-11-30の公開ページ検索結果上の確認。実取得時に原ページ・規約を再確認する。新規候補は全て未登録。
+
+## 既存登録済みパック（再調査を避けるための記録）
+
+| ID | 元配布ページ | 作者 | 登録数 | 状態 | 次の作業 |
+|---|---|---|---:|---|---|
+| SFX-001 | [rpg-audio](https://kenney.nl/assets/rpg-audio) | Kenney | 3 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-002 | [rpg-sound-pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | 18 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-003 | [impact-sounds](https://kenney.nl/assets/impact-sounds) | Kenney | 15 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-004 | [sci-fi-sounds](https://kenney.nl/assets/sci-fi-sounds) | Kenney | 13 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-005 | [digital-audio](https://kenney.nl/assets/digital-audio) | Kenney | 10 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-006 | [512-sound-effects-8-bit-style](https://opengameart.org/content/512-sound-effects-8-bit-style) | Juhani Junkala (SubspaceAudio) | 8 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-007 | [magic-spell-sfx](https://opengameart.org/content/magic-spell-sfx) | JaggedStone | 2 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-008 | [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | 36 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-009 | [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | 13 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-010 | [40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | 40 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-011 | [75-cc0-breaking-falling-hit-sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | 21 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-012 | [25-cc0-bang-firework-sfx](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | 10 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-013 | [50-cc0-sci-fi-sfx](https://opengameart.org/content/50-cc0-sci-fi-sfx) | rubberduck | 11 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+
+計 200 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
+
+## 調査・取得経路の記録
+
+| 経路 | 状態 | 備考 |
+|---|---|---|
+| [open-game-sfx-index](https://github.com/Mcamento8/open-game-sfx-index/tree/34bbe8b525b5ceff3804915ea745532af11f6055) | 利用済 | Kenney/OGA素材のミラー。元配布パック単位で照合。 |
+| [CC0-Public-Domain-Sounds](https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/f2b6264f9ab89fabc266914c3654685d68c5a39b) | 利用済 | rubberduck素材を中心に131件取得。未取得パックは個別に出典確認。 |
+| [GearHead Caramel](https://github.com/jwvhewitt/gearhead-caramel/tree/2fa903da3afc134b03a5f4cc6e026a41942e0824) | 利用済 | 魔法2件。原配布元の直接照合未実施。ゲーム内の他の音源を一律CC0とみなさない。 |
+| itch.ioの一部無料パック | 取得保留 | 以前の環境で直接取得できなかった。正規DL可能時または適切なミラー発見時に再試行。 |
+
+## 調査ログ
+
+| 日付 | 対象 | 検索・調査範囲 | 結果 |
+|---|---|---|---|
+| 2026-11-30 | 既存パック | 現行カタログ200件を元配布URLで集計 | 13パックを部分登録済として記録 |
+| 2026-11-30 | SFX-101〜115 | CC0 magic fire wind thunder ice holy、bow arrow mechanical drill chainsaw、Elemental Forces、Basic Spell Impacts | 15候補を登録。実ファイル未取得。 |
