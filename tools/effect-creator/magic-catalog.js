@@ -11202,7 +11202,7 @@ for(const r of records){if(!["回復","音","悪","魔術","言霊"].includes(r.
 
 {
  const parent=records.find(r=>r.id==="magic-cs-464");
- const trial={...parent,id:"magic-trial-wind-tornado",row:null,name:"竜巻・試作",ruby:"",trial:true,draft:true,refined:false,inferred:false,duration:3.3,loop:false,color:"#bcb8ad",placement:"対象地点",note:"独立試作：参考画像の灰白色の太い筆状風帯、上広下細の漏斗、前後の陰影、根元の土煙と小石。ブレス流用は目視承認後。"};
+ const trial={...parent,id:"magic-trial-wind-tornado",row:null,name:"竜巻・試作",ruby:"",trial:true,draft:true,refined:false,inferred:false,duration:3.3,loop:false,color:"#bcb8ad",placement:"対象地点",note:"独立試作：参考画像の灰白色の太い筆状風帯、上広下細の漏斗、楕円投影した多層の渦、前後の陰影、根元の土煙と小石。ブレス流用は目視承認後。"};
  const original=sources[parent.id],cut=original.indexOf("vec4 effect(vec2 p,float t,float q){");
  if(cut<0)throw Error("tornado source missing");
  const shader=`
@@ -11215,28 +11215,42 @@ vec4 effect(vec2 p,float t,float q){
  vec4 v=vec4(0.);
  if(y>-.035&&y<1.05){
   float u=sat(y);
-  float center=.095*sin(u*4.6+t*2.5)*sin(u*3.14159);
-  float radius=(.075+.59*pow(u,1.32))*(.94+.06*sin(u*29.-t*8.));
+  // Funnel made of overlapping rotating ribbons with elliptic perspective.
+  float center=.105*sin(u*4.6+t*2.5)*sin(u*3.14159);
+  float radius=.070+.59*pow(u,1.17);
   float x=(p.x-center)/max(.015,radius);
-  float n=fb(vec2(x*3.+t*2.,u*17.-t*5.));
-  float edge=1.-smoothstep(.92,1.10,abs(x)+.10*(n-.5));
-  float cap=smoothstep(-.015,.045,y)*(1.-smoothstep(.94,1.035,y));
+  float n=fb(vec2(x*4.+t*2.,u*18.-t*6.));
+  float edge=1.-smoothstep(.84,1.05,abs(x)+.11*(n-.5));
+  float cap=smoothstep(-.015,.045,y)*(1.-smoothstep(.93,1.035,y));
   float depth=sqrt(max(0.,1.-x*x));
   float mask=edge*cap*env;
-  v=vec4(mix(vec3(.30,.29,.28),vec3(.64,.62,.57),depth*.65+n*.25),mask*(.43+.26*n));
-  float a=acos(clamp(x,-1.,1.));
+  // Keep gaps between turns translucent, rather than filling the silhouette with a solid cone.
+  v=vec4(mix(vec3(.30,.29,.27),vec3(.61,.59,.55),depth*.65+n*.25),mask*(.12+.18*n));
+  // Project a helix as tilted elliptical turns. Rear half is drawn before the front.
   for(int side=0;side<2;side++){
    float k=float(side);
-   float angle=mix(-a,a,k);
-   float phase=angle+u*TAU*6.4-t*TAU*2.7+.48*sin(u*22.-t*3.)+.28*(n-.5);
-   float d=abs(atan(sin(phase),cos(phase)));
-   float w=.95+.36*fb(vec2(u*14.,t*1.8+k));
-   float band=1.-smoothstep(w*.58,w,d);
-   float streak=1.-smoothstep(.04,.19,abs(atan(sin(phase+.62),cos(phase+.62))));
-   float torn=.70+.30*fb(vec2(x*10.+t*4.,u*35.-t*4.));
-   vec3 c=mix(vec3(.34,.33,.31),vec3(.91,.89,.82),k*.72+.18*depth);
-   v=over(v,vec4(c,mask*band*torn*mix(.40,.86,k)));
-   v=over(v,vec4(vec3(.93,.91,.85),mask*streak*.42*k));
+   for(int j=0;j<9;j++){
+    float m=float(j);
+    float turn=fract(t*1.65+.17);
+    float cy=(m-1.+turn)/7.;
+    float localRadius=(.070+.59*pow(sat(cy),1.17));
+    float cx=.105*sin(cy*4.6+t*2.5)*sin(cy*3.14159);
+    float xx=(p.x-cx)/max(.015,localRadius);
+    float zz=sqrt(max(0.,1.-xx*xx));
+    float ellipse=.032+.082*sat(cy);
+    float slant=.045*xx;
+    float arc=cy+slant+(k*2.-1.)*ellipse*zz;
+    float irregular=.009*sin(xx*9.+m*2.3-t*7.)+.006*(fb(vec2(xx*7.,m+t*4.))-.5);
+    float dist=y-arc-irregular;
+    float w=.026+.028*sat(cy);
+    float ribbon=(1.-smoothstep(w*.58,w,abs(dist)))*(1.-smoothstep(.91,1.07,abs(xx)));
+    float streak=(1.-smoothstep(.002,.012,abs(dist+w*.30)))*(1.-smoothstep(.77,1.06,abs(xx)));
+    float torn=.62+.38*fb(vec2(xx*9.+t*5.,m*3.+y*22.));
+    float e=env*cap*smoothstep(-.06,.03,cy)*(1.-smoothstep(.96,1.07,cy));
+    vec3 c=mix(vec3(.34,.33,.31),vec3(.91,.89,.83),k*.77+.14*zz);
+    v=over(v,vec4(c,ribbon*torn*e*mix(.36,.92,k)));
+    v=over(v,vec4(vec3(.96,.94,.88),streak*e*.57*k));
+   }
   }
  }
  float dust=0.;
