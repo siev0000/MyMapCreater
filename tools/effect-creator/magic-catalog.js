@@ -11343,6 +11343,23 @@ vec4 effect(vec2 p,float t,float q){
  records.push(r);sources[id]=original.slice(0,cut)+shader+base.slice(tail);
 }
 
+
+{
+ const parent=records.find(r=>r.id==="magic-trial-wind-tornado-turbulence");
+ const id="magic-trial-wind-tornado-turbulence-dense";
+ const r={...parent,id,name:"竜巻・タービュランス円盤積層試作（厚み増し）",note:"比較試作：風乱流の筆状風輪を12層に増やし、縦厚1.3倍・上下の重なり増加・補助輪2本で密度を向上。中心透過・色・回転・下からの形成・尺を維持。"};
+ let src=sources[parent.id];
+ const replace=(a,b)=>{if(!src.includes(a))throw Error("dense turbulence source marker missing: "+a);src=src.replace(a,b);};
+ replace("// Ten independent projected rings, widening upward, with modest alternating tilt.","// Twelve overlapping projected rings, retaining the brush-ring texture.");
+ replace("for(int j=0;j<10;j++){","for(int j=0;j<12;j++){");
+ replace("cy=(k+.40)/10.","cy=(k+.40)/12.");
+ replace("float formed=smoothstep(.025+k*.031,.13+k*.031,q);","float formed=smoothstep(.025+k*(.031*9./11.),.13+k*(.031*9./11.),q);");
+ replace("float ry=(.047+.065*cy)*mix(.72,1.,formed);","float ry=1.3*(.047+.065*cy)*mix(.72,1.,formed);");
+ replace("float spin=(mod(k,3.)<.5?-1.:1.)*(1.15+.085*k);","float spin=(mod(k,3.)<.5?-1.:1.)*(1.15+.085*k*9./11.);");
+ replace("vec2(radius*.86,ry*.83),t*spin*.91,env*formed*.48,k*2.39996+1.4));","vec2(radius*.86,ry*.83),t*spin*.91,env*formed*.48,k*2.39996+1.4));\n  v=over(v,wind4Ring(local,vec2(0.,.021),vec2(radius*.94,ry*.92),t*spin*1.06,env*formed*.54,k*2.39996+3.1));");
+ records.push(r);sources[id]=src;
+}
+
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
 return {records,rows,sources,code:resolvedCode,activationSource};
 })();
