@@ -59,3 +59,15 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 #shaderStudio{padding:7px;margin:8px 0}#shaderStudio summary{margin:6px 0}#shaderStudio select{max-width:100%}#shaderLayerList{display:grid;gap:3px;max-height:150px;overflow:auto}#shaderLayerList button{text-align:left}#shaderLayerList button.active{background:#29445a;border-color:#8ac9ff}#shaderCode{width:100%;font:12px monospace;resize:vertical;white-space:pre;overflow:auto}#shaderMagicNote{white-space:pre-wrap}#shaderStudio .fields{margin:6px 0}#shaderStudio input[type=checkbox]{width:auto}
 
 .settings-tabs[data-engine-mode=shader]{grid-template-columns:repeat(4,minmax(0,1fr))}#shaderStudio{padding:0;margin:0}#shaderStudio [data-ext-part=magic] .magic-note{margin:6px 0}#settings-external a{color:#a9d9ff}#settings-external [data-ext-part=output] .fields{margin-top:6px}#externalTime{white-space:nowrap;font-variant-numeric:tabular-nums}#externalControls .transport{gap:4px}
+
+/* The guide is separate from the rendered/exported canvas. */
+.external-preview-frame{position:relative;flex:none;line-height:0}
+.range-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.range-overlay rect,.range-overlay path{vector-effect:non-scaling-stroke;stroke-width:1.5;fill:none}
+.range-frame{stroke:#ffdc70}
+.range-axes{stroke:#dbe4ef;stroke-dasharray:2 5;opacity:.45}
+.range-union{stroke:#72d9ff;stroke-dasharray:6 3}
+.range-current{stroke:#ff91c8}
+.range-controls{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:11px}
+.range-controls button{font-size:11px;padding:3px 6px}
+#externalRangeInfo{flex:1 1 140px;font-size:11px;line-height:1.2}

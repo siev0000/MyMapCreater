@@ -55,15 +55,56 @@ async function ts(p){const T=await lib("ts"),B=await lib("tsBasic");await B.load
 const engines={pixi,three,shader,quarks,ts};
 function setup({getProject,exporter}){const $=id=>document.getElementById(id),preview=$("externalPreview"),stage=$("externalStage"),controls=[...document.querySelectorAll("[data-ext-export]")],keys=["engine","shape","color","core","count","size","glow","speed","seed","width","height","fps","duration","columns","notes"];const input=k=>$("ext"+k[0].toUpperCase()+k.slice(1));let adapter=null,p=null,playing=false,active=false,busy=false,pos=0,last=0,shown=-1,dirty=true,fallbackPreview=false;const drafts=new Map();let previous=null,currentEngine=null;const header=$('engineSelect'),D=EffectComparison;
 const status=s=>$("extStatus").textContent=s;
+
+const rangeToggle=$("externalRangeToggle"),rangeOverlay=$("externalRangeOverlay"),rangeInfo=$("externalRangeInfo"),rangeScan=$("externalRangeScan");
+let rangeUnion=null,rangeCurrent=null,rangeSeen=new Set(),rangeFailure=false,rangeScanActive=false;
+function resetRange(){rangeUnion=null;rangeCurrent=null;rangeSeen=new Set();rangeFailure=false;updateRange();}
+function drawRangeRect(id,b){const el=$(id);el.hidden=!b;if(!b)return;el.setAttribute("x",b.x0);el.setAttribute("y",b.y0);el.setAttribute("width",b.x1-b.x0+1);el.setAttribute("height",b.y1-b.y0+1);}
+function updateRange(){
+ const show=rangeToggle.checked&&!!p;
+ rangeOverlay.hidden=!show;rangeScan.disabled=!show||busy||dirty||!adapter||!!adapter.live||rangeScanActive||rangeFailure;
+ if(!show){rangeInfo.textContent=rangeToggle.checked?"計測待ち":"";return;}
+ const w=p.width,h=p.height,n=EffectEngine.plan(p).frames;
+ rangeOverlay.setAttribute("viewBox","0 0 "+w+" "+h);
+ const frame=$("externalRangeFrame");frame.setAttribute("width",Math.max(0,w-1));frame.setAttribute("height",Math.max(0,h-1));
+ $("externalRangeAxes").setAttribute("d","M"+w/2+" 0V"+h+" M0 "+h/2+"H"+w);
+ drawRangeRect("externalRangeCurrent",rangeCurrent);drawRangeRect("externalRangeUnion",rangeUnion);
+ if(rangeFailure){rangeInfo.textContent="黄：出力 "+w+"×"+h+" px / 描画範囲の読取不可";return;}
+ const fmt=b=>{const m=EffectRange.metrics(b,w,h);return m?m.width+"×"+m.height+" px ("+m.widthPercent+"%×"+m.heightPercent+"%)"+(m.touchesEdge?" 端接触":""):"透明";};
+ rangeInfo.textContent="黄：出力 "+w+"×"+h+" px / 桃：現在 "+fmt(rangeCurrent)+" / 水色破線："+(adapter?.live?"累積（リアルタイム）":rangeSeen.size===n?"全コマ":"計測 "+rangeSeen.size+"/"+n+"コマ")+" "+fmt(rangeUnion);
+}
+function measureRange(i){
+ if(!p||!rangeToggle.checked||rangeFailure)return;
+ try{const ctx=preview.getContext("2d");rangeCurrent=EffectRange.bounds(ctx.getImageData(0,0,p.width,p.height).data,p.width,p.height);rangeUnion=EffectRange.merge(rangeUnion,rangeCurrent);rangeSeen.add(i);}catch(e){rangeFailure=true;rangeCurrent=null;rangeUnion=null;}
+ updateRange();
+}
+rangeToggle.onchange=()=>{if(rangeToggle.checked&&p&&adapter)measureRange(shown);else updateRange();};
+rangeScan.onclick=async()=>{
+ if(busy||dirty||!adapter||adapter.live||!p||rangeFailure||rangeScanActive)return;
+ const renderer=adapter,project=p,frame=Math.max(0,Math.floor(pos)),total=EffectEngine.plan(p).frames;
+ rangeScanActive=true;busy=true;setPlay(false);buttons();updateRange();
+ const scratch=document.createElement("canvas");scratch.width=project.width;scratch.height=project.height;
+ const ctx=scratch.getContext("2d",{willReadFrequently:true});let union=null;const seen=new Set();
+ try{
+  for(let i=0;i<total;i++){
+   renderer.render(i/project.fps);copy(renderer.canvas,scratch);
+   union=EffectRange.merge(union,EffectRange.bounds(ctx.getImageData(0,0,project.width,project.height).data,project.width,project.height));seen.add(i);
+   if(i%4===3){rangeInfo.textContent="全コマ計測中 "+(i+1)+"/"+total;await new Promise(resolve=>requestAnimationFrame(resolve));}
+  }
+  rangeUnion=union;rangeSeen=seen;
+ }catch(e){rangeFailure=true;rangeInfo.textContent="計測失敗: "+err(e);}
+ finally{try{render(frame)}catch(e){status("計測後の描画復元失敗: "+err(e));}rangeScanActive=false;busy=false;buttons();updateRange();}
+};
+
 const audio=EffectAudio.setup({synth:SoundCreator,external:ExternalSoundCatalog,host:$("effectAudioPanel"),getDuration:()=>p?.duration||Number(input("duration").value)||1,exporter,previewStatus:$("externalAudioStatus"),previewToggle:$("externalAudioToggle"),defaults:(key,duration)=>{const o=PhysicalCatalog.fromId(key.startsWith("shader:")?key.slice(7):"");if(o)return EffectAudioDefaults.modernize(EffectAudioDefaults.tracks(PhysicalCatalog.build(o),PhysicalCatalog,duration));const record=key.startsWith("shader:")?ShaderStudio.records.find(r=>r.id===key.slice(7)):null;return EffectAudioDefaults.modernize(EffectAudioDefaults.magicTracks(record,duration))}});
 const audioKey=c=>c.engine+":"+(c.shaderPresetId||c.shape);
 const form=()=>M.normalize({...Object.fromEntries(keys.map(k=>[k,input(k).value])),...studio.read()});
 function showConfig(c){for(const k of keys)input(k).value=c[k];studio.write(c);info();dirty=true;buttons()}
 function info(){const isShader=input("engine").value==="shader";$("extEngineInfo").textContent=descriptions[input("engine").value];studio.show(isShader);input("count").parentElement.hidden=isShader;input("shape").parentElement.hidden=isShader&&studio.read().shaderLayers.length>0;}
-function buttons(){audio.lock(busy);studio.lock(busy);header.disabled=busy;$("extSample").disabled=busy;$("extSampleLoad").disabled=busy;$("extComparePrevious").disabled=busy||!previous;let usable=!!adapter&&!busy&&!dirty,previewUsable=!!adapter&&!busy&&(!dirty||fallbackPreview);for(const b of controls)b.disabled=!usable||(adapter?.live&&b.dataset.extExport!=="png");for(const id of ["externalRewind","externalPrev","externalNext","externalSeek"])$(id).disabled=!previewUsable||!!adapter?.live;$("externalPlay").disabled=!previewUsable;$("extApply").disabled=busy;$("extCopySize").disabled=busy;$("extLoad").disabled=busy;for(const k of keys)input(k).disabled=busy}
+function buttons(){audio.lock(busy);studio.lock(busy);header.disabled=busy;$("extSample").disabled=busy;$("extSampleLoad").disabled=busy;$("extComparePrevious").disabled=busy||!previous;let usable=!!adapter&&!busy&&!dirty,previewUsable=!!adapter&&!busy&&(!dirty||fallbackPreview);for(const b of controls)b.disabled=!usable||(adapter?.live&&b.dataset.extExport!=="png");for(const id of ["externalRewind","externalPrev","externalNext","externalSeek"])$(id).disabled=!previewUsable||!!adapter?.live;$("externalPlay").disabled=!previewUsable;$("extApply").disabled=busy;$("extCopySize").disabled=busy;$("extLoad").disabled=busy;for(const k of keys)input(k).disabled=busy;rangeToggle.disabled=rangeScanActive;updateRange()}
 function resize(){if(!p||!stage.clientWidth||!stage.clientHeight)return;let q=EffectLayout.fitSize(p.width,p.height,stage.clientWidth,stage.clientHeight,$("externalZoom").value);preview.style.width=q.width+"px";preview.style.height=q.height+"px"}
 function setPlay(v){if(!v)audio.stop();playing=v;$("externalPlay").textContent=v?"停止":"再生";if(adapter?.live){if(v&&active)adapter.play();else adapter.pause()}}
-function render(i){if(!adapter||!p)return;adapter.render(i/p.fps);copy(adapter.canvas,preview);shown=i;$("externalSeek").value=i;$("externalTime").textContent=adapter.live?"リアルタイム":(i+1)+"/"+EffectEngine.plan(p).frames+" コマ"}
+function render(i){if(!adapter||!p)return;adapter.render(i/p.fps);copy(adapter.canvas,preview);shown=i;measureRange(i);$("externalSeek").value=i;$("externalTime").textContent=adapter.live?"リアルタイム":(i+1)+"/"+EffectEngine.plan(p).frames+" コマ"}
 function tick(t){const dt=last?Math.min(.1,(t-last)/1000):0;last=t;if(active&&adapter&&!busy&&(!dirty||fallbackPreview)){try{const n=EffectEngine.plan(p).frames;if(playing){pos+=dt*p.fps*Number($("externalSpeed").value);if(pos>=n){if($("externalLoop").checked||adapter.live)pos%=n;else{pos=n-1;setPlay(false)}}}audio.sync({playing:playing&&p.engine==="shader",time:pos/p.fps,duration:p.duration,speed:Number($("externalSpeed").value)});const i=Math.floor(pos);if(adapter.live?playing:i!==shown)render(i)}catch(e){setPlay(false);dirty=true;fallbackPreview=false;report("描画失敗: "+err(e));status("描画失敗: "+err(e));$("extDiagnosticBox").open=true;buttons()}}requestAnimationFrame(tick)}
 async function start(options={}){
  if(busy)return;
@@ -74,14 +115,14 @@ async function start(options={}){
  busy=true;buttons();setPlay(false);
  diagnostics.length=0;report("エンジン: "+candidate.engine+(retain?" / 既存プレビューを保持":" / "+gpuInfo()));status("ライブラリ起動中…");
  try{
-  if(!retain){oldAdapter?.dispose();adapter=null;p=null;preview.getContext("2d").clearRect(0,0,preview.width,preview.height);$("externalTime").textContent="起動中"}
+  if(!retain){oldAdapter?.dispose();adapter=null;p=null;resetRange();preview.getContext("2d").clearRect(0,0,preview.width,preview.height);$("externalTime").textContent="起動中"}
   next=await engines[candidate.engine](candidate);
   const a=EffectEngine.plan(candidate),newPos=preserve?Math.min(a.frames-1,Math.max(0,oldPos*candidate.fps/oldProject.fps)):0;
   const i=Math.floor(newPos);
   // Validate the new renderer before discarding the last successful one.
   next.render(i/candidate.fps);
   preview.width=candidate.width;preview.height=candidate.height;copy(next.canvas,preview);
-  adapter=next;next=null;p=candidate;audio.select(audioKey(candidate));pos=newPos;shown=i;dirty=false;fallbackPreview=false;
+  adapter=next;next=null;p=candidate;audio.select(audioKey(candidate));pos=newPos;shown=i;dirty=false;fallbackPreview=false;resetRange();measureRange(i);
   if(retain){try{oldAdapter.dispose()}catch(e){report("旧描画の解放: "+err(e))}}
   drafts.set(p.engine,p);EffectViewState.sample(p.engine,p.shape);if(p.engine==="shader")EffectViewState.patch({shaderLoaded:p.shaderPresetId||""});
   $("externalSeek").max=a.frames-1;$("externalSeek").value=i;$("extDimensions").textContent=a.frames+"コマ / "+a.width+" × "+a.height+" px";
@@ -91,7 +132,7 @@ async function start(options={}){
   try{next?.dispose()}catch{}
   dirty=true;
   if(retain&&adapter===oldAdapter){p=oldProject;pos=oldPos;shown=oldShown;fallbackPreview=true;setPlay(wasPlaying);$("externalTime").textContent="前回成功した描画";status("設定反映失敗（前回の描画を保持）: "+err(e))}
-  else{try{adapter?.dispose()}catch{}adapter=null;p=null;fallbackPreview=false;$("externalTime").textContent="起動失敗";status("起動失敗: "+err(e))}
+  else{try{adapter?.dispose()}catch{}adapter=null;p=null;resetRange();fallbackPreview=false;$("externalTime").textContent="起動失敗";status("起動失敗: "+err(e))}
   report("起動失敗: "+err(e));$("extDiagnosticBox").open=true;
  }finally{busy=false;buttons()}
 }
