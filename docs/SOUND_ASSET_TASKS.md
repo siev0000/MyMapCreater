@@ -2,7 +2,7 @@
 
 更新日：2026-11-30 JST
 対象：siev0000/MyMapCreater / main
-作業基準コミット：`6daad62537a56abec78b872281f6715c6b3774a4`（v13追加前。今回の登録結果は本更新コミット、外部272件、自作56件）
+作業基準コミット：`93e8b220d12573d7432a9f8dffeeac5ee8bbd757`（v14追加前。今回の登録結果は本更新コミット、外部278件、自作56件）
 
 目的：調査先の重複、同一音源の再取得、ライセンス未確認素材の登録を防ぐ。取得先単位で進捗を管理し、未調査・取得保留の候補から順に進める。音源そのものの正本は external-catalog.js と assets/external/SOURCES.md。ゲーム本体とは別管理。
 
@@ -27,7 +27,7 @@
 | SFX-103 | 高 | [Healing Spell Impacts](https://lentikula.itch.io/healing-spell-impacts) | 回復・治癒 | CC0表記確認 | 調査待ち | 15音。正規DLとファイル一覧確認。 |
 | SFX-104 | 高 | [Druid Spell Impacts](https://lentikula.itch.io/druid-spell-impacts) | 土・植物・風 | CC0表記確認 | 調査待ち | 15音。正規DLとファイル一覧確認。 |
 | SFX-105 | 高 | [Magic SFX: Spells, Sparkles, Teleports & Portals](https://qvantor.itch.io/magic-sfx-spells-sparkles-teleports-portals) | 氷・回復・闇・聖光・召喚・転移 | CC0表記確認 | 調査待ち | 21音。無料取得可能範囲と再配布条件確認。 |
-| SFX-106 | 高 | [SpritePilot: Magic](https://spritepilot.com/free-game-assets/sound-effects/magic) | 炎・氷・雷・回復・毒・呪い・召喚 | CC0表記確認 | 調査待ち | 16音。ZIP/単品、規約、元データ確認。 |
+| SFX-106 | 高 | [SpritePilot: Magic](https://spritepilot.com/free-game-assets/sound-effects/magic) | 炎・氷・雷・回復・毒・呪い・召喚 | CC0表記確認 | 取得待ち | 16音。公開検索結果でCC0、ZIP/単品配布を確認。直接ページ・実ファイル取得経路は未確認。 |
 | SFX-107 | 高 | [SFXMint: Fantasy RPG](https://sfxmint.com/sets/fantasy-rpg) | 魔法・剣・弓矢 | CC0表記確認 | 調査待ち | 無料MP3範囲、加工可否とWAV変換を検討。 |
 | SFX-108 | 高 | [SFXMint: Sounds](https://sfxmint.com/sounds) | ドリル・チェンソー・機械・弓矢 | 個別確認必要 | 調査待ち | 107の登録済ファイルと重複させない。機械系を優先。 |
 | SFX-109 | 高 | [Happy Soul Music: Free Sound Effects](https://happysoulmusic.com/free-sound-effects/) | 炎・風・雷・地震・機械・武器 | 個別確認必要 | 調査待ち | パック別に条件と元音源を確認。 |
@@ -39,8 +39,8 @@
 | SFX-115 | 中 | [CrunchySFX](https://crunchysfx.com/) | 機械・電磁・駆動 | 出力ライセンス要確認 | 調査待ち | 生成系候補。生成物の再配布条件・取得方法を確認。 |
 
 
-| SFX-122 | 高 | [Magic Words + Healing Sound Effect](https://opengameart.org/content/magic-words-healing-sound-effect) | 詠唱・治癒 | CC0確認 | 取得待ち | magic_words.wav / health_restore.wav。 |
-| SFX-123 | 高 | [Spell sounds](https://opengameart.org/content/spell-sounds) | 回復・転移・電気 | CC0選択確認 | 部分登録済（2件） | electricspell.ogg / electricspell2.ogg登録。healing.ogg / teleport.oggの無加工取得元未確認。 |
+| SFX-122 | 高 | [Magic Words + Healing Sound Effect](https://opengameart.org/content/magic-words-healing-sound-effect) | 詠唱・治癒 | CC0確認 | 部分登録済（加工2件） | magic_words.wav / health_restore.wavの各0–1.45秒由来。原音未取得。 |
+| SFX-123 | 高 | [Spell sounds](https://opengameart.org/content/spell-sounds) | 回復・転移・電気 | CC0選択確認 | 部分登録済（6件） | 電気原音2件＋回復/転移の加工4件。healing.ogg / teleport.ogg原音未取得。 |
 
 | SFX-125 | 高 | [Ice spells](https://opengameart.org/content/ice-spells) | 氷・凍結 | CC0確認 | 部分登録済（2件） | coldsnap.wav / ice.wav。元ZIP全件照合未実施。 |
 
@@ -73,10 +73,12 @@
 | SFX-121 | [cure-magic](https://opengameart.org/content/cure-magic) | Someoneman | 5 | 部分登録済 | Cure1/3/5/7/8.wav。元ZIP直接取得不可、残りは未確認。 |
 | SFX-125 | [ice-spells](https://opengameart.org/content/ice-spells) | bart（原録音 Stephan, pdsounds） | 2 | 部分登録済 | coldsnap.wav / ice.wav。元ZIP全件照合未実施。 |
 
-| SFX-123 | [spell-sounds](https://opengameart.org/content/spell-sounds) | Augmentality (Brandon Morris; HaelDB投稿) | 2 | 部分登録済 | 電気2音集。回復・転移の無加工取得元未確認。 |
+| SFX-123 | [spell-sounds](https://opengameart.org/content/spell-sounds) | Augmentality (Brandon Morris; HaelDB投稿) | 6 | 部分登録済 | 電気原音2件、回復・転移加工4件（非重複区間）。原音2ファイルは未取得。 |
 | SFX-124 | [3-dark-magic-spells](https://opengameart.org/content/3-dark-magic-spells) | qubodup | 3 | 完了（3音） | fout-01〜03.flac。元7z直接照合・端末再生未確認。 |
 
-計 272 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
+| SFX-122 | [magic-words-healing-sound-effect](https://opengameart.org/content/magic-words-healing-sound-effect) | Spring Spring | 2 | 部分登録済 | 詠唱・回復の加工済MP3各1件、原音未取得。 |
+
+計 278 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
 
 ## 調査・取得経路の記録
 
@@ -91,6 +93,8 @@
 | [Superpowers公式](https://github.com/sparklinlabs/superpowers-asset-packs/tree/e8674a03ab4456802f71f848c4df79eccca23f7a) | 利用済 | SFX-117の名前付き音源10件。公式CC0 LICENSE確認。 |
 
 | [DiceRPG_CC0_Sounds](https://github.com/kimstar2/NinzaTeamProject2/tree/a4242aaa3b06c47bae1dcfad8b335716f33d8c6a) | 利用済 | 個別 File_List_And_Sources.txt と CC0_Verification_By_Source.txt で出典追跡。SFX-121/125の7WAV、SFX-123/124の5FLAC/OGGを取得。 |
+
+| [Advantage Forge](https://github.com/bodangren/advantage-forge/tree/1eaee9a68573fcd16d7de5439c7de268df4f6d2a) | 利用済 | audio/manifest/magic.tsv と audio/CREDITS.md の個別CC0確認。切り出し・無音除去・音量調整・MP3変換済み。SFX-122/123の6件のみ取得。他音源を一律CC0と判断しない。 |
 
 ## 調査ログ
 
@@ -107,3 +111,4 @@
 | 2026-11-30 | SFX-121/125 | Cure Magic・Ice spellsの元配布CC0確認、公開ミラーの個別出典記録・WAV・SHA照合 | 回復5・氷2の計7件を登録。2素材集で区切り。元ZIP直接照合・試聴未実施。SFX-122〜124/110等は次回。 |
 | 2026-11-30 | SFX-123/124 | 元配布CC0確認、DiceRPGミラーの出典記録と音声実体、別ミラーの加工済み回復・転移を確認 | 闇3・雷2の計5件を登録。2素材集で区切り。回復・転移は無加工取得元未確認。元配布との直接照合・試聴・FLAC再生未確認。 |
 | 2026-11-30 | SFX-110/009/119 | Quick Drill FixのCC0・ファイル名を再確認、既存2パックの未取得工具・ばね・スイッチ・機械ループのみ確認 | SFX-119に16、SFX-009に2の計18件を追加。ドリル専用音は取得経路未確保のため未登録。チェンソー専用音も未取得。 |
+| 2026-11-30 | SFX-122/123/106 | 公開検索結果でCC0確認、GitHub magic_words.wav / health_restore.wav / healing.ogg / teleport.oggと出典台帳を検索。SpritePilot MagicはCC0表記を確認、直接ページ・取得経路未確認 | SFX-122/123から加工済6件登録。原音未取得、元配布との直接照合・試聴未実施。重力・蘇生専用音は未取得。 |

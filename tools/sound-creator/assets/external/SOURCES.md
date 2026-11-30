@@ -321,3 +321,16 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 | v13-rd-tools-05.ogg | rubberduck | https://opengameart.org/content/100-cc0-sfx | lavenderdotpet/CC0-Public-Domain-Sounds@f2b6264f9ab89fabc266914c3654685d68c5a39b / 100-CC0-SFX/tools_05.ogg | ef56858e36e7a55bdd7452100f5b8bebb44a5ee8 | SFX-119 |
 | v13-rd-loop-03.ogg | rubberduck | https://opengameart.org/content/100-cc0-sfx-2 | lavenderdotpet/CC0-Public-Domain-Sounds@f2b6264f9ab89fabc266914c3654685d68c5a39b / 100-cc0-sfx-2/sfx100v2_loop_machine_03.ogg | 7947f17f49450968f0decbb345176a009e97f645 | SFX-009 |
 | v13-rd-loop-04.ogg | rubberduck | https://opengameart.org/content/100-cc0-sfx-2 | lavenderdotpet/CC0-Public-Domain-Sounds@f2b6264f9ab89fabc266914c3654685d68c5a39b / 100-cc0-sfx-2/sfx100v2_loop_machine_04.ogg | c2c005051e93d4f78b0f007333fc2e7537a3b491 | SFX-009 |
+
+## v14 回復・詠唱・転移（6件、加工済み）
+
+2026-11-30 JST。元配布ページの公開検索結果でCC0、Spell soundsはCC0選択を確認。取得元 [magic.tsv](https://github.com/bodangren/advantage-forge/blob/1eaee9a68573fcd16d7de5439c7de268df4f6d2a/audio/manifest/magic.tsv) と CREDITS.md に明記されたCC0個別素材のみ取得。取得元で切り出し・無音除去・音量調整・MP3変換済み。原音は未取得。異なる非重複区間を別効果音として登録し、同一音源の形式違いは追加しない。ヘッダー・サイズ・取得元Git blob SHA一致。試聴・元配布との直接照合は未実施。
+
+| ファイル | 作者 | 元配布元 | 元ファイル・区間 | 取得元・パス | SHA | タスク |
+|---|---|---|---|---|---|---|
+| v14-blessing-1.mp3 | Augmentality (Brandon Morris; uploaded by HaelDB) | https://opengameart.org/content/spell-sounds | healing.ogg [14.41–15.67 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/blessing-1.mp3 | a7f6d58ee2e7f0b52640012091cfe335478d7dc4 | SFX-123 |
+| v14-blessing-2.mp3 | Augmentality (Brandon Morris; uploaded by HaelDB) | https://opengameart.org/content/spell-sounds | healing.ogg [19.92–21.53 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/blessing-2.mp3 | 9b6b5b002c892d34b75ca0b532d24052b60544f3 | SFX-123 |
+| v14-buff-2.mp3 | Spring Spring | https://opengameart.org/content/magic-words-healing-sound-effect | health_restore.wav [0–1.45 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/buff-2.mp3 | 7cf1282b2dc278204bda0f58c287e02dbe1a991e | SFX-122 |
+| v14-sparkle-1.mp3 | Augmentality (Brandon Morris; uploaded by HaelDB) | https://opengameart.org/content/spell-sounds | teleport.ogg [0.69–1.88 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/sparkle-1.mp3 | 5e92b495f2800b9e1f6ebc3555559826faae04e3 | SFX-123 |
+| v14-sparkle-3.mp3 | Spring Spring | https://opengameart.org/content/magic-words-healing-sound-effect | magic_words.wav [0–1.45 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/sparkle-3.mp3 | fadd6143394c613e30541755e729e0228cc2bf41 | SFX-122 |
+| v14-teleport-2.mp3 | Augmentality (Brandon Morris; uploaded by HaelDB) | https://opengameart.org/content/spell-sounds | teleport.ogg [2.68–4.34 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/teleport-2.mp3 | ebc94f2e97fc12b754f4f989fbafdfcc2f5f4145 | SFX-123 |
