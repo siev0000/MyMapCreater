@@ -1,5 +1,7 @@
 # GLSL部品制作 開発タスク
 
+**ブレスの新規制作・修正前に必読：** [ブレス制作共通ルール](BREATH_CREATION_RULES.md)。本書の過去の記録と区別し、最新の共通ルールと個別指示に従う。
+
 更新：2026-11-30 JST
 対象：siev0000/MyMapCreater / main
 開始時確認HEAD：401d9c8d4be64c6ce673cebc92b09f7cc55193ee
