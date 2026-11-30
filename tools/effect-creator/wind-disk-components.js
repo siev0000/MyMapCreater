@@ -39,12 +39,23 @@ const adoptedDefinitions=coloredDefinitions.map((d,i)=>({...d,version:3,descript
 // Fixed v4: layers appear from the ground upward instead of compressing the whole stack.
 const formationStart=.025,formationInterval=.25,formationSpan=.085;
 const formedDefinitions=adoptedDefinitions.map(d=>({...d,version:4,description:d.description+" 下から時間差で積層形成。",body:d.body.replace(" float h=1.48*smoothstep(.02,.32,q);"," float formed=smoothstep(formationDelay,formationDelay+formationDuration,q);\n if(formed<=0.)return vec4(0.);\n env*=formed;\n float h=1.48;").replace(" d=vec2(p.x-cx,y-stackY);"," d=vec2(p.x-cx,y-stackY)/mix(.70,1.,formed);"),params:[...d.params,param("formationDelay","形成開始（進行率）",0,.65,formationStart,.005),param("formationDuration","形成時間（進行率）",.02,.30,formationSpan,.005)]}));
-const selectDefinitions=mode=>mode===4?formedDefinitions:mode===3?adoptedDefinitions:mode?coloredDefinitions:definitions;
-function layerParams(l,mode){const p={...l.params};if(mode===3||mode===4)p.spin*=rotationMultiplier;if(mode===4){p.formationDelay=formationStart+p.stackY*formationInterval;p.formationDuration=formationSpan;}return p;}
+// Fixed v5: a shared, transparent mouth across the overlapping top disks.
+const eyeDefinitions=formedDefinitions.map(d=>({...d,version:5,description:d.description+" 上部の渦穴を調整可能。",body:d.body.replace("return vec4(col,sat(alpha));",`if(eyeWidth>0.001){
+ vec2 eyePoint=p;
+ if(stackY>=0.){
+  float eyeCx=.07*sin(.945*5.+t*2.3)*sin(.945*3.14159);
+  eyePoint=vec2(p.x-eyeCx,(p.y+.76)/1.48-eyeY);
+ }
+ float eyeD=length(eyePoint/vec2(max(.001,eyeWidth),max(.001,eyeHeight)));
+ alpha*=smoothstep(.78,1.08,eyeD);
+}
+return vec4(col,sat(alpha));`),params:[...d.params,param("eyeWidth","渦穴の横半径",0,.60,d.id==="wind-disk-xl"?.30:0),param("eyeHeight","渦穴の縦半径",.01,.12,.045),param("eyeY","渦穴の高さ（積層）",.75,1.05,.96)]}));
+const selectDefinitions=mode=>mode===5?eyeDefinitions:mode===4?formedDefinitions:mode===3?adoptedDefinitions:mode?coloredDefinitions:definitions;
+function layerParams(l,mode){const p={...l.params};if(mode===3||mode===4||mode===5)p.spin*=rotationMultiplier;if(mode===4||mode===5){p.formationDelay=formationStart+p.stackY*formationInterval;p.formationDuration=formationSpan;}if(mode===5){p.eyeWidth=p.stackY>=.84?.30:0;p.eyeHeight=.045;p.eyeY=.96;}return p;}
 const symbol=d=>"windDisk_"+d.id.replace(/-/g,"_")+"_v"+d.version;
 const num=n=>Number.isInteger(n)?n+".":String(n);
 const glslFunctions=(colored=false)=>selectDefinitions(colored).map(d=>"vec4 "+symbol(d)+"(vec2 p,float t,float q"+d.params.map(a=>","+(a.type==="int"?"int":a.type==="color"?"vec3":"float")+" "+a.id).join("")+"){\n"+d.body+"\n}").join("\n")+"\n";
 const variantBody=(colored=false)=>layers.map(l=>{const d=selectDefinitions(colored).find(x=>x.id===l.id),p=layerParams(l,colored);return "  v=over(v,"+symbol(d)+"(p,t,q"+d.params.map(a=>","+(a.type==="color"?"uColor":a.type==="int"?String(p[a.id]??a.default):num(p[a.id]??a.default))).join("")+"));";}).join("\n");
-function sample(api,record){const colored=record.id==="magic-cs-464";if(!colored&&record.id!=="magic-trial-wind-tornado-disk-parts")return null;const c=api.create(record.duration,"SIDE");c.name=record.name;for(const [i,l] of layers.entries()){const p=api.instance(l.id,"disk-"+i,0,record.duration,colored?4:1);Object.assign(p.params,layerParams(l,colored?4:1));if(colored)p.params.effectColor=record.color||adoptedColor;p.timeMode="scene";c.parts.push(p);}return api.validate(c);}
-return {definitions,coloredDefinitions,adoptedDefinitions,formedDefinitions,baseColor,adoptedColor,rotationMultiplier,layers,layerParams,glslFunctions,variantBody,sample};
+function sample(api,record){const colored=record.id==="magic-cs-464";if(!colored&&record.id!=="magic-trial-wind-tornado-disk-parts")return null;const c=api.create(record.duration,"SIDE");c.name=record.name;for(const [i,l] of layers.entries()){const p=api.instance(l.id,"disk-"+i,0,record.duration,colored?5:1);Object.assign(p.params,layerParams(l,colored?5:1));if(colored)p.params.effectColor=record.color||adoptedColor;p.timeMode="scene";c.parts.push(p);}return api.validate(c);}
+return {definitions,coloredDefinitions,adoptedDefinitions,formedDefinitions,eyeDefinitions,baseColor,adoptedColor,rotationMultiplier,layers,layerParams,glslFunctions,variantBody,sample};
 });
