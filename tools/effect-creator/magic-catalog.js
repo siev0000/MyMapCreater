@@ -11285,6 +11285,7 @@ void main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=ma
 
  const windParts=typeof WindDiskComponents!=="undefined"?WindDiskComponents:typeof module!=="undefined"?require("./wind-disk-components.js"):null;
  if(windParts)makeVariant("disk-parts","竜巻・円盤部品積層試作","独立比較試作：風円盤5種類を10層に配置。各層で形状・縦厚・回転を変更し、半透明の風を重ねて隙間を埋める。",windParts.variantBody(),windParts.glslFunctions());
+ if(windParts){const a=shader.indexOf("  // Funnel made"),b=shader.indexOf("\n }\n float dust=",a);if(a<0||b<0)throw Error("tornado body markers missing");sources[parent.id]=original.slice(0,cut)+windParts.glslFunctions(true)+shader.slice(0,a)+windParts.variantBody(true)+shader.slice(b);parent.color=windParts.baseColor;parent.note="採用版：黄緑基調の風円盤5種を10層積層。各層の形状・縦厚・模様・回転を個別化。根元の土煙・小石を維持。部品制作画面で各円盤の色を編集可能。";}
 }
 
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
