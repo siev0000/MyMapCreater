@@ -270,3 +270,17 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 | v10-wob-rise04.wav | wobbleboxx | https://opengameart.org/content/level-up-power-up-coin-get-13-sounds | Mcamento8/open-game-sfx-index@34bbe8b525b5ceff3804915ea745532af11f6055 / audio/oga-levelup-powerup/Rise04.wav | 40bb930fd7abe13a7fdde2960045579ee381e436 | SFX-120 |
 | v10-wob-upper01.wav | wobbleboxx | https://opengameart.org/content/level-up-power-up-coin-get-13-sounds | Mcamento8/open-game-sfx-index@34bbe8b525b5ceff3804915ea745532af11f6055 / audio/oga-levelup-powerup/Upper01.wav | c555234584aed178a86c37cef25294f019b2e71f | SFX-120 |
 | v10-wob-fx01.wav | wobbleboxx | https://opengameart.org/content/level-up-power-up-coin-get-13-sounds | Mcamento8/open-game-sfx-index@34bbe8b525b5ceff3804915ea745532af11f6055 / audio/oga-levelup-powerup/FX01.wav | 97384d507efdfc2c09f27eeaa9a1b93ae131fc43 | SFX-120 |
+
+## v11 回復・氷魔法（7件）
+
+2026-11-30 JST。元配布ページでCC0を確認。公開ミラーの個別出典記録に基づきWAVを無加工コピー。ヘッダー・サイズ・ミラーGit blob SHA一致。元配布ZIPとの直接照合・試聴未実施。
+
+| ファイル | 作者 | 元配布元 | 取得元・パス | SHA | タスク |
+|---|---|---|---|---|---|
+| v11-cure-1.wav | Someoneman | https://opengameart.org/content/cure-magic | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/07_Healer_Healing_Buffs/Cure1.wav | ab29cace0f09064aaaa4997d3f5794e92c81be57 | SFX-121 |
+| v11-cure-3.wav | Someoneman | https://opengameart.org/content/cure-magic | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/07_Healer_Healing_Buffs/Cure3.wav | 39fb81cdbb8433c74858271b8d5f0f92a3e45690 | SFX-121 |
+| v11-cure-5.wav | Someoneman | https://opengameart.org/content/cure-magic | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/07_Healer_Healing_Buffs/Cure5.wav | ace8d34a7946863faf23833de1388c3dcb309d5a | SFX-121 |
+| v11-cure-7.wav | Someoneman | https://opengameart.org/content/cure-magic | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/07_Healer_Healing_Buffs/Cure7.wav | c5c333130b3e81c9a77f778c3804a7c64a5964a3 | SFX-121 |
+| v11-cure-8.wav | Someoneman | https://opengameart.org/content/cure-magic | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/07_Healer_Healing_Buffs/Cure8.wav | 4fb94dae296ad3fe973b8139b95630e49b856fbb | SFX-121 |
+| v11-ice-coldsnap.wav | bart (source: Stephan, pdsounds) | https://opengameart.org/content/ice-spells | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/06_Mage_Light_Lightning_Ice/coldsnap.wav | b69f776157189eee224c383765493b8a1e7472a1 | SFX-125 |
+| v11-ice-ice.wav | bart (source: Stephan, pdsounds) | https://opengameart.org/content/ice-spells | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/06_Mage_Light_Lightning_Ice/ice.wav | 187e43f18eb654af04e29942ab4ef975791f7649 | SFX-125 |

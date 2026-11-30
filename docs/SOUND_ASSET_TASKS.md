@@ -2,7 +2,7 @@
 
 更新日：2026-11-30 JST
 対象：siev0000/MyMapCreater / main
-作業基準コミット：`ce144c77e817af44b23d0cc2a5832f0f1b6370a4`（登録結果は本コミット、外部242件、自作56件）
+作業基準コミット：`ccaa84e91263625a7e7b1c9715ab4e4007794845`（v11追加前。今回の登録結果は本更新コミット、外部249件、自作56件）
 
 目的：調査先の重複、同一音源の再取得、ライセンス未確認素材の登録を防ぐ。取得先単位で進捗を管理し、未調査・取得保留の候補から順に進める。音源そのものの正本は external-catalog.js と assets/external/SOURCES.md。ゲーム本体とは別管理。
 
@@ -38,10 +38,11 @@
 | SFX-114 | 中 | [Freesound](https://freesound.org/) | 雷鳴・風・燃焼・氷・機械・弓 | 個別確認必要 | 調査待ち | CC0限定で個別音源IDを記録。ログイン/API制限は回避しない。 |
 | SFX-115 | 中 | [CrunchySFX](https://crunchysfx.com/) | 機械・電磁・駆動 | 出力ライセンス要確認 | 調査待ち | 生成系候補。生成物の再配布条件・取得方法を確認。 |
 
-| SFX-121 | 高 | [Cure Magic](https://opengameart.org/content/cure-magic) | 回復 | CC0確認 | 取得待ち | 正規ZIPまたは出典確認できるミラーを探す。 |
+
 | SFX-122 | 高 | [Magic Words + Healing Sound Effect](https://opengameart.org/content/magic-words-healing-sound-effect) | 詠唱・治癒 | CC0確認 | 取得待ち | magic_words.wav / health_restore.wav。 |
 | SFX-123 | 高 | [Spell sounds](https://opengameart.org/content/spell-sounds) | 回復・転移・電気 | CC0選択可 | 取得待ち | healing.ogg等4件の元データ確認。 |
 | SFX-124 | 高 | [3 dark magic spells](https://lpc.opengameart.org/content/3-dark-magic-spells) | 闇・呪い | CC0確認 | 取得待ち | 正規7zまたは出典確認できるミラーを探す。 |
+| SFX-125 | 高 | [Ice spells](https://opengameart.org/content/ice-spells) | 氷・凍結 | CC0確認 | 部分登録済（2件） | coldsnap.wav / ice.wav。元ZIP全件照合未実施。 |
 
 上記の「CC0表記確認」は2026-11-30の公開ページ検索結果上の確認。実取得時に原ページ・規約を再確認する。未登録の候補は取得状況欄に従う。
 
@@ -69,7 +70,10 @@
 | SFX-119 | [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) | rubberduck | 8 | 部分登録済 | 鐘・ゴング・機械を選定。工具等は未取得 |
 | SFX-120 | [level-up-power-up-coin-get-13-sounds](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds) | wobbleboxx | 6 | 部分登録済 | 強化系6件を取得、他の音は未取得 |
 
-計 242 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
+| SFX-121 | [cure-magic](https://opengameart.org/content/cure-magic) | Someoneman | 5 | 部分登録済 | Cure1/3/5/7/8.wav。元ZIP直接取得不可、残りは未確認。 |
+| SFX-125 | [ice-spells](https://opengameart.org/content/ice-spells) | bart（原録音 Stephan, pdsounds） | 2 | 部分登録済 | coldsnap.wav / ice.wav。元ZIP全件照合未実施。 |
+
+計 249 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
 
 ## 調査・取得経路の記録
 
@@ -83,6 +87,8 @@
 | [Free-SFX](https://github.com/EternityForest/Free-SFX/tree/73c6ab9fb2b6afb2b4c02f89c3c5a31e6a399c8f) | 利用済 | SFX-116/118のみ個別出典確認・取得。変換済Opus、他素材は一律CC0と判断しない。 |
 | [Superpowers公式](https://github.com/sparklinlabs/superpowers-asset-packs/tree/e8674a03ab4456802f71f848c4df79eccca23f7a) | 利用済 | SFX-117の名前付き音源10件。公式CC0 LICENSE確認。 |
 
+| [DiceRPG_CC0_Sounds](https://github.com/kimstar2/NinzaTeamProject2/tree/a4242aaa3b06c47bae1dcfad8b335716f33d8c6a) | 利用済 | 個別 File_List_And_Sources.txt と CC0_Verification_By_Source.txt で出典追跡。SFX-121/125の7WAVのみ取得。 |
+
 ## 調査ログ
 
 | 日付 | 対象 | 検索・調査範囲 | 結果 |
@@ -95,3 +101,4 @@
 | 2026-11-30 | SFX-009,116〜120 | 電気15、公式Superpowers10、燃焼1、鐘・機械8、機械ループ2、強化6の選択範囲 | 42件登録、SHA重複除外0件。氷・重力・ドリル専用・蘇生は未取得。 |
 
 | 2026-11-30 | v10区切り | main `0be6216812e2f9c912dce461277c7074ee665cc9` のカタログ・実ファイル照合 | 外部242件（物理101、魔法141）、不一致0。以後小分けで収集。次はSFX-121〜124・110等、未取得の氷・重力・蘇生・機械を優先。 |
+| 2026-11-30 | SFX-121/125 | Cure Magic・Ice spellsの元配布CC0確認、公開ミラーの個別出典記録・WAV・SHA照合 | 回復5・氷2の計7件を登録。2素材集で区切り。元ZIP直接照合・試聴未実施。SFX-122〜124/110等は次回。 |
