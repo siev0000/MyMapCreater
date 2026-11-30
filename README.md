@@ -14,6 +14,7 @@
 - [GLSL部品開発タスク](./docs/EFFECT_COMPONENT_TASKS.md) / [一括描画診断](./tools/effect-creator/component-diagnostics.html)
 - [エフェクト作成仕様・制約](./docs/specs/12-effect-creator.md)
 - **[最新の作業引き継ぎ](./docs/HANDOFF.md)** — 作業再開時に読む。進捗・確定事項・未完了・次の手順を管理し、作業の区切りで更新する。
+- [ユニット制作参照画像](./assets/unit-reference/README.md) — fantasy_Strategyから原本のまま64 WebPを取り込み。制作画面・モーションは未実装。
 - [名前生成](./rebuild/name-generator.html) / [図形カタログ](./rebuild/shape-catalog.html)
 
 ## マップ制作機能

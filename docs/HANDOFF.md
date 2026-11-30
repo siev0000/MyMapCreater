@@ -9,6 +9,12 @@
 
 ## 最新の再開地点（2026-11-30 JST）
 
+### ユニット制作参照画像（2026-11-30）
+
+- ユーザー了承により fantasy_Strategy の現行作業ブランチ `ui/mobile-responsive-port-20260912`、HEAD `b9e03358f85712d8c1781a780d40fe475f733644` の `assets/images/units/1ファイルまとめ/` からユニット集・一覧・召喚集・ネームドのWebP64ファイル（16586692 bytes）を `assets/unit-reference/sheets/` へ無加工コピー。各blob SHA一致。参照用スナップショットであり原本はゲーム側。出典とファイル一覧は [参照画像README](../assets/unit-reference/README.md)・[manifest](../assets/unit-reference/manifest.json)。
+- 植物・粘体・精霊・ゴーレム等を含む。全コマの意味・目視・画像配信は未確認。ユニット制作UI、パーツ分割・関節、GLSLモーションは今後の検討。今回既存エフェクト・効果音・ゲーム側は変更しない。
+
+
 ### エフェクト制作：次チャット再開用要約（2026-11-30 08:38 JST）
 
 - 現行コード確認基準：main `79c86acde96f0ab5d634d483e5463aee39d9280d`。触手追加 `5b36ceeeef5d637f26c3e52843f36b28c9014a1e`、カテゴリ分離・スライム追加 `291f532f6f536fcb164a3f715027c8f8b8a0aef2`。後続の効果音制作変更を保持する。AGENTS.md / docs/README.md は現行基準で404、ルートREADMEと docs/specs/README.md を参照。
