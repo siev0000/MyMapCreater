@@ -11360,6 +11360,16 @@ vec4 effect(vec2 p,float t,float q){
  records.push(r);sources[id]=src;
 }
 
+
+{
+ const parent=records.find(r=>r.id==="magic-trial-wind-tornado-turbulence-dense");
+ const id="magic-trial-wind-tornado-turbulence-dense-lower";
+ const r={...parent,id,name:"竜巻・タービュランス円盤積層試作（下・中段密度増し）",note:"比較試作：厚み増し12層を維持し、下・中段に15組＋補間3輪を追加。下段の追加円盤を特に厚くし、上段は変更しない。色・尺・土煙を維持。"};
+ const src=sources[parent.id],at=src.indexOf(" float dust=",src.indexOf("vec4 effect(vec2 p,float t,float q){"));
+ if(at<0)throw Error("lower density insertion point missing");
+ records.push(r);sources[id]=src.slice(0,at)+" // Reinforce lower and middle funnel only. Two rings per lower gap and one at base.\n float lowerMask=1.-smoothstep(.58,.70,(p.y+.76)/1.48);\n if(lowerMask>.001){\n  for(int j=0;j<15;j++){\n   float k=float(j),gap=floor(max(0.,k-1.)/2.);\n   float layer=j==0?-.3333333:gap+(1.+mod(k-1.,2.))/3.;\n   float cy=(.40+layer)/12.;\n   float formed=smoothstep(.025+max(0.,layer)*(.031*9./11.),.13+max(0.,layer)*(.031*9./11.),q);\n   if(formed<=.001)continue;\n   float extra=1.-smoothstep(.38,.60,cy);\n   float radius=(.095+.54*pow(cy,1.14))*mix(.72,1.,formed);\n   float ry=1.3*(.047+.065*cy)*mix(1.25,1.95,extra)*mix(.72,1.,formed);\n   vec2 c=vec2(.065*sin(cy*5.+t*2.3)*sin(cy*3.14159265),-.76+1.48*cy);\n   float tilt=.07*sin(k*2.39996+t*2.1)+.045*sin(k*1.7);\n   vec2 ax=dir2(tilt),side=vec2(-ax.y,ax.x),z=p-c;\n   vec2 local=vec2(dot(z,ax),dot(z,side));\n   if(abs(local.x)>radius*1.30||abs(local.y)>ry*1.40)continue;\n   float spin=(mod(k,3.)<.5?-1.:1.)*(1.15+.085*max(0.,layer)*9./11.);\n   float e=env*formed*lowerMask*(.72+.20*extra);\n   v=over(v,wind4Ring(local,vec2(0.),vec2(radius,ry),t*spin,e,k*2.39996+1.1));\n   v=over(v,wind4Ring(local,vec2(0.,.012),vec2(radius*.91,ry*.84),-t*spin*.91,e*.72,k*2.39996+3.4));\n  }\n  for(int j=0;j<3;j++){\n   float k=float(j),cy=(6.9+k*.5)/12.;\n   float formed=smoothstep(.025+(cy*12.-.40)*(.031*9./11.),.13+(cy*12.-.40)*(.031*9./11.),q);\n   float blend=1.-smoothstep(.53,.68,cy);\n   if(formed*blend<=.001)continue;\n   float radius=(.095+.54*pow(cy,1.14))*mix(.72,1.,formed);\n   float ry=1.3*(.047+.065*cy)*1.42*mix(.72,1.,formed);\n   vec2 c=vec2(.065*sin(cy*5.+t*2.3)*sin(cy*3.14159265),-.76+1.48*cy);\n   if(abs(p.x-c.x)>radius*1.30||abs(p.y-c.y)>ry*1.40)continue;\n   v=over(v,wind4Ring(p,c,vec2(radius,ry),t*(1.3+.09*k),env*formed*blend*lowerMask*.88,k*2.39996+2.));\n  }\n }\n"+src.slice(at);
+}
+
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
 return {records,rows,sources,code:resolvedCode,activationSource};
 })();
