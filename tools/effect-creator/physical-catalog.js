@@ -304,19 +304,19 @@ function elementalOptions(raw,a){
  const impact=!a.burstOnly&&raw.impact===true;
  const blastShape=(impact||a.burstOnly)&&a.blastShapes.includes(b)?b:a.blastShapes[0];
  const type=!a.burstOnly&&C.breathTypes.find(x=>x.id===raw.breathType);
- if(type)return {attack:a.id,hit:"none",strength:type.size==="small"?"light":type.size==="large"?"heavy":"normal",count:1,shapeMode:type.shape,impact,blastShape,breathType:type.id};
+ if(type)return {attack:a.id,hit:"none",strength:type.size==="small"?"light":type.size==="large"?"heavy":"normal",count:1,shapeMode:type.shape,impact,blastShape,breathType:type.id,...(raw.displayProfile==="game128"?{displayProfile:"game128"}:{})};
  return {attack:a.id,hit:"none",strength,count:1,shapeMode,impact,blastShape};
 }
 function elementalBuild(o,a){
  const size=o.strength==="light"?"small":o.strength==="heavy"?"large":"normal";
- const c=o.breathType?C.breathFourSample(a.series,o.breathType,o.impact,o.blastShape):C.elementalBreathSample(a.series,size,o.shapeMode,o.impact,a.burstOnly,o.blastShape);
+ const c=o.breathType?(o.displayProfile==="game128"?C.breathGameSample(a.series,o.breathType,o.impact,o.blastShape):C.breathFourSample(a.series,o.breathType,o.impact,o.blastShape)):C.elementalBreathSample(a.series,size,o.shapeMode,o.impact,a.burstOnly,o.blastShape);
  const r=C.compile(c);
- return {id:idFor(o),name:c.name,category:a.category,duration:c.duration,color:"#ff8634",note:"物理攻撃・"+a.category+" / "+a.name+" / "+(a.burstOnly?blastShapes[o.blastShape]:(o.breathType?C.breathTypes.find(t=>t.id===o.breathType).name:elementalShapes[o.shapeMode])+(o.impact?" ＋ "+blastShapes[o.blastShape]+"着弾炸裂":""))+"。横視点・制作試作。部品制作と共通GLSL。",options:o,source:r.source,composition:r.composition};
+ return {id:idFor(o),name:c.name,category:a.category,duration:c.duration,color:"#ff8634",note:"物理攻撃・"+a.category+" / "+a.name+" / "+(a.burstOnly?blastShapes[o.blastShape]:(o.breathType?C.breathTypes.find(t=>t.id===o.breathType).name:elementalShapes[o.shapeMode])+(o.impact?" ＋ "+blastShapes[o.blastShape]+"着弾炸裂":""))+"。横視点・制作試作。部品制作と共通GLSL。"+(o.displayProfile==="game128"?" "+C.breathGameLabel(o.breathType):""),options:o,source:r.source,composition:r.composition,...(o.displayProfile==="game128"?{gameDisplay:C.breathGameInfo(o.breathType)}:{})};
 }
 
 function options(raw={}){const ea=find(elementalAttacks,raw.attack);if(ea)return elementalOptions(raw,ea);const a=find(attacks,raw.attack)||attacks[0],h=find(hits,raw.hit)||hits[0],s=find(strengths,raw.strength)||strengths[1];let count=Math.max(1,Math.min(4,Math.round(Number(raw.count)||1)));if(a.id==="rapid")count=Math.max(2,count);if(a.id==="cross")count=2;if(a.id==="hit-only")count=1;return {attack:a.id,hit:a.id==="hit-only"&&h.id==="none"?"flash":h.id,strength:s.id,count};}
-function idFor(raw){const o=options(raw);if(o.breathType)return ["physical-breath-v2",o.attack,o.breathType,o.impact?1:0,o.blastShape].join("_");if(find(elementalAttacks,o.attack))return ["physical-elemental-v1",o.attack,o.strength,o.shapeMode,o.impact?1:0,o.blastShape].join("_");return ["physical-v1",o.attack,o.hit,o.strength,o.count].join("_");}
-function fromId(id){if(typeof id!=="string")return null;const v2=id.match(/^physical-breath-v2_([a-z-]+)_(spit|breath|wide|line)_([01])_([0-5])$/);if(v2){const a=find(elementalAttacks,v2[1]);if(!a||a.burstOnly)return null;const o=elementalOptions({breathType:v2[2],impact:v2[3]==="1",blastShape:Number(v2[4])},a);return idFor(o)===id?o:null;}const e=id.match(/^physical-elemental-v1_([a-z-]+)_(light|normal|heavy)_([0-4])_([01])_([0-5])$/);if(e){const a=find(elementalAttacks,e[1]);if(!a)return null;const o=elementalOptions({strength:e[2],shapeMode:Number(e[3]),impact:e[4]==="1",blastShape:Number(e[5])},a);return idFor(o)===id?o:null;}const m=id.match(/^physical-v1_([a-z-]+)_([a-z-]+)_([a-z-]+)_([1-4])$/);if(!m||!find(attacks,m[1])||!find(hits,m[2])||!find(strengths,m[3]))return null;return options({attack:m[1],hit:m[2],strength:m[3],count:Number(m[4])});}
+function idFor(raw){const o=options(raw);if(o.breathType)return [o.displayProfile==="game128"?"physical-breath-v3":"physical-breath-v2",o.attack,o.breathType,o.impact?1:0,o.blastShape].join("_");if(find(elementalAttacks,o.attack))return ["physical-elemental-v1",o.attack,o.strength,o.shapeMode,o.impact?1:0,o.blastShape].join("_");return ["physical-v1",o.attack,o.hit,o.strength,o.count].join("_");}
+function fromId(id){if(typeof id!=="string")return null;const v2=id.match(/^physical-breath-v([23])_([a-z-]+)_(spit|breath|wide|line)_([01])_([0-5])$/);if(v2){const a=find(elementalAttacks,v2[2]);if(!a||a.burstOnly)return null;const o=elementalOptions({breathType:v2[3],impact:v2[4]==="1",blastShape:Number(v2[5]),displayProfile:v2[1]==="3"?"game128":undefined},a);return idFor(o)===id?o:null;}const e=id.match(/^physical-elemental-v1_([a-z-]+)_(light|normal|heavy)_([0-4])_([01])_([0-5])$/);if(e){const a=find(elementalAttacks,e[1]);if(!a)return null;const o=elementalOptions({strength:e[2],shapeMode:Number(e[3]),impact:e[4]==="1",blastShape:Number(e[5])},a);return idFor(o)===id?o:null;}const m=id.match(/^physical-v1_([a-z-]+)_([a-z-]+)_([a-z-]+)_([1-4])$/);if(!m||!find(attacks,m[1])||!find(hits,m[2])||!find(strengths,m[3]))return null;return options({attack:m[1],hit:m[2],strength:m[3],count:Number(m[4])});}
 function build(raw={}){const ea=find(elementalAttacks,raw.attack);if(ea)return elementalBuild(elementalOptions(raw,ea),ea);
  const o=options(raw),a=find(attacks,o.attack),h=find(hits,o.hit),s=find(strengths,o.strength),parts=[],old=a.part.startsWith("physical-"),step=a.category==="打撃"?.22:a.category==="射撃"?.14:.18;
  return C.withDefinitions(definitions,()=>{
@@ -343,6 +343,6 @@ function build(raw={}){const ea=find(elementalAttacks,raw.attack);if(ea)return e
   return {id:idFor(o),name,category:a.category,duration,color:a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。",options:o,source:compiled.source,composition:compiled.composition};
  });
 }
-return {attacks,allAttacks,elementalAttacks,elementalShapes,breathTypes:C.breathTypes,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,impactPlacement,comboPlacement};
+return {attacks,allAttacks,elementalAttacks,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,impactPlacement,comboPlacement};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;
