@@ -2,7 +2,7 @@
 
 更新日：2026-11-30 JST
 対象：siev0000/MyMapCreater / main
-作業基準コミット：`e1879d2181b304c819b65156a721e2637f4beef0`（v12追加前。今回の登録結果は本更新コミット、外部254件、自作56件）
+作業基準コミット：`6daad62537a56abec78b872281f6715c6b3774a4`（v13追加前。今回の登録結果は本更新コミット、外部272件、自作56件）
 
 目的：調査先の重複、同一音源の再取得、ライセンス未確認素材の登録を防ぐ。取得先単位で進捗を管理し、未調査・取得保留の候補から順に進める。音源そのものの正本は external-catalog.js と assets/external/SOURCES.md。ゲーム本体とは別管理。
 
@@ -31,7 +31,7 @@
 | SFX-107 | 高 | [SFXMint: Fantasy RPG](https://sfxmint.com/sets/fantasy-rpg) | 魔法・剣・弓矢 | CC0表記確認 | 調査待ち | 無料MP3範囲、加工可否とWAV変換を検討。 |
 | SFX-108 | 高 | [SFXMint: Sounds](https://sfxmint.com/sounds) | ドリル・チェンソー・機械・弓矢 | 個別確認必要 | 調査待ち | 107の登録済ファイルと重複させない。機械系を優先。 |
 | SFX-109 | 高 | [Happy Soul Music: Free Sound Effects](https://happysoulmusic.com/free-sound-effects/) | 炎・風・雷・地震・機械・武器 | 個別確認必要 | 調査待ち | パック別に条件と元音源を確認。 |
-| SFX-110 | 中 | [OpenGameArt: Quick Drill Fix](https://opengameart.org/content/quick-drill-fix) | ドリル・機械 | CC0確認 | 取得待ち | qubodup / roboticsqueeze.flac。正規ファイル取得経路未確認。 |
+| SFX-110 | 中 | [OpenGameArt: Quick Drill Fix](https://opengameart.org/content/quick-drill-fix) | ドリル・機械 | CC0確認 | 取得待ち | qubodup / roboticsqueeze.flac。公開ページ検索で再確認。無加工実ファイル取得経路未確保。取得可能な経路が見つかった時のみ再調査。 |
 | SFX-111 | 中 | [OpenGameArt: CC0 Sounds Library](https://opengameart.org/content/cc0-sounds-library) | 弓・機械・環境・魔法 | 個別確認必要 | 調査待ち | 索引。発見したパックを別IDで登録してから取得。既存パック除外。 |
 | SFX-112 | 中 | [OpenGameArt: CC0 Sound Effects](https://opengameart.org/content/cc0-sound-effects) | 機械・魔法・特殊 | 個別確認必要 | 調査待ち | 索引。111・既存パックとの重複除外。 |
 | SFX-113 | 中 | [itch.io: CC0 Sound Effects](https://itch.io/game-assets/assets-cc0/tag-sound-effects) | 不足属性・機械 | 個別確認必要 | 調査待ち | 索引。個別パックを別IDで登録し、調査語と確認範囲を記録。 |
@@ -58,7 +58,7 @@
 | SFX-006 | [512-sound-effects-8-bit-style](https://opengameart.org/content/512-sound-effects-8-bit-style) | Juhani Junkala (SubspaceAudio) | 8 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-007 | [magic-spell-sfx](https://opengameart.org/content/magic-spell-sfx) | JaggedStone | 2 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-008 | [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | 36 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
-| SFX-009 | [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | 15 | 部分登録済 | 機械ループ1・2追加。3・4は未取得。 |
+| SFX-009 | [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | 17 | 部分登録済 | 機械ループ3・4を追加し1〜4登録済。その他未取得範囲のみ必要時調査。 |
 | SFX-010 | [40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | 40 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-011 | [75-cc0-breaking-falling-hit-sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | 21 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-012 | [25-cc0-bang-firework-sfx](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | 10 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
@@ -67,7 +67,7 @@
 | SFX-116 | [electricity-game-sound-pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | 15 | 部分登録済 | Free-SFXの変換済Opus。残りkillconfirmed等は必要時のみ |
 | SFX-117 | [superpowers-assets-sound-effects](https://opengameart.org/content/superpowers-assets-sound-effects) | Sparklin Labs | 10 | 部分登録済 | 公式GitHubの名前付き音源から選定。番号のみの素材は未評価 |
 | SFX-118 | [fireplace-sound-loop](https://opengameart.org/content/fireplace-sound-loop) | PagDev | 1 | 完了 | 燃焼ループ1件。取得元は変換・音量補正済 |
-| SFX-119 | [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) | rubberduck | 8 | 部分登録済 | 鐘・ゴング・機械を選定。工具等は未取得 |
+| SFX-119 | [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) | rubberduck | 24 | 部分登録済 | 工具5・ばね9・スイッチ2を追加。既存鐘・ゴング・機械8件維持。その他未取得。 |
 | SFX-120 | [level-up-power-up-coin-get-13-sounds](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds) | wobbleboxx | 6 | 部分登録済 | 強化系6件を取得、他の音は未取得 |
 
 | SFX-121 | [cure-magic](https://opengameart.org/content/cure-magic) | Someoneman | 5 | 部分登録済 | Cure1/3/5/7/8.wav。元ZIP直接取得不可、残りは未確認。 |
@@ -76,7 +76,7 @@
 | SFX-123 | [spell-sounds](https://opengameart.org/content/spell-sounds) | Augmentality (Brandon Morris; HaelDB投稿) | 2 | 部分登録済 | 電気2音集。回復・転移の無加工取得元未確認。 |
 | SFX-124 | [3-dark-magic-spells](https://opengameart.org/content/3-dark-magic-spells) | qubodup | 3 | 完了（3音） | fout-01〜03.flac。元7z直接照合・端末再生未確認。 |
 
-計 254 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
+計 272 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
 
 ## 調査・取得経路の記録
 
@@ -106,3 +106,4 @@
 | 2026-11-30 | v10区切り | main `0be6216812e2f9c912dce461277c7074ee665cc9` のカタログ・実ファイル照合 | 外部242件（物理101、魔法141）、不一致0。以後小分けで収集。次はSFX-121〜124・110等、未取得の氷・重力・蘇生・機械を優先。 |
 | 2026-11-30 | SFX-121/125 | Cure Magic・Ice spellsの元配布CC0確認、公開ミラーの個別出典記録・WAV・SHA照合 | 回復5・氷2の計7件を登録。2素材集で区切り。元ZIP直接照合・試聴未実施。SFX-122〜124/110等は次回。 |
 | 2026-11-30 | SFX-123/124 | 元配布CC0確認、DiceRPGミラーの出典記録と音声実体、別ミラーの加工済み回復・転移を確認 | 闇3・雷2の計5件を登録。2素材集で区切り。回復・転移は無加工取得元未確認。元配布との直接照合・試聴・FLAC再生未確認。 |
+| 2026-11-30 | SFX-110/009/119 | Quick Drill FixのCC0・ファイル名を再確認、既存2パックの未取得工具・ばね・スイッチ・機械ループのみ確認 | SFX-119に16、SFX-009に2の計18件を追加。ドリル専用音は取得経路未確保のため未登録。チェンソー専用音も未取得。 |
