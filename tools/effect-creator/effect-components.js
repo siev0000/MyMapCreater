@@ -872,6 +872,12 @@ function breathWindDenseDrillSample(seriesId="wind",type="line",impact=false,bla
  c.name=c.name.replace("二重螺旋ドリル試作","高密度二重螺旋ドリル試作");
  return validate(c);
 }
+function breathWindVortexDrillSample(seriesId="wind",type="line",impact=false,blastShape=0){
+ const c=breathWindDrillSample(seriesId,type,impact,blastShape);
+ Object.assign(c.parts[0].params,{"spiralTurns":6.5,"drillRibbonWidth":0.84,"drillBodyStrength":0.34,"windFill":0.42,"axisStrength":0.22,"drillTipRatio":0.16,"spiralSpeed":1.15});
+ c.name=c.name.replace("二重螺旋ドリル試作","竜巻型二重螺旋ドリル試作");
+ return validate(c);
+}
 function breathLightningSample(seriesId="thunder",type="breath",impact=false,blastShape=0){
  if(seriesId!=="thunder"&&seriesId!=="thunder-lightning")throw Error("雷の稲妻型のみ対象");
  const c=type==="spit"?breathGameSample("thunder",type,impact,blastShape):breathElementFlowSample("thunder",type,impact,blastShape);
@@ -1226,5 +1232,5 @@ function changeTiming(input,uid,start,end){
  p.start=start;p.end=end;return validate(c);
 }
 
-return {windDiskBuiltins,windDiskSample,library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,breathGameProfiles,breathGameInfo,breathGameLabel,breathGameSample,breathEdgeSeries,breathEdgeSample,breathFlowSample,breathLineSample,breathWideSample,breathElementFlowSample,breathWindVortexSample,breathWindDiskSample,breathWindStackSample,breathWindAxisSample,breathWindTurbulenceSample,breathWindDrillSample,breathWindDenseDrillSample,breathLightningSample,breathSpellLightningSample,breathGiganticLightningSample,breathPeripheralLightningSample,breathScaledLightningSample,breathTipLightningSample,breathEdgeInfo,breathEdgeLabel,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
+return {windDiskBuiltins,windDiskSample,library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,breathGameProfiles,breathGameInfo,breathGameLabel,breathGameSample,breathEdgeSeries,breathEdgeSample,breathFlowSample,breathLineSample,breathWideSample,breathElementFlowSample,breathWindVortexSample,breathWindDiskSample,breathWindStackSample,breathWindAxisSample,breathWindTurbulenceSample,breathWindDrillSample,breathWindDenseDrillSample,breathWindVortexDrillSample,breathLightningSample,breathSpellLightningSample,breathGiganticLightningSample,breathPeripheralLightningSample,breathScaledLightningSample,breathTipLightningSample,breathEdgeInfo,breathEdgeLabel,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
 });
