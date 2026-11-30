@@ -2,7 +2,7 @@
 
 更新日：2026-11-30 JST
 対象：siev0000/MyMapCreater / main
-基準コミット：`d74d8a75dfd145a5e128d33885d5d909a4d2dab5`（外部200件、自作56件）
+作業基準コミット：`ce144c77e817af44b23d0cc2a5832f0f1b6370a4`（登録結果は本コミット、外部242件、自作56件）
 
 目的：調査先の重複、同一音源の再取得、ライセンス未確認素材の登録を防ぐ。取得先単位で進捗を管理し、未調査・取得保留の候補から順に進める。音源そのものの正本は external-catalog.js と assets/external/SOURCES.md。ゲーム本体とは別管理。
 
@@ -36,11 +36,6 @@
 | SFX-114 | 中 | [Freesound](https://freesound.org/) | 雷鳴・風・燃焼・氷・機械・弓 | 個別確認必要 | 調査待ち | CC0限定で個別音源IDを記録。ログイン/API制限は回避しない。 |
 | SFX-115 | 中 | [CrunchySFX](https://crunchysfx.com/) | 機械・電磁・駆動 | 出力ライセンス要確認 | 調査待ち | 生成系候補。生成物の再配布条件・取得方法を確認。 |
 
-| SFX-116 | 最優先 | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | 雷・放電・充電・障壁 | CC0確認 | 調査中 | 2026-11-30 ChatGPT：EternityForest/Free-SFXの個別READMEで出典確認。Opus変換済み素材を取得予定。 |
-| SFX-117 | 高 | [Superpowers assets sound effects](https://opengameart.org/content/superpowers-assets-sound-effects) | 回復・弓矢・炎・魔法・風切り | CC0公式LICENSE確認 | 調査中 | 2026-11-30 ChatGPT：sparklinlabs/superpowers-asset-packs公式GitHubの名前付き音源を選択。 |
-| SFX-118 | 高 | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) | 燃焼持続 | CC0確認 | 調査中 | 2026-11-30 ChatGPT：Free-SFX個別LICENSEで変換・音量補正済みと確認。 |
-| SFX-119 | 高 | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | 機械・工具・鐘・ゴング | CC0確認 | 調査中 | 2026-11-30 ChatGPT：既知ミラーの未登録パックから取得。 |
-| SFX-120 | 高 | [Level up, power up, Coin get](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds) | 回復・強化・聖光候補 | CC0確認 | 取得待ち | open-game-sfx-indexにWAVあり。 |
 | SFX-121 | 高 | [Cure Magic](https://opengameart.org/content/cure-magic) | 回復 | CC0確認 | 取得待ち | 正規ZIPまたは出典確認できるミラーを探す。 |
 | SFX-122 | 高 | [Magic Words + Healing Sound Effect](https://opengameart.org/content/magic-words-healing-sound-effect) | 詠唱・治癒 | CC0確認 | 取得待ち | magic_words.wav / health_restore.wav。 |
 | SFX-123 | 高 | [Spell sounds](https://opengameart.org/content/spell-sounds) | 回復・転移・電気 | CC0選択可 | 取得待ち | healing.ogg等4件の元データ確認。 |
@@ -60,13 +55,19 @@
 | SFX-006 | [512-sound-effects-8-bit-style](https://opengameart.org/content/512-sound-effects-8-bit-style) | Juhani Junkala (SubspaceAudio) | 8 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-007 | [magic-spell-sfx](https://opengameart.org/content/magic-spell-sfx) | JaggedStone | 2 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-008 | [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | 36 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
-| SFX-009 | [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | 13 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
+| SFX-009 | [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | 15 | 部分登録済 | 機械ループ1・2追加。3・4は未取得。 |
 | SFX-010 | [40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | 40 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-011 | [75-cc0-breaking-falling-hit-sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | 21 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-012 | [25-cc0-bang-firework-sfx](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | 10 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 | SFX-013 | [50-cc0-sci-fi-sfx](https://opengameart.org/content/50-cc0-sci-fi-sfx) | rubberduck | 11 | 部分登録済 | 登録済SHA・元ファイルを除外し、不足属性に合う残りのみ調査 |
 
-計 200 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
+| SFX-116 | [electricity-game-sound-pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | 15 | 部分登録済 | Free-SFXの変換済Opus。残りkillconfirmed等は必要時のみ |
+| SFX-117 | [superpowers-assets-sound-effects](https://opengameart.org/content/superpowers-assets-sound-effects) | Sparklin Labs | 10 | 部分登録済 | 公式GitHubの名前付き音源から選定。番号のみの素材は未評価 |
+| SFX-118 | [fireplace-sound-loop](https://opengameart.org/content/fireplace-sound-loop) | PagDev | 1 | 完了 | 燃焼ループ1件。取得元は変換・音量補正済 |
+| SFX-119 | [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) | rubberduck | 8 | 部分登録済 | 鐘・ゴング・機械を選定。工具等は未取得 |
+| SFX-120 | [level-up-power-up-coin-get-13-sounds](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds) | wobbleboxx | 6 | 部分登録済 | 強化系6件を取得、他の音は未取得 |
+
+計 242 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
 
 ## 調査・取得経路の記録
 
@@ -77,6 +78,9 @@
 | [GearHead Caramel](https://github.com/jwvhewitt/gearhead-caramel/tree/2fa903da3afc134b03a5f4cc6e026a41942e0824) | 利用済 | 魔法2件。原配布元の直接照合未実施。ゲーム内の他の音源を一律CC0とみなさない。 |
 | itch.ioの一部無料パック | 取得保留 | 以前の環境で直接取得できなかった。正規DL可能時または適切なミラー発見時に再試行。 |
 
+| [Free-SFX](https://github.com/EternityForest/Free-SFX/tree/73c6ab9fb2b6afb2b4c02f89c3c5a31e6a399c8f) | 利用済 | SFX-116/118のみ個別出典確認・取得。変換済Opus、他素材は一律CC0と判断しない。 |
+| [Superpowers公式](https://github.com/sparklinlabs/superpowers-asset-packs/tree/e8674a03ab4456802f71f848c4df79eccca23f7a) | 利用済 | SFX-117の名前付き音源10件。公式CC0 LICENSE確認。 |
+
 ## 調査ログ
 
 | 日付 | 対象 | 検索・調査範囲 | 結果 |
@@ -85,3 +89,5 @@
 | 2026-11-30 | SFX-101〜115 | CC0 magic fire wind thunder ice holy、bow arrow mechanical drill chainsaw、Elemental Forces、Basic Spell Impacts | 15候補を登録。実ファイル未取得。 |
 
 | 2026-11-30 | SFX-110,111,112,116〜124 | OGA CC0魔法・電気・機械、公式Superpowers、Free-SFXの出典文書 | 9候補追加。SFX-116〜119から着手、110はCC0確認済み。 |
+
+| 2026-11-30 | SFX-009,116〜120 | 電気15、公式Superpowers10、燃焼1、鐘・機械8、機械ループ2、強化6の選択範囲 | 42件登録、SHA重複除外0件。氷・重力・ドリル専用・蘇生は未取得。 |
