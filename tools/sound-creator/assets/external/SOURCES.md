@@ -284,3 +284,15 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 | v11-cure-8.wav | Someoneman | https://opengameart.org/content/cure-magic | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/07_Healer_Healing_Buffs/Cure8.wav | 4fb94dae296ad3fe973b8139b95630e49b856fbb | SFX-121 |
 | v11-ice-coldsnap.wav | bart (source: Stephan, pdsounds) | https://opengameart.org/content/ice-spells | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/06_Mage_Light_Lightning_Ice/coldsnap.wav | b69f776157189eee224c383765493b8a1e7472a1 | SFX-125 |
 | v11-ice-ice.wav | bart (source: Stephan, pdsounds) | https://opengameart.org/content/ice-spells | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/06_Mage_Light_Lightning_Ice/ice.wav | 187e43f18eb654af04e29942ab4ef975791f7649 | SFX-125 |
+
+## v12 闇・雷魔法（5件）
+
+2026-11-30 JST。元配布ページでCC0（Spell soundsは複数ライセンスからCC0を選択）を確認。公開ミラーの個別出典記録に基づきFLAC/OGGを無加工コピー。ヘッダー・サイズ・ミラーGit blob SHA一致。元配布ファイルとの直接照合・試聴未実施。FLACの端末別再生・デコードは未確認。電気音2件は複数の長さの音を含む音集で、切り出し候補。
+
+| ファイル | 作者 | 元配布元 | 取得元・パス | SHA | タスク |
+|---|---|---|---|---|---|
+| v12-dark-1.flac | qubodup | https://opengameart.org/content/3-dark-magic-spells | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/09_Volcano_Fire_Darkness_Explosion/fout-01.flac | b39ebb379b14f18307fde9a510e47c53cd04cff2 | SFX-124 |
+| v12-dark-2.flac | qubodup | https://opengameart.org/content/3-dark-magic-spells | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/09_Volcano_Fire_Darkness_Explosion/fout-02.flac | 4f7ec5204a4180253618fcda060736ced5f14bba | SFX-124 |
+| v12-dark-3.flac | qubodup | https://opengameart.org/content/3-dark-magic-spells | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/09_Volcano_Fire_Darkness_Explosion/fout-03.flac | f2b6f09ca5afd8eecee7703a4d30a982bd7bbc7a | SFX-124 |
+| v12-electricspell-1.ogg | Augmentality (Brandon Morris; uploaded by HaelDB) | https://opengameart.org/content/spell-sounds | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/06_Mage_Light_Lightning_Ice/electricspell.ogg | a1122d2cd00b42177dc6018a22b91db30f1a400d | SFX-123 |
+| v12-electricspell-2.ogg | Augmentality (Brandon Morris; uploaded by HaelDB) | https://opengameart.org/content/spell-sounds | kimstar2/NinzaTeamProject2@a4242aaa3b06c47bae1dcfad8b335716f33d8c6a / Assets/Members/All/Sound/SoundSource/SoundCollection/DiceRPG_CC0_Sounds/01_SFX/06_Mage_Light_Lightning_Ice/electricspell2.ogg | cc469dd73e06804428629d30ce5fae8f2904859b | SFX-123 |
