@@ -1,0 +1,40 @@
+/* Reusable wind disks, shared by the component studio and the tornado trial. */
+(function(root,factory){const api=factory();if(typeof module!=="undefined")module.exports=api;else root.WindDiskComponents=api;})(globalThis,function(){
+"use strict";
+const sizes=[["xs","極小",.12,.065,2,1.75],["s","小",.22,.078,3,1.53],["m","中",.34,.090,4,1.34],["l","大",.46,.104,3,1.18],["xl","特大",.62,.120,5,1.05]];
+const param=(id,name,min,max,def,step=.005,type="float")=>({id,name,type,min,max,default:def,step});
+const body=`if(q<=0.||q>=1.)return vec4(0.);
+float env=smoothstep(0.,.12,q)*(1.-smoothstep(.77,1.,q));
+float cap=1.;vec2 d=p;
+if(stackY>=0.){
+ float h=1.48*smoothstep(.02,.32,q);
+ float y=(p.y+.76)/max(.01,h);
+ float cx=.07*sin(stackY*5.+t*2.3)*sin(stackY*3.14159);
+ d=vec2(p.x-cx,y-stackY);
+ cap=smoothstep(-.02,.04,y)*(1.-smoothstep(.96,1.045,y));
+}
+d/=vec2(radiusX,radiusY);
+float a=atan(d.y,d.x);
+float rot=a-t*TAU*spin+shapeSeed*2.39996;
+float lobes=float(arms);
+float warp=1.+.065*sin(rot*lobes+shapeSeed)+.035*cos(rot*(lobes+2.)-shapeSeed);
+float rr=length(d)/warp;
+float grain=fb(vec2(cos(rot)*4.+shapeSeed,sin(rot)*4.+rr*3.));
+float pattern=.52+.48*sin(rot*lobes+rr*(7.+shapeSeed*.17)+.8*sin(rot*(lobes+2.)));
+float depth=.5-.5*sin(a);
+float mask=1.-smoothstep(.82,1.08,rr);
+float band=1.-smoothstep(bandWidth*.35,bandWidth,abs(rr-(.70+.08*sin(rot*lobes))));
+float inner=1.-smoothstep(.10,.29,abs(rr-.38-.065*cos(rot*(lobes+1.))));
+float fill=mask*(.59+.24*grain);
+float alpha=sat(fill+band*(.13+.24*pattern)+inner*.10*pattern)*env*cap*density;
+vec3 col=mix(vec3(.33,.32,.30),vec3(.94,.92,.86),sat(depth*.50+pattern*.27+band*.17+grain*.08));
+return vec4(col,sat(alpha));`;
+const definitions=sizes.map(([id,label,rx,ry,arms,spin],i)=>({id:"wind-disk-"+id,version:1,name:"風円盤・"+label,category:"風・円盤",view:"SIDE",duration:3.3,description:"厚い半透明の風円盤。横幅・縦厚・風帯・回転・模様を個別調整。積層位置-1は単体表示。",body,dependencies:["fire-common@1"],params:[param("radiusX","横半径",.035,.80,rx),param("radiusY","縦半径",.025,.23,ry),param("bandWidth","風帯の厚み",.1,.55,.31+i*.025),param("spin","回転速度",.1,4,spin,.05),param("arms","模様の分岐数",2,7,arms,1,"int"),param("shapeSeed","模様の種",0,20,i*2.3,.1),param("density","濃さ",.1,1,.96,.01),param("stackY","積層位置（-1:単体）",-1,1,-1,.01)]}));
+const layers=[["xs",.045,.086,.084,1.85,2,.3],["xs",.145,.132,.091,1.66,3,1.8],["s",.245,.182,.096,1.58,4,3.4],["s",.345,.237,.103,1.49,3,5.1],["m",.445,.300,.115,1.42,5,7.2],["m",.545,.365,.105,1.31,4,9.4],["l",.645,.431,.122,1.24,3,11.5],["l",.745,.499,.113,1.19,5,13.1],["xl",.845,.574,.131,1.09,4,16.2],["xl",.945,.645,.120,1.02,6,18.4]].map(([id,stackY,radiusX,radiusY,spin,arms,shapeSeed],i)=>({id:"wind-disk-"+id,params:{stackY,radiusX,radiusY,spin,arms,shapeSeed,bandWidth:[.36,.38,.32,.39,.35,.41,.37,.43,.39,.44][i],density:.97}}));
+const symbol=d=>"windDisk_"+d.id.replace(/-/g,"_")+"_v1";
+const num=n=>Number.isInteger(n)?n+".":String(n);
+const glslFunctions=()=>definitions.map(d=>"vec4 "+symbol(d)+"(vec2 p,float t,float q"+d.params.map(a=>","+(a.type==="int"?"int":"float")+" "+a.id).join("")+"){\n"+d.body+"\n}").join("\n")+"\n";
+const variantBody=()=>layers.map(l=>{const d=definitions.find(x=>x.id===l.id);return "  v=over(v,"+symbol(d)+"(p,t,q"+d.params.map(a=>","+(a.type==="int"?String(l.params[a.id]??a.default):num(l.params[a.id]??a.default))).join("")+"));";}).join("\n");
+function sample(api,record){if(record.id!=="magic-trial-wind-tornado-disk-parts")return null;const c=api.create(record.duration,"SIDE");c.name=record.name;for(const [i,l] of layers.entries()){const p=api.instance(l.id,"disk-"+i,0,record.duration);Object.assign(p.params,l.params);p.timeMode="scene";c.parts.push(p);}return api.validate(c);}
+return {definitions,layers,glslFunctions,variantBody,sample};
+});

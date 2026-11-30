@@ -11274,15 +11274,17 @@ vec4 effect(vec2 p,float t,float q){
 void main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);gl_FragColor=effect(p,uTime,uProgress);}
 `;
  records.push(trial);sources[trial.id]=original.slice(0,cut)+shader;
- const makeVariant=(suffix,name,note,body)=>{
+ const makeVariant=(suffix,name,note,body,helpers="")=>{
   const r={...trial,id:trial.id+"-"+suffix,name,note};
   const a=shader.indexOf("  // Funnel made"),b=shader.indexOf("\n }\n float dust=",a);
   if(a<0||b<0)throw Error("variant body markers missing");
-  records.push(r);sources[r.id]=original.slice(0,cut)+shader.slice(0,a)+body+shader.slice(b);
+  records.push(r);sources[r.id]=original.slice(0,cut)+helpers+shader.slice(0,a)+body+shader.slice(b);
  };
  makeVariant("disks","竜巻・円盤10層試作","独立比較試作：10枚の水平楕円円盤を積層。内部の濃淡・切れ目が各層の異なる速度で回転。","  float center=.07*sin(u*5.+t*2.3)*sin(u*3.14159);\n  float radius=.065+.59*pow(u,1.18);\n  float x=(p.x-center)/radius;\n  float cap=smoothstep(-.02,.04,y)*(1.-smoothstep(.96,1.045,y));\n  float n=fb(vec2(x*4.,y*20.-t*4.));\n  v=vec4(.53,.51,.48,env*cap*(1.-smoothstep(.8,1.05,abs(x)))*(.10+.15*n));\n  for(int j=0;j<10;j++){\n   float m=float(j),cy=(m+.35)/10.;\n   float r=.065+.59*pow(cy,1.18);\n   float cx=.07*sin(cy*5.+t*2.3)*sin(cy*3.14159);\n   float ry=.019+.065*cy;\n   vec2 d=(vec2(p.x,y)-vec2(cx,cy))/vec2(r,ry);\n   float rr=length(d);\n   float a=atan(d.y,d.x);\n   float rot=a-t*TAU*(1.1+.055*m)+m*2.39996;\n   float pattern=.52+.48*sin(rot*3.+rr*9.+.7*sin(rot*5.));\n   float grain=fb(vec2(cos(rot)*4.+m,sin(rot)*4.+rr*3.));\n   float depth=.5-.5*sin(a);\n   float ring=1.-smoothstep(.12,.34,abs(rr-(.79+.055*sin(rot*4.))));\n   float inner=1.-smoothstep(.1,.23,abs(rr-.46-.045*cos(rot*3.)));\n   float fill=(1.-smoothstep(.83,1.13,rr))*(.12+.16*grain);\n   float alpha=sat(fill+ring*(.35+.65*pattern)+inner*.32*pattern)*env*cap;\n   vec3 c=mix(vec3(.33,.32,.30),vec3(.94,.92,.86),sat(depth*.53+pattern*.29+ring*.19));\n   v=over(v,vec4(c,alpha));\n  }");
  makeVariant("helices","竜巻・複数螺旋試作","独立比較試作：太い主螺旋3本と細い補助螺旋4本。半径・巻き数・位相・速度を変えて連続回転。","  float center=.07*sin(u*5.+t*2.3)*sin(u*3.14159);\n  float radius=.065+.59*pow(u,1.18);\n  float x=(p.x-center)/radius;\n  float cap=smoothstep(-.02,.04,y)*(1.-smoothstep(.96,1.045,y));\n  float n=fb(vec2(x*4.,y*20.-t*4.));\n  v=vec4(.53,.51,.48,env*cap*(1.-smoothstep(.8,1.05,abs(x)))*(.10+.15*n));\n  // Seven continuous helices with different radii, pitches, phase and thickness.\n  for(int side=0;side<2;side++){\n   float k=float(side);\n   for(int j=0;j<7;j++){\n    float m=float(j);\n    float major=1.-step(2.5,m);\n    float radial=major>0.?(.76+.105*m):(.38+.13*(m-3.));\n    float r=radius*radial;\n    float xx=(p.x-center)/max(.008,r);\n    float a=acos(clamp(xx,-1.,1.))*(k*2.-1.);\n    float pitch=major>0.?3.6+.55*m:5.2+.37*m;\n    float spin=TAU*t*(1.35+.11*m);\n    float phase=a+u*TAU*pitch-spin+m*2.39996+.23*sin(u*18.+m-t*3.);\n    float d=abs(atan(sin(phase),cos(phase)));\n    float w=major>0.?.64+.12*sin(u*17.+m):.20+.05*sin(u*23.+m);\n    float band=1.-smoothstep(w*.38,w,d);\n    float edge=1.-smoothstep(.94,1.06,abs(xx));\n    float shade=mix(.33,1.,k);\n    float grain=.66+.34*fb(vec2(u*23.-t*4.,xx*7.+m));\n    float alpha=band*edge*grain*cap*env*shade*(major>0.?.85:.57);\n    vec3 c=mix(vec3(.34,.33,.31),vec3(.96,.94,.88),sat(k*.74+.18*(1.-d/max(w,.01))));\n    v=over(v,vec4(c,alpha));\n   }\n  }");
 
+ const windParts=typeof WindDiskComponents!=="undefined"?WindDiskComponents:typeof module!=="undefined"?require("./wind-disk-components.js"):null;
+ if(windParts)makeVariant("disk-parts","竜巻・円盤部品積層試作","独立比較試作：風円盤5種類を10層に配置。各層で形状・縦厚・回転を変更し、半透明の風を重ねて隙間を埋める。",windParts.variantBody(),windParts.glslFunctions());
 }
 
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
