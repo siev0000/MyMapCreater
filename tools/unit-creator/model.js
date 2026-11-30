@@ -1,7 +1,8 @@
 "use strict";
 const UnitModel=(function unitModel(){
   const motions=["idle","move","attack","special","guard","magic","hit","death"];
-  const families=["slime","plant","spirit","generic"];
+  const families=["slime","plant","spirit"];
+  const defaultColors=Object.freeze({slime:"#258fda",plant:"#718b36",spirit:"#ff7623"});
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   function family(name){return /^粘体/.test(name)?"slime":/^(トレント|植物・水系)/.test(name)?"plant":/^エレメンタル/.test(name)?"spirit":"generic";}
   function crop(w,h,cols,rows,index){
@@ -32,10 +33,10 @@ const UnitModel=(function unitModel(){
   function settings(raw){
     const n=(key,min,max,def,integer=false)=>{const v=raw[key];if(v===""||v==null)return def;const x=Number(v);if(!Number.isFinite(x)||x<min||x>max||(integer&&!Number.isInteger(x)))throw Error(key+" の設定範囲を確認してください");return x;};
     const motion=raw.motion??"idle",family=raw.family??"slime";if(!motions.includes(motion)||!families.includes(family))throw Error("不明なモーションまたは系統");
-    const color=raw.color??"#56b6dd";if(!/^#[0-9a-f]{6}$/i.test(color))throw Error("色が不正です");
+    const color=raw.color??defaultColors[family];if(!/^#[0-9a-f]{6}$/i.test(color))throw Error("色が不正です");
     const size=n("size",64,512,256,true),duration=n("duration",.2,5,1.2),fps=n("fps",1,30,12,true),columns=n("columns",0,32,8,true);
     return {motion,family,color,size,width:size,height:size,duration,fps,columns,intensity:n("intensity",0,1.5,1),scale:n("scale",.35,1.3,.85),flip:!!raw.flip,trim:raw.trim!==false};
   }
-  return {motions,families,family,crop,bounds,pose,settings};
+  return {motions,families,defaultColors,family,crop,bounds,pose,settings};
 })();
 if(typeof module!=="undefined")module.exports=UnitModel;

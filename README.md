@@ -14,7 +14,7 @@
 - [GLSL部品開発タスク](./docs/EFFECT_COMPONENT_TASKS.md) / [一括描画診断](./tools/effect-creator/component-diagnostics.html)
 - [エフェクト作成仕様・制約](./docs/specs/12-effect-creator.md)
 - **[最新の作業引き継ぎ](./docs/HANDOFF.md)** — 作業再開時に読む。進捗・確定事項・未完了・次の手順を管理し、作業の区切りで更新する。
-- [ユニット制作（試作）](./tools/unit-creator/index.html?v=unit-v1) — 既存64シート選択、GLSL変形・モーション、透過画像出力。[仕様](./docs/specs/15-unit-creator.md)。
+- [ユニット制作（試作）](./tools/unit-creator/index.html?v=unit-v2) — 既存64シートは外見参照のみ。GLSL独立モデル3種・モーション・透過画像出力。[仕様](./docs/specs/15-unit-creator.md)。
 - [ユニット制作参照画像](./assets/unit-reference/README.md) — fantasy_Strategyから原本のまま64 WebPを取り込み。制作画面の初版を追加。
 - [名前生成](./rebuild/name-generator.html) / [図形カタログ](./rebuild/shape-catalog.html)
 
