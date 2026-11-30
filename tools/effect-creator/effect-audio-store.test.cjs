@@ -1,0 +1,4 @@
+const assert=require("node:assert/strict"),S=require("./effect-audio-store.js"),A=require("./effect-audio.js");
+const valid=new Set(["synth:fire"]),row={key:"shader:magic-cs-238",tracks:[],status:"done"};
+const raw={schema:"effect-audio-overrides",version:1,entries:[row]};
+const parsed=S.parse(raw,valid,A.normalize);assert.equal(parsed.get(row.key).status,"done");assert.deepEqual(S.payload(parsed).entries[0].tracks,[]);assert.throws(()=>S.parse({...raw,entries:[row,row]},valid,A.normalize));assert.throws(()=>S.parse({...raw,entries:[{...row,tracks:[{id:"bad"}]}]},valid,A.normalize));assert.throws(()=>S.parse({...raw,version:2},valid,A.normalize));console.log("audio override format OK");
