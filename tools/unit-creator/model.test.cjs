@@ -10,3 +10,8 @@ assert.deepEqual(M.referenceFor("spirit",refs),{file:"エレメンタル_ユニ�
 assert.equal(M.referenceFor("plant",refs),null);
 assert.equal(M.family("ゴーレム_ユニット集.webp"),"golem");
 for(const m of M.motions)for(let i=0;i<=100;i++){const p=M.pose(m,"golem",i/100,1.5);assert.equal(p.sx,1);assert.equal(p.sy,1);}
+
+// Fixed right-facing compositing: far limbs, torso/head, near limbs.
+function layerOrder(shader,name,next,parts){const a=shader.slice(shader.indexOf(name),shader.indexOf(next));let last=-1;for(const part of parts){const at=a.indexOf(part);assert.ok(at>last,name+" layer "+part);last=at;}}
+layerOrder(R.fragment,"vec4 plant(","// Procedural",["bark(p,sh1,el1","leaf(p,sh1","bark(p,hip,chest","ink(vec3(.96,.84,.34)","bark(p,hip+vec2(.08","bark(p,sh2,el2","leaf(p,sh2"]);
+layerOrder(R.fragment,"vec4 golem(","vec4 attackFx(",["rock(p,shL","rock(p,hip,","rock(p,head,","ink(vec3(.93,.69,.22)","rock(p,(hip+legR)","rock(p,shR"]);
