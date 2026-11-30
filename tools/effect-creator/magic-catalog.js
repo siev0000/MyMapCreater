@@ -11285,7 +11285,23 @@ void main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=ma
 
  const windParts=typeof WindDiskComponents!=="undefined"?WindDiskComponents:typeof module!=="undefined"?require("./wind-disk-components.js"):null;
  if(windParts)makeVariant("disk-parts","竜巻・円盤部品積層試作","独立比較試作：風円盤5種類を10層に配置。各層で形状・縦厚・回転を変更し、半透明の風を重ねて隙間を埋める。",windParts.variantBody(),windParts.glslFunctions());
- if(windParts){const a=shader.indexOf("  // Funnel made"),b=shader.indexOf("\n }\n float dust=",a);if(a<0||b<0)throw Error("tornado body markers missing");sources[parent.id]=original.slice(0,cut)+windParts.glslFunctions(5)+shader.slice(0,a).replace("float h=1.48*rise;","float h=1.48;")+windParts.variantBody(5)+shader.slice(b);parent.color=windParts.adoptedColor;parent.note="採用版：灰白色の風円盤5種を地面から上へ時間差で10層形成。各円盤は従来の4倍速で回転。完成形状・縦厚・模様・3.3秒の尺・根元の土煙・小石を維持。最上部2層に共通の半透明境界を持つ渦穴を設け、中心を透過。部品制作画面で色・形成・渦穴の寸法を個別編集可能。";}
+ if(windParts){const a=shader.indexOf("  // Funnel made"),b=shader.indexOf("\n }\n float dust=",a);if(a<0||b<0)throw Error("tornado body markers missing");sources[parent.id]=original.slice(0,cut)+windParts.glslFunctions(4)+shader.slice(0,a).replace("float h=1.48*rise;","float h=1.48;")+windParts.variantBody(4)+shader.slice(b);parent.color=windParts.adoptedColor;parent.note="採用版：灰白色の風円盤5種を地面から上へ時間差で10層形成。各円盤は従来の4倍速で回転。完成形状・縦厚・模様・3.3秒の尺・根元の土煙・小石を維持。部品制作画面で色と形成開始・形成時間を個別編集可能。";}
+// Compare the adopted dense disk stack with the existing CS468 three-dimensional helix.
+ if(windParts){
+  const r={...parent,id:"magic-trial-wind-tornado-disk-storm",row:null,name:"竜巻・円盤＋大嵐螺旋試作",ruby:"",trial:true,draft:true,refined:false,inferred:false,note:"比較試作：正式v4の10層を保持し、大嵐の立体螺旋を1本、灰白色の半透明風帯として重ねる。渦穴なし。"};
+  const src=sources[parent.id],marker="\n }\n float dust=";
+  const overlay=`
+  // Reuse the storm's existing helical wind; fade in as the disks form.
+  float spiralRise=smoothstep(.06,.32,q);
+  vec4 spiral=wind7Tornado(p,vec2(0.,-.76),t,spiralRise,1.48,.085,.655,0.,.48*env);
+  float luminance=dot(spiral.rgb,vec3(.299,.587,.114));
+  spiral.rgb=vec3(luminance)*vec3(1.,.985,.95);
+  spiral.a*=.66;
+  v=over(v,spiral);
+`;
+  if(!src.includes("vec4 wind7Tornado(")||src.split(marker).length!==2)throw Error("storm helper missing");
+  records.push(r);sources[r.id]=src.replace(marker,overlay+marker);
+ }
 }
 
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
