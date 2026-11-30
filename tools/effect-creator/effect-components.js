@@ -883,7 +883,7 @@ function breathEdgeLabel(type){
 }
 
 const windDiskModule=typeof WindDiskComponents!=="undefined"?WindDiskComponents:typeof module!=="undefined"?require("./wind-disk-components.js"):null;
-const windDiskBuiltins=deepFreeze(windDiskModule?[...windDiskModule.definitions,...windDiskModule.coloredDefinitions]:[]);
+const windDiskBuiltins=deepFreeze(windDiskModule?[...windDiskModule.definitions,...windDiskModule.coloredDefinitions,...windDiskModule.adoptedDefinitions]:[]);
 function windDiskSample(record){return windDiskModule?.sample({create,instance,validate},record)||null}
 const lookup=new Map([...library,...additionalBuiltins,...extractedBuiltins,...representativeBuiltins,...iceBuiltins,...thunderBuiltins,...combatGachaBuiltins,...currentMagicBuiltins,...healingBuiltins,...soundBuiltins,...guardBuiltins,...forceGravityBuiltins,...breathBuiltins,...elementalBreathBuiltins,...breathSafeBuiltins,...breathEdgeBuiltins,...breathFlowBuiltins,...breathLineBuiltins,...breathWideBuiltins,...breathElementFlowBuiltins,...breathWindVortexBuiltins,...breathLightningBuiltins,...breathSpellLightningBuiltins,...breathGiganticLightningBuiltins,...breathPeripheralLightningBuiltins,...breathScaledLightningBuiltins,...breathTipLightningBuiltins,...windDiskBuiltins].map(d=>[d.id+"@"+d.version,d]));
 function thunderSample(record){return thunderModule?.sample({create,instance,validate},record)||null}
