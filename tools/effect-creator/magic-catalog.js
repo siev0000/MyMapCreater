@@ -11304,6 +11304,45 @@ void main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=ma
  }
 }
 
+
+{
+ // Independent comparison using the actual brush rings of CS458 Turbulence.
+ const parent=records.find(r=>r.id==="magic-cs-458"),tornado=records.find(r=>r.id==="magic-cs-464");
+ const id="magic-trial-wind-tornado-turbulence";
+ const r={...tornado,id,row:null,name:"竜巻・タービュランス円盤積層試作",ruby:"",trial:true,draft:true,refined:false,inferred:false,color:parent.color,note:"比較試作：風乱流（CS458）の太い筆状風輪を大小10層に積層。各層の傾き・回転速度・位相を変え、一部を逆回転。中心が透過する風輪の質感を維持。下から順に形成。"};
+ const original=sources[parent.id],cut=original.indexOf("vec4 effect(vec2 p,float t,float q){");
+ if(cut<0||!original.includes("vec4 wind4Ring("))throw Error("turbulence ring helper missing");
+ const base=sources["magic-trial-wind-tornado"],tail=base.indexOf(" float dust=",base.indexOf("vec4 effect(vec2 p,float t,float q){"));
+ if(tail<0)throw Error("tornado dust missing");
+ const shader=`
+vec4 effect(vec2 p,float t,float q){
+ if(q<=0.||q>=1.)return vec4(0.);
+ float env=smoothstep(0.,.12,q)*(1.-smoothstep(.77,1.,q));
+ float rise=smoothstep(.02,.32,q);
+ vec4 v=vec4(0.);
+ // Use the original Turbulence ring with brush fibres and tapered rotating tips.
+ // Ten independent projected rings, widening upward, with modest alternating tilt.
+ for(int j=0;j<10;j++){
+  float k=float(j),cy=(k+.40)/10.;
+  float formed=smoothstep(.025+k*.031,.13+k*.031,q);
+  if(formed<=.001)continue;
+  float radius=(.095+.54*pow(cy,1.14))*mix(.72,1.,formed);
+  float ry=(.047+.065*cy)*mix(.72,1.,formed);
+  float cx=.065*sin(cy*5.+t*2.3)*sin(cy*3.14159265);
+  vec2 c=vec2(cx,-.76+1.48*cy);
+  float tilt=.10*sin(k*2.39996+t*2.1)+.065*sin(k*1.7);
+  vec2 ax=dir2(tilt),side=vec2(-ax.y,ax.x),z=p-c;
+  vec2 local=vec2(dot(z,ax),dot(z,side));
+  if(abs(local.x)>radius*1.30||abs(local.y)>ry*1.40)continue;
+  float spin=(mod(k,3.)<.5?-1.:1.)*(1.15+.085*k);
+  v=over(v,wind4Ring(local,vec2(0.),vec2(radius,ry),t*spin,env*formed*.94,k*2.39996));
+  // A thinner nested ring shares the hollow centre; offsets fill inter-layer gaps.
+  v=over(v,wind4Ring(local,vec2(0.,-.012),vec2(radius*.86,ry*.83),t*spin*.91,env*formed*.48,k*2.39996+1.4));
+ }
+`;
+ records.push(r);sources[id]=original.slice(0,cut)+shader+base.slice(tail);
+}
+
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
 return {records,rows,sources,code:resolvedCode,activationSource};
 })();
