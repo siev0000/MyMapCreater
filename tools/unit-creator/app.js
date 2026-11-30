@@ -41,18 +41,26 @@ function update(){
  if(!ready)return;const s=settings();render.draw(s,phase);drawReference();
  const p=EffectEngine.plan(s);$("plan").textContent=p.frames+"フレーム / "+p.cols+"×"+p.rows+" / "+p.width+"×"+p.height+"px";
 }
-async function load(){
+async function load(slot=1){
  const id=++loading;img=null;reference=null;sv.width=1;sv.height=1;$("cells").replaceChildren();drawReference();
  entry=entries.find(x=>x.file===list.value);if(!entry){refStatus("参考画像なし（GLSL出力には影響なし）");return;}
  refStatus("参考画像を読み込み中: "+entry.file);const im=new Image();
- try{im.src=base+entry.path.split("/").map(encodeURIComponent).join("/");await im.decode();if(id!==loading)return;img=im;$("slot").value=1;crop();}catch(e){if(id===loading)refStatus("参考画像の取得失敗: "+e.message,true);}
+ try{im.src=base+entry.path.split("/").map(encodeURIComponent).join("/");await im.decode();if(id!==loading)return;img=im;$("slot").value=slot;crop();}catch(e){if(id===loading)refStatus("参考画像の取得失敗: "+e.message,true);}
 }
-function populate(){
+function populate(preferred=null,slot=1){
  const prev=list.value,query=$("search").value.trim().toLowerCase(),f=$("filter").value;list.replaceChildren();
  for(const x of entries.filter(x=>(f==="all"||UnitModel.family(x.file)===f)&&x.file.toLowerCase().includes(query)))list.append(new Option(x.file,x.file));
- if([...list.options].some(o=>o.value===prev))list.value=prev;
+ if(preferred&&[...list.options].some(o=>o.value===preferred))list.value=preferred;
+ else if([...list.options].some(o=>o.value===prev))list.value=prev;
  else if([...list.options].some(o=>o.value==="粘体_ユニット集1.webp"))list.value="粘体_ユニット集1.webp";
- load();
+ load(slot);
+}
+function syncReference(){
+ if(!$("followReference").checked)return;
+ const f=$("family").value,r=UnitModel.referenceFor(f,entries);
+ if(!r)return;
+ $("filter").value=f;$("search").value="";$("cols").value=4;$("rows").value=3;
+ populate(r.file,r.slot);
 }
 function tick(now){
  const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
@@ -70,15 +78,15 @@ try{
  render=UnitRenderer.create(preview);ready=true;enabled();update();status("GLSLモデル準備完了（画像非依存）");
  preview.addEventListener("webglcontextlost",e=>{e.preventDefault();fail(Error("WebGLコンテキストを失いました。再読み込みしてください"));});
 }catch(e){fail(e);}
-$("filter").onchange=populate;$("search").oninput=populate;list.onchange=load;
+$("filter").onchange=()=>populate();$("search").oninput=()=>populate();list.onchange=()=>load();$("followReference").onchange=syncReference;
  for(const k of ["cols","rows","slot"])$(k).onchange=()=>{if(!busy)crop();};
  $("trim").onchange=crop;
  sv.onclick=e=>{if(busy||!img)return;try{const [c,r]=grid(),b=sv.getBoundingClientRect();const x=Math.min(c-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*c))),y=Math.min(r-1,Math.max(0,Math.floor((e.clientY-b.top)/b.height*r)));$("slot").value=y*c+x+1;crop();}catch(e){refStatus(e.message,true);}};
- for(const k of fields)$(k).oninput=()=>{if(busy)return;try{if(k==="family"){$("color").value=UnitModel.defaultColors[$("family").value];phase=0;$("seek").value=0;}update();status("GLSLモデル："+$("family").selectedOptions[0].text+" / "+$("motion").selectedOptions[0].text);}catch(e){status(e.message,true);}};
+ for(const k of fields)$(k).oninput=()=>{if(busy)return;try{if(k==="family"){$("color").value=UnitModel.defaultColors[$("family").value];phase=0;$("seek").value=0;syncReference();}update();status("GLSLモデル："+$("family").selectedOptions[0].text+" / "+$("motion").selectedOptions[0].text);}catch(e){status(e.message,true);}};
  $("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"一時停止":"再生";};
  $("seek").oninput=()=>{phase=Number($("seek").value);playing=false;$("play").textContent="再生";try{update();}catch(e){status(e.message,true);}};
  for(const b of buttons.filter(b=>b.dataset.export))b.onclick=()=>doExport(b.dataset.export);
  $("save").onclick=()=>{if(!ready)return;try{const data={schemaVersion:2,renderMode:"procedural-glsl",reference:entry?{file:entry.file,gitBlobSha:entry.gitBlobSha,cols:Number($("cols").value),rows:Number($("rows").value),slot:Number($("slot").value)}:null,settings:settings()};EffectExport.download(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"unit-motion.json");}catch(e){status(e.message,true);}};
  requestAnimationFrame(tick);
- try{const res=await fetch(base+"manifest.json");if(!res.ok)throw Error("一覧取得失敗: "+res.status);const manifest=await res.json();entries=manifest.files;if(!Array.isArray(entries)||!entries.length)throw Error("一覧が空です");$("total").textContent=entries.length+"枚";populate();}catch(e){refStatus(e.message+"（GLSL出力には影響なし）",true);}
+ try{const res=await fetch(base+"manifest.json");if(!res.ok)throw Error("一覧取得失敗: "+res.status);const manifest=await res.json();entries=manifest.files;if(!Array.isArray(entries)||!entries.length)throw Error("一覧が空です");$("total").textContent=entries.length+"枚";if($("followReference").checked)syncReference();else populate();}catch(e){refStatus(e.message+"（GLSL出力には影響なし）",true);}
 })();

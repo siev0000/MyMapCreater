@@ -1,10 +1,21 @@
 "use strict";
 const UnitModel=(function unitModel(){
   const motions=["idle","move","attack","special","guard","magic","hit","death"];
-  const families=["slime","plant","spirit"];
-  const defaultColors=Object.freeze({slime:"#258fda",plant:"#718b36",spirit:"#ff7623"});
+  const families=["slime","plant","spirit","golem"];
+  const defaultColors=Object.freeze({slime:"#258fda",plant:"#718b36",spirit:"#ff7623",golem:"#777b80"});
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  function family(name){return /^粘体/.test(name)?"slime":/^(トレント|植物・水系)/.test(name)?"plant":/^エレメンタル/.test(name)?"spirit":"generic";}
+  function family(name){return /^粘体/.test(name)?"slime":/^(トレント|植物・水系)/.test(name)?"plant":/^エレメンタル/.test(name)?"spirit":/^ゴーレム/.test(name)?"golem":"generic";}
+  const references=Object.freeze({
+    slime:{file:"粘体_ユニット集1.webp",slot:1},plant:{file:"トレント_ユニット集.webp",slot:1},
+    spirit:{file:"エレメンタル_ユニット集1.webp",slot:3},golem:{file:"ゴーレム_ユニット集.webp",slot:3}
+  });
+  function referenceFor(f,entries){
+    const preferred=references[f];
+    if(!preferred)return null;
+    if(entries.some(x=>x.file===preferred.file))return {...preferred};
+    const fallback=entries.find(x=>family(x.file)===f);
+    return fallback?{file:fallback.file,slot:1}:null;
+  }
   function crop(w,h,cols,rows,index){
     if(![w,h,cols,rows,index].every(Number.isInteger)||cols<1||rows<1||cols>16||rows>16||w<cols||h<rows||index<0||index>=cols*rows)throw Error("分割設定が不正です");
     const x=index%cols,y=Math.floor(index/cols),left=Math.floor(x*w/cols),top=Math.floor(y*h/rows);
@@ -28,6 +39,16 @@ const UnitModel=(function unitModel(){
     if(m==="magic"){glow=a*pulse;warp=.045*a*s*pulse;y=air?-.045*a*pulse:0;}
     if(m==="hit"){x=-.045*a*pulse;angle=.14*a*pulse;sy-=a*pulse*(soft?.18:.04);sx+=a*pulse*(soft?.16:.02);glow=.25*a*pulse;}
     if(m==="death"){alpha=1-q;sy=1-.72*q;sx=1+(soft?.35:.1)*q;angle=(soft?0:.32)*a*q;warp=.08*a*q;}
+    if(f==="golem"){
+      // Rigid rocks: move joints in GLSL, never stretch the whole body.
+      sx=1;sy=1;warp=0;
+      if(m==="idle"){x=0;y=0;angle=0;}
+      if(m==="move"){x*=.4;y*=.32;angle*=.4;}
+      if(m==="attack"){x*=.48;angle*=.65;}
+      if(m==="special"){x=.035*a*strike;reach=0;angle=-.08*a*pulse;}
+      if(m==="guard"){y=.012*a*pulse;angle=.045*a*pulse;}
+      if(m==="death"){angle=.5*a*q;y=.12*q;}
+    }
     return {x,y,sx,sy,angle,warp,reach,glow,alpha};
   }
   function settings(raw){
@@ -37,6 +58,6 @@ const UnitModel=(function unitModel(){
     const size=n("size",64,512,256,true),duration=n("duration",.2,5,1.2),fps=n("fps",1,30,12,true),columns=n("columns",0,32,8,true);
     return {motion,family,color,size,width:size,height:size,duration,fps,columns,intensity:n("intensity",0,1.5,1),scale:n("scale",.35,1.3,.85),flip:!!raw.flip,trim:raw.trim!==false};
   }
-  return {motions,families,defaultColors,family,crop,bounds,pose,settings};
+  return {motions,families,defaultColors,family,referenceFor,crop,bounds,pose,settings};
 })();
 if(typeof module!=="undefined")module.exports=UnitModel;
