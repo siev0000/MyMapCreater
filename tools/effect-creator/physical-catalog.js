@@ -289,10 +289,33 @@ function comboPlacement(a,count,i,scale){
 
 const definitions=Object.entries(bodies).map(([id,code])=>({id:"attackfx-"+id,version:1,name:"物理・"+id,category:"物理攻撃・追加",view:"BOTH",duration:.5,description:"物理攻撃制作素材",dependencies:["fire-common@1"],params:[],body:"if(q<=0.||q>=1.)return vec4(0.);float e=smoothstep(0.,.045,q)*(1.-smoothstep(.72,1.,q));"+code}));
 const find=(rows,id)=>rows.find(x=>x.id===id);
-function options(raw={}){const a=find(attacks,raw.attack)||attacks[0],h=find(hits,raw.hit)||hits[0],s=find(strengths,raw.strength)||strengths[1];let count=Math.max(1,Math.min(4,Math.round(Number(raw.count)||1)));if(a.id==="rapid")count=Math.max(2,count);if(a.id==="cross")count=2;if(a.id==="hit-only")count=1;return {attack:a.id,hit:a.id==="hit-only"&&h.id==="none"?"flash":h.id,strength:s.id,count};}
-function idFor(raw){const o=options(raw);return ["physical-v1",o.attack,o.hit,o.strength,o.count].join("_");}
-function fromId(id){if(typeof id!=="string")return null;const m=id.match(/^physical-v1_([a-z-]+)_([a-z-]+)_([a-z-]+)_([1-4])$/);if(!m||!find(attacks,m[1])||!find(hits,m[2])||!find(strengths,m[3]))return null;return options({attack:m[1],hit:m[2],strength:m[3],count:Number(m[4])});}
-function build(raw={}){
+
+const elementalAttacks=C.elementalBreathSeries.flatMap(s=>[
+ {id:"breath-"+s.id,category:"ブレス",name:s.name,series:s.id,elemental:true,burstOnly:false,blastShapes:s.shapes},
+ {id:"burst-"+s.id,category:"爆発・炸裂",name:s.name,series:s.id,elemental:true,burstOnly:true,blastShapes:s.shapes}
+]);
+const allAttacks=attacks.concat(elementalAttacks);
+const elementalShapes=["直線","扇状","拡散","薙ぎ払い","連射"];
+const blastShapes=["球状","地表","方向性","破片","衝撃波","霧状"];
+function elementalOptions(raw,a){
+ const strength=find(strengths,raw.strength)?.id||"normal";
+ const m=Number(raw.shapeMode),b=Number(raw.blastShape);
+ const shapeMode=a.burstOnly?0:Number.isInteger(m)&&m>=0&&m<=4?m:1;
+ const impact=!a.burstOnly&&raw.impact===true;
+ const blastShape=(impact||a.burstOnly)&&a.blastShapes.includes(b)?b:a.blastShapes[0];
+ return {attack:a.id,hit:"none",strength,count:1,shapeMode,impact,blastShape};
+}
+function elementalBuild(o,a){
+ const size=o.strength==="light"?"small":o.strength==="heavy"?"large":"normal";
+ const c=C.elementalBreathSample(a.series,size,o.shapeMode,o.impact,a.burstOnly,o.blastShape);
+ const r=C.compile(c);
+ return {id:idFor(o),name:c.name,category:a.category,duration:c.duration,color:"#ff8634",note:"物理攻撃・"+a.category+" / "+a.name+" / "+(a.burstOnly?blastShapes[o.blastShape]:elementalShapes[o.shapeMode]+(o.impact?" ＋ "+blastShapes[o.blastShape]+"着弾炸裂":""))+"。横視点・制作試作。部品制作と共通GLSL。",options:o,source:r.source,composition:r.composition};
+}
+
+function options(raw={}){const ea=find(elementalAttacks,raw.attack);if(ea)return elementalOptions(raw,ea);const a=find(attacks,raw.attack)||attacks[0],h=find(hits,raw.hit)||hits[0],s=find(strengths,raw.strength)||strengths[1];let count=Math.max(1,Math.min(4,Math.round(Number(raw.count)||1)));if(a.id==="rapid")count=Math.max(2,count);if(a.id==="cross")count=2;if(a.id==="hit-only")count=1;return {attack:a.id,hit:a.id==="hit-only"&&h.id==="none"?"flash":h.id,strength:s.id,count};}
+function idFor(raw){const o=options(raw);if(find(elementalAttacks,o.attack))return ["physical-elemental-v1",o.attack,o.strength,o.shapeMode,o.impact?1:0,o.blastShape].join("_");return ["physical-v1",o.attack,o.hit,o.strength,o.count].join("_");}
+function fromId(id){if(typeof id!=="string")return null;const e=id.match(/^physical-elemental-v1_([a-z-]+)_(light|normal|heavy)_([0-4])_([01])_([0-5])$/);if(e){const a=find(elementalAttacks,e[1]);if(!a)return null;const o=elementalOptions({strength:e[2],shapeMode:Number(e[3]),impact:e[4]==="1",blastShape:Number(e[5])},a);return idFor(o)===id?o:null;}const m=id.match(/^physical-v1_([a-z-]+)_([a-z-]+)_([a-z-]+)_([1-4])$/);if(!m||!find(attacks,m[1])||!find(hits,m[2])||!find(strengths,m[3]))return null;return options({attack:m[1],hit:m[2],strength:m[3],count:Number(m[4])});}
+function build(raw={}){const ea=find(elementalAttacks,raw.attack);if(ea)return elementalBuild(elementalOptions(raw,ea),ea);
  const o=options(raw),a=find(attacks,o.attack),h=find(hits,o.hit),s=find(strengths,o.strength),parts=[],old=a.part.startsWith("physical-"),step=a.category==="打撃"?.22:a.category==="射撃"?.14:.18;
  return C.withDefinitions(definitions,()=>{
   let duration=.2;
@@ -318,6 +341,6 @@ function build(raw={}){
   return {id:idFor(o),name,category:a.category,duration,color:a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。",options:o,source:compiled.source,composition:compiled.composition};
  });
 }
-return {attacks,hits,strengths,definitions,options,idFor,fromId,build,impactPlacement,comboPlacement};
+return {attacks,allAttacks,elementalAttacks,elementalShapes,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,impactPlacement,comboPlacement};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;
