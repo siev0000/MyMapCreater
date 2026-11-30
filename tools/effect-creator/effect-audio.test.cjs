@@ -3,3 +3,5 @@ const D=require("./effect-audio-defaults.js");
 for(const id of [...Object.values(D.attackSounds),...Object.values(D.hitSounds),"slime","tentacle"])assert.ok(S.presets[id],id);
 const mock={attacks:[{id:"slash",category:"斬撃",duration:.4,part:"physical-slash"}],strengths:[{id:"normal",scale:1}],comboPlacement:()=>({approach:.5})};
 const t2=D.tracks({duration:.8,options:{attack:"slash",strength:"normal",count:2,hit:"flash"}},mock);assert.equal(t2.length,4);assert.ok(t2.every(t=>t.start>=0&&t.start<t.end));assert.ok(t2.some(t=>Math.abs(t.start-.38)<1e-9));
+
+const magic=require("./magic-catalog.js");const fs=require("node:fs"),vm=require("node:vm");const ext=vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../sound-creator/external-catalog.js"),"utf8")+"\nExternalSoundCatalog;");const valid=new Set(A.catalog(S,ext).map(x=>x.id));for(const r of magic.records){const t=D.magicTracks(r);assert.ok(t.length||r.id==="magic-cs-209-sustain",r.id);for(const x of t){assert.ok(valid.has(x.id),x.id);assert.ok(x.start>=0&&x.start<x.end&&x.end<=r.duration,r.id)}if(r.variant==="sustain"&&t.length)assert.ok(t.every(x=>x.loop),r.id)}
