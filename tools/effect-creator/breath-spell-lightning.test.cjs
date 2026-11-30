@@ -16,7 +16,7 @@ assert.equal(n,16);console.log(n+" spell lightning configurations passed");
 
 let updated=0;
 for(const type of C.breathTypes)for(const impact of [false,true])for(const blastShape of (impact?a.blastShapes:[a.blastShapes[0]])){
- const opts={attack:a.id,breathType:type.id,impact,blastShape},old=P.build({...opts,displayProfile:"game128-spell-lightning"}),r=P.build(opts),q=r.composition.parts[0];
+ const opts={attack:a.id,breathType:type.id,impact,blastShape},old=P.build({...opts,displayProfile:"game128-spell-lightning"}),r=P.build({...opts,displayProfile:"game128-gigantic-lightning"}),q=r.composition.parts[0];
  if(type.id==="spit"){assert.deepEqual(r,old);continue;}
  assert.ok(r.id.startsWith("physical-breath-v12_"));assert.equal(q.version,5);
  assert.ok(r.source.includes("tc_gigantic_jet_electricColumn(v,a,b,grow"));
@@ -28,3 +28,20 @@ for(const type of C.breathTypes)for(const impact of [false,true])for(const blast
  updated++;
 }
 assert.equal(updated,12);console.log(updated+" gigantic lightning configurations passed");
+
+let refined=0;
+for(const type of C.breathTypes)for(const impact of [false,true])for(const blastShape of (impact?a.blastShapes:[a.blastShapes[0]])){
+ const opts={attack:a.id,breathType:type.id,impact,blastShape},old=P.build({...opts,displayProfile:"game128-gigantic-lightning"}),r=P.build(opts),q=r.composition.parts[0];
+ if(type.id==="spit"||type.id==="line"){assert.deepEqual(r,old);continue;}
+ assert.ok(r.id.startsWith("physical-breath-v13_"));assert.equal(q.version,6);
+ assert.ok(q.params.jetWidth<old.composition.parts[0].params.jetWidth);
+ assert.ok(q.params.spread<old.composition.parts[0].params.spread);
+ assert.ok(r.source.includes("outer+=tc_gigantic_jet_bolt"));
+ assert.deepEqual(P.fromId(r.id),r.options);assert.deepEqual(P.fromId(old.id),old.options);
+ assert.deepEqual(r.composition.parts.slice(1),old.composition.parts.slice(1));
+ assert.deepEqual(r.gameDisplay,old.gameDisplay);assert.equal(r.duration,old.duration);
+ assert.equal(r.source,C.compile(JSON.parse(JSON.stringify(r.composition))).source);
+ assert.deepEqual(q,C.breathPeripheralLightningSample("thunder",type.id,false,blastShape).parts[0]);
+ refined++;
+}
+assert.equal(refined,8);console.log(refined+" peripheral lightning configurations passed");
