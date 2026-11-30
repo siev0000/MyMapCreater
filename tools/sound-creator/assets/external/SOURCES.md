@@ -334,3 +334,12 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 | v14-sparkle-1.mp3 | Augmentality (Brandon Morris; uploaded by HaelDB) | https://opengameart.org/content/spell-sounds | teleport.ogg [0.69–1.88 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/sparkle-1.mp3 | 5e92b495f2800b9e1f6ebc3555559826faae04e3 | SFX-123 |
 | v14-sparkle-3.mp3 | Spring Spring | https://opengameart.org/content/magic-words-healing-sound-effect | magic_words.wav [0–1.45 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/sparkle-3.mp3 | fadd6143394c613e30541755e729e0228cc2bf41 | SFX-122 |
 | v14-teleport-2.mp3 | Augmentality (Brandon Morris; uploaded by HaelDB) | https://opengameart.org/content/spell-sounds | teleport.ogg [2.68–4.34 s] | bodangren/advantage-forge@1eaee9a68573fcd16d7de5439c7de268df4f6d2a / audio/magic/teleport-2.mp3 | ebc94f2e97fc12b754f4f989fbafdfcc2f5f4145 | SFX-123 |
+
+## v15 重力反転・エネルギー吸収（2件）
+
+2026-11-30 JST。Gravity Inverterは元配布ページ直接取得不可だが、作者自身の公開クレジット（[SFX.txt](https://github.com/fvcalderan/fvcalderan.github.io/blob/7615c26ddfe8731daff32b653257b8a7c90a6e57/Games/FujiLeaper/Licenses/SFX.txt)）のPublic domain表記、取得元の[個別CC0クレジット](https://github.com/HauntedBees/bag-witch/blob/0c6d2a0bc8dd6f0101cd9d7c92010bbad9cedac3/menus/credits_menu.tscn)、公開索引GetAssetPackのCC0表記を照合。3リポジトリの同名音声SHA一致。Energy Drainは元配布ページの2024-06-23追記でCC0への変更および旧7z制限の解除を確認。取得元の旧CC BY-SA 3.0 license.txtは作者の新CC0許諾と区別する。両音源はミラーから無加工コピー（ミラー以前の加工有無・元配布との直接照合未確認）。ヘッダー・サイズ・Git blob SHA一致。用途は仮分類、試聴・FLAC端末別再生未確認。
+
+| ファイル | 作者 | 元配布元 | 取得元・パス | SHA | タスク |
+|---|---|---|---|---|---|
+| v15-gravity-inverter.ogg | fvcalderan | https://opengameart.org/content/gravity-inverter | HauntedBees/bag-witch@0c6d2a0bc8dd6f0101cd9d7c92010bbad9cedac3 / assets/sounds/gravity_inverter.ogg | 55a2348c27b9f8ae1cf3e564c375be4e98c60a45 | SFX-126 |
+| v15-energy-drain.flac | qubodup | https://opengameart.org/content/energy-drain | Udaya-X2/castle-chase@96f924583fa366622c9918343be243a336802eb9 / Assets/Audio/SFX/qubodup-PowerDrain/flac/qubodup-PowerDrain.flac | 46068a7e54514544f0468bb2aca81a8728bd8d39 | SFX-127 |

@@ -4243,5 +4243,39 @@ const ExternalSoundCatalog=[
     "mirrorPath": "audio/magic/teleport-2.mp3",
     "task": "SFX-123",
     "processing": "取得元で切り出し・無音除去・音量調整・MP3変換。元ファイルそのものではない。"
+  },
+  {
+    "id": "v15-gravity-inverter",
+    "name": "重力反転",
+    "category": "魔法",
+    "group": "力場・障壁",
+    "path": "assets/external/v15-gravity-inverter.ogg",
+    "author": "fvcalderan",
+    "source": "https://opengameart.org/content/gravity-inverter",
+    "license": "CC0-1.0",
+    "original": "gravity_inverter.ogg",
+    "sha": "55a2348c27b9f8ae1cf3e564c375be4e98c60a45",
+    "related": "重力反転、反重力、力場候補",
+    "mirror": "HauntedBees/bag-witch@0c6d2a0bc8dd6f0101cd9d7c92010bbad9cedac3",
+    "mirrorPath": "assets/sounds/gravity_inverter.ogg",
+    "task": "SFX-126",
+    "licenseEvidence": "作者の公開クレジット Games/FujiLeaper/Licenses/SFX.txt（fvcalderan/fvcalderan.github.io@7615c26ddfe8731daff32b653257b8a7c90a6e57）および取得元 menus/credits_menu.tscn のCC0 1.0表記。元配布ページ直接取得不可。CleoAguiar/gravity-rooms@5c6ef90f98630762e2460ad485375fea566ebeb9、lzcm729/SpotLight-2025@1a00266976c0324bad747e9475bffd5e22899835 に同一SHA。"
+  },
+  {
+    "id": "v15-energy-drain",
+    "name": "エネルギー吸収（候補）",
+    "category": "魔法",
+    "group": "闇・悪",
+    "path": "assets/external/v15-energy-drain.flac",
+    "author": "qubodup",
+    "source": "https://opengameart.org/content/energy-drain",
+    "license": "CC0-1.0",
+    "original": "qubodup-PowerDrain/flac/qubodup-PowerDrain.flac",
+    "sha": "46068a7e54514544f0468bb2aca81a8728bd8d39",
+    "related": "魔力吸収、エネルギー減衰、吸引候補",
+    "mirror": "Udaya-X2/castle-chase@96f924583fa366622c9918343be243a336802eb9",
+    "mirrorPath": "Assets/Audio/SFX/qubodup-PowerDrain/flac/qubodup-PowerDrain.flac",
+    "task": "SFX-127",
+    "licenseEvidence": "作者の元配布ページ2024-06-23追記でCC0へ変更、旧7z内の制限は無視可と明記。取得元 Assets/references.txt と旧license.txtを確認。"
   }
 ];

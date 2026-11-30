@@ -2,7 +2,7 @@
 
 更新日：2026-11-30 JST
 対象：siev0000/MyMapCreater / main
-作業基準コミット：`93e8b220d12573d7432a9f8dffeeac5ee8bbd757`（v14追加前。今回の登録結果は本更新コミット、外部278件、自作56件）
+作業基準コミット：`36e32855d5dc427745f2fa6824191a7edae779c0`（v15追加前。今回の登録結果は本更新コミット、外部280件、自作56件）
 
 目的：調査先の重複、同一音源の再取得、ライセンス未確認素材の登録を防ぐ。取得先単位で進捗を管理し、未調査・取得保留の候補から順に進める。音源そのものの正本は external-catalog.js と assets/external/SOURCES.md。ゲーム本体とは別管理。
 
@@ -78,7 +78,10 @@
 
 | SFX-122 | [magic-words-healing-sound-effect](https://opengameart.org/content/magic-words-healing-sound-effect) | Spring Spring | 2 | 部分登録済 | 詠唱・回復の加工済MP3各1件、原音未取得。 |
 
-計 278 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
+| SFX-126 | [gravity-inverter](https://opengameart.org/content/gravity-inverter) | fvcalderan | 1 | 部分登録済 | OGG1件。作者・取得元の個別CC0確認、3ミラーSHA一致。元配布ページ直接取得不可。 |
+| SFX-127 | [energy-drain](https://opengameart.org/content/energy-drain) | qubodup | 1 | 部分登録済 | FLAC1件。2024-06-23作者CC0再許諾、旧7zの制限解除確認。OGG等の形式違いは重複登録しない。 |
+
+計 280 件。部分登録済は「登録済みの音源を取得し直さない」という意味であり、残りの全件調査済みを示さない。
 
 ## 調査・取得経路の記録
 
@@ -96,6 +99,9 @@
 
 | [Advantage Forge](https://github.com/bodangren/advantage-forge/tree/1eaee9a68573fcd16d7de5439c7de268df4f6d2a) | 利用済 | audio/manifest/magic.tsv と audio/CREDITS.md の個別CC0確認。切り出し・無音除去・音量調整・MP3変換済み。SFX-122/123の6件のみ取得。他音源を一律CC0と判断しない。 |
 
+| [Bag Witch](https://github.com/HauntedBees/bag-witch/tree/0c6d2a0bc8dd6f0101cd9d7c92010bbad9cedac3) | 利用済 | SFX-126のみ。menus/credits_menu.tscn個別CC0、作者自身の公開クレジットも確認。 |
+| [Castle Chase](https://github.com/Udaya-X2/castle-chase/tree/96f924583fa366622c9918343be243a336802eb9) | 利用済 | SFX-127のみ。Assets/references.txt、旧license.txt、作者の新CC0許諾を確認。OGGのLFSポインタは未取得・未登録。 |
+
 ## 調査ログ
 
 | 日付 | 対象 | 検索・調査範囲 | 結果 |
@@ -112,3 +118,4 @@
 | 2026-11-30 | SFX-123/124 | 元配布CC0確認、DiceRPGミラーの出典記録と音声実体、別ミラーの加工済み回復・転移を確認 | 闇3・雷2の計5件を登録。2素材集で区切り。回復・転移は無加工取得元未確認。元配布との直接照合・試聴・FLAC再生未確認。 |
 | 2026-11-30 | SFX-110/009/119 | Quick Drill FixのCC0・ファイル名を再確認、既存2パックの未取得工具・ばね・スイッチ・機械ループのみ確認 | SFX-119に16、SFX-009に2の計18件を追加。ドリル専用音は取得経路未確保のため未登録。チェンソー専用音も未取得。 |
 | 2026-11-30 | SFX-122/123/106 | 公開検索結果でCC0確認、GitHub magic_words.wav / health_restore.wav / healing.ogg / teleport.oggと出典台帳を検索。SpritePilot MagicはCC0表記を確認、直接ページ・取得経路未確認 | SFX-122/123から加工済6件登録。原音未取得、元配布との直接照合・試聴未実施。重力・蘇生専用音は未取得。 |
+| 2026-11-30 | SFX-126/127 | 新規候補Gravity Inverter / Energy Drain、元配布・作者クレジット、GitHub gravity_inverter.ogg / qubodup-PowerDrainを照合。既存URL・SHA重複なし | OGG/FLAC各1件登録。Gravity Inverterの元配布ページ直接取得不可。Energy Drainは作者による2024-06-23 CC0変更を確認。重力反転・吸収候補、圧縮・蘇生専用音は引き続き未取得。 |
