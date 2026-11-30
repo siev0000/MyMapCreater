@@ -342,6 +342,14 @@
 - 共通：攻撃側左→対象右、背景透過、地表円SIDEは横1:縦0.34、単発は透明終了、発動/持続分離、既存承認素材を無断変更しない。新規制作はGLSL、画像生成AIは事前承認。ゲーム本体・@game_data・Notionは別管理。Codexローカル未push変更は未確認。
 
 
+### 手動取得素材の受入フォルダ整理（2026-12-01 JST）
+
+- 作業前HEAD `b62acb6d036eca8470779725f06540de015019c5`。ユーザーがGitHubへアップロードした未登録素材が `tools/sound-creator/assets/external/` 内にあったため、正式登録前の受入先 `tools/sound-creator/assets/incoming/` に移動。誤って作成された空白1バイトの `external/incoming` ファイルを除去。
+- 5フォルダ、71ファイルを元のフォルダ階層・ファイル名・Git blob SHAのまま移動：Lightning Spell Impacts（WAV5）、Plant Spell Impacts（WAV5）、Water Spell Impacts（WAV5）、Wind Spell Impacts（WAV5）、spritepilot-sound-effects-magic（WAV/OGG/MP3各16、LICENSE.txt・README.txt・sounds.json）。
+- 受入音声68ファイル（SpritePilotは同一16音の形式違いを含む）。登録済外部280件・自作56件・カタログ・既存機能は変更なし。受入データをそのまま実行用の音源件数に加えない。
+- 次回は受入素材を配布元・個別ライセンス・元ファイル名で照合し、タスクIDを確定。SpritePilot SFX-106は受入済・未登録。Spell Impactsの4フォルダはどの配布パックに属するか未確認。原音・ライセンスを保持し、同音の別形式は1件のみ正式登録する。他の依頼素材はこのHEADでは確認できず、未push等の可能性あり。
+- ユーザーによる追加アップロードは `assets/incoming/` へ。登録する際は現行の出典・重複確認ルールに従う。今回は位置整理のみ、音源内容・ライセンス適合・実試聴・Pages配信は未検証。
+
 ### 効果音素材収集専用の再開手順（2026-11-30 23:01 JST）
 
 この節は効果音素材追加の再開案内。ブレス・ユニット等の別作業の再開地点を上書きしない。引き継ぎの正本は本ファイル、取得先・残件の正本は [SOUND_ASSET_TASKS.md](SOUND_ASSET_TASKS.md)、現行実装の正本は main のコードと音声実ファイル。新チャットではこの節と最新のv別記録・タスク台帳を確認し、過去チャットの件数を固定値として使わない。
