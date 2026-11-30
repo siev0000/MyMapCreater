@@ -156,9 +156,9 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  for(const id of ["physicalPrev","physicalNext"])$(id).disabled=locked||$("physicalAttack").options.length<2;
  if(only||elem)$("physicalCount").value="1";if(cross)$("physicalCount").value="2";if(rapid&&Number($("physicalCount").value)<2)$("physicalCount").value="2";if(only&&$("physicalHit").value==="none")$("physicalHit").value="flash";if(elem)$("physicalHit").value="none";
  if($("physicalElementalFields")){
-  $("physicalElementalFields").hidden=!elem;
+  $("physicalElementalFields").hidden=!elem||a.burstOnly;
   $("physicalShapeLabel").hidden=!elem||a.burstOnly;$("physicalImpactLabel").hidden=!elem||a.burstOnly;
-  $("physicalShape").disabled=locked||!elem||a.burstOnly;$("physicalImpact").disabled=locked||!elem||a.burstOnly;
+  $("physicalShape").disabled=locked||!elem||a.burstOnly;for(const id of ["physicalShapePrev","physicalShapeNext"])$(id).disabled=$("physicalShape").disabled||$("physicalShape").options.length<2;$("physicalImpact").disabled=locked||!elem||a.burstOnly;
   const blast=$("physicalBlast"),prev=blast.value;
   if(elem){const values=a.blastShapes.map(String);if(JSON.stringify([...blast.options].map(o=>o.value))!==JSON.stringify(values)){blast.replaceChildren();for(const n of a.blastShapes)blast.add(new Option(physical.blastShapes[n],String(n)));if(values.includes(prev))blast.value=prev;}}
   const showBlast=elem&&(a.burstOnly||$("physicalImpact").value==="1");$("physicalBlastLabel").hidden=!showBlast;blast.disabled=locked||!showBlast;
@@ -174,9 +174,11 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
   physicalChoose(physical.options());
   $("physicalGroup").onchange=()=>{if(locked)return;physicalFill($("physicalGroup").value,"");loadPhysical();};
   for(const k of ["physicalAttack","physicalCount","physicalStrength","physicalHit","physicalShape","physicalImpact","physicalBlast"])$(k).onchange=()=>{if(locked)return;physicalUpdate();loadPhysical();};
-  function stepPhysical(n){const el=$("physicalAttack");if(locked||el.options.length<2)return;el.selectedIndex=(el.selectedIndex+n+el.options.length)%el.options.length;physicalUpdate();loadPhysical();}
+  function stepPhysical(n,id="physicalAttack"){const el=$(id);if(locked||el.disabled||el.options.length<2)return;el.selectedIndex=(el.selectedIndex+n+el.options.length)%el.options.length;physicalUpdate();loadPhysical();}
   $("physicalPrev").onclick=()=>stepPhysical(-1);
   $("physicalNext").onclick=()=>stepPhysical(1);
+  $("physicalShapePrev").onclick=()=>stepPhysical(-1,"physicalShape");
+  $("physicalShapeNext").onclick=()=>stepPhysical(1,"physicalShape");
   $("physicalLoad").onclick=()=>loadPhysical(true);
   function loadPhysical(force=false){if(locked)return;try{const r=physical.build(physicalOptions());if(!force&&r.id===presetId){lastPhysical=r.options;physicalChoose(r.options);$("physicalNote").textContent=r.note;return;}if(hasEdits()&&!confirm("現在の編集内容を置き換えますか？")){physicalChoose(lastPhysical);$("physicalStatus").textContent="切り替えをキャンセルしました";return;}layers=[physicalLayer(r)];selected=0;presetId=r.id;lastPhysical=r.options;physicalChoose(r.options);render();$("physicalNote").textContent=r.note;$("physicalStatus").textContent="GLSL生成済み。描画状況は下部のステータスを確認してください。";onPreset(r);}catch(e){physicalChoose(lastPhysical);$("physicalStatus").textContent="作成失敗："+e.message;}}
  }
