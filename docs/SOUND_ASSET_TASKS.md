@@ -29,14 +29,24 @@
 | SFX-107 | 高 | [SFXMint: Fantasy RPG](https://sfxmint.com/sets/fantasy-rpg) | 魔法・剣・弓矢 | CC0表記確認 | 調査待ち | 無料MP3範囲、加工可否とWAV変換を検討。 |
 | SFX-108 | 高 | [SFXMint: Sounds](https://sfxmint.com/sounds) | ドリル・チェンソー・機械・弓矢 | 個別確認必要 | 調査待ち | 107の登録済ファイルと重複させない。機械系を優先。 |
 | SFX-109 | 高 | [Happy Soul Music: Free Sound Effects](https://happysoulmusic.com/free-sound-effects/) | 炎・風・雷・地震・機械・武器 | 個別確認必要 | 調査待ち | パック別に条件と元音源を確認。 |
-| SFX-110 | 中 | [OpenGameArt: Quick Drill Fix](https://opengameart.org/content/quick-drill-fix) | ドリル・機械 | CC0候補 | 調査待ち | 個別ライセンスと取得可否確認。 |
+| SFX-110 | 中 | [OpenGameArt: Quick Drill Fix](https://opengameart.org/content/quick-drill-fix) | ドリル・機械 | CC0確認 | 取得待ち | qubodup / roboticsqueeze.flac。正規ファイル取得経路未確認。 |
 | SFX-111 | 中 | [OpenGameArt: CC0 Sounds Library](https://opengameart.org/content/cc0-sounds-library) | 弓・機械・環境・魔法 | 個別確認必要 | 調査待ち | 索引。発見したパックを別IDで登録してから取得。既存パック除外。 |
 | SFX-112 | 中 | [OpenGameArt: CC0 Sound Effects](https://opengameart.org/content/cc0-sound-effects) | 機械・魔法・特殊 | 個別確認必要 | 調査待ち | 索引。111・既存パックとの重複除外。 |
 | SFX-113 | 中 | [itch.io: CC0 Sound Effects](https://itch.io/game-assets/assets-cc0/tag-sound-effects) | 不足属性・機械 | 個別確認必要 | 調査待ち | 索引。個別パックを別IDで登録し、調査語と確認範囲を記録。 |
 | SFX-114 | 中 | [Freesound](https://freesound.org/) | 雷鳴・風・燃焼・氷・機械・弓 | 個別確認必要 | 調査待ち | CC0限定で個別音源IDを記録。ログイン/API制限は回避しない。 |
 | SFX-115 | 中 | [CrunchySFX](https://crunchysfx.com/) | 機械・電磁・駆動 | 出力ライセンス要確認 | 調査待ち | 生成系候補。生成物の再配布条件・取得方法を確認。 |
 
-上記の「CC0表記確認」は2026-11-30の公開ページ検索結果上の確認。実取得時に原ページ・規約を再確認する。新規候補は全て未登録。
+| SFX-116 | 最優先 | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | 雷・放電・充電・障壁 | CC0確認 | 調査中 | 2026-11-30 ChatGPT：EternityForest/Free-SFXの個別READMEで出典確認。Opus変換済み素材を取得予定。 |
+| SFX-117 | 高 | [Superpowers assets sound effects](https://opengameart.org/content/superpowers-assets-sound-effects) | 回復・弓矢・炎・魔法・風切り | CC0公式LICENSE確認 | 調査中 | 2026-11-30 ChatGPT：sparklinlabs/superpowers-asset-packs公式GitHubの名前付き音源を選択。 |
+| SFX-118 | 高 | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) | 燃焼持続 | CC0確認 | 調査中 | 2026-11-30 ChatGPT：Free-SFX個別LICENSEで変換・音量補正済みと確認。 |
+| SFX-119 | 高 | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | 機械・工具・鐘・ゴング | CC0確認 | 調査中 | 2026-11-30 ChatGPT：既知ミラーの未登録パックから取得。 |
+| SFX-120 | 高 | [Level up, power up, Coin get](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds) | 回復・強化・聖光候補 | CC0確認 | 取得待ち | open-game-sfx-indexにWAVあり。 |
+| SFX-121 | 高 | [Cure Magic](https://opengameart.org/content/cure-magic) | 回復 | CC0確認 | 取得待ち | 正規ZIPまたは出典確認できるミラーを探す。 |
+| SFX-122 | 高 | [Magic Words + Healing Sound Effect](https://opengameart.org/content/magic-words-healing-sound-effect) | 詠唱・治癒 | CC0確認 | 取得待ち | magic_words.wav / health_restore.wav。 |
+| SFX-123 | 高 | [Spell sounds](https://opengameart.org/content/spell-sounds) | 回復・転移・電気 | CC0選択可 | 取得待ち | healing.ogg等4件の元データ確認。 |
+| SFX-124 | 高 | [3 dark magic spells](https://lpc.opengameart.org/content/3-dark-magic-spells) | 闇・呪い | CC0確認 | 取得待ち | 正規7zまたは出典確認できるミラーを探す。 |
+
+上記の「CC0表記確認」は2026-11-30の公開ページ検索結果上の確認。実取得時に原ページ・規約を再確認する。未登録の候補は取得状況欄に従う。
 
 ## 既存登録済みパック（再調査を避けるための記録）
 
@@ -73,3 +83,5 @@
 |---|---|---|---|
 | 2026-11-30 | 既存パック | 現行カタログ200件を元配布URLで集計 | 13パックを部分登録済として記録 |
 | 2026-11-30 | SFX-101〜115 | CC0 magic fire wind thunder ice holy、bow arrow mechanical drill chainsaw、Elemental Forces、Basic Spell Impacts | 15候補を登録。実ファイル未取得。 |
+
+| 2026-11-30 | SFX-110,111,112,116〜124 | OGA CC0魔法・電気・機械、公式Superpowers、Free-SFXの出典文書 | 9候補追加。SFX-116〜119から着手、110はCC0確認済み。 |
