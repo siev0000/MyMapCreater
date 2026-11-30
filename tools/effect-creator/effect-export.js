@@ -8,5 +8,12 @@ function zip(files){const parts=[],central=[];let offset=0,total=0;const enc=new
 async function run(p,kind,current,progress,provider){const a=EffectEngine.plan(p);let c=canvas(p.width,p.height);const getFrame=async i=>provider?await provider(p,i,c):frame(p,i,c);if(kind==='png'){download(await blob(await getFrame(current)),'effect-'+String(current+1).padStart(3,'0')+'.png');return}
 if(kind==='zip'){if(a.frames*p.width*p.height>100000000)throw Error('連番出力が大きすぎます。解像度・時間・FPSを下げてください');let files=[];for(let i=0;i<a.frames;i++){let b=await blob(await getFrame(i));files.push({name:'effect-'+String(i+1).padStart(4,'0')+'.png',bytes:new Uint8Array(await b.arrayBuffer())});progress(i+1,a.frames)}download(zip(files),'effect-frames.zip');return}
 if(a.width>16384||a.height>16384||a.width*a.height>32000000)throw Error('シートが大きすぎます。列数や解像度を変更してください');let sheet=canvas(a.width,a.height),ctx=sheet.getContext('2d');for(let i=0;i<a.frames;i++){ctx.drawImage(await getFrame(i),i%a.cols*p.width,Math.floor(i/a.cols)*p.height);if(i%10===0){progress(i+1,a.frames);await new Promise(r=>setTimeout(r,0))}}let webp=kind==='webp';download(await blob(sheet,webp?'image/webp':'image/png'),'effect-'+a.cols+'x'+a.rows+(webp?'.webp':'.png'))}
-return {run,download,zip,crc32};})();
+async function packageExport(p,progress,provider,wav,settings,sources){
+ const a=EffectEngine.plan(p);if(a.width>16384||a.height>16384||a.width*a.height>32000000)throw Error("シートが大きすぎます。列数や解像度を変更してください");
+ const c=canvas(p.width,p.height),sheet=canvas(a.width,a.height),ctx=sheet.getContext("2d");
+ for(let i=0;i<a.frames;i++){ctx.drawImage(await provider(p,i,c),i%a.cols*p.width,Math.floor(i/a.cols)*p.height);if(i%10===0){progress(i+1,a.frames);await new Promise(r=>setTimeout(r,0))}}
+ const enc=new TextEncoder(),png=new Uint8Array(await (await blob(sheet)).arrayBuffer());
+ download(zip([{name:"effect.png",bytes:png},{name:"effect-audio.wav",bytes:wav},{name:"effect.json",bytes:enc.encode(JSON.stringify(settings,null,2))},{name:"audio-sources.json",bytes:enc.encode(JSON.stringify(sources,null,2))}]),"effect-package.zip");
+}
+return {run,download,zip,crc32,package:packageExport};})();
 if(typeof module!=='undefined')module.exports=EffectExport;
