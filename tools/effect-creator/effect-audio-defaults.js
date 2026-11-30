@@ -2348,6 +2348,9 @@ function magicTracks(r,duration=r?.duration){
  else {charge(.25);add(base,.22,gain)}
  return tracks.sort((a,b)=>a.start-b.start).slice(0,16);
 }
-return {tracks,magicTracks,fireTracks,iceTracks,attackSounds,hitSounds};
+const retroIds=new Set(["external:retro-sword-1","external:retro-sword-2","external:retro-shot-1","external:retro-shot-2","external:retro-rapid-1","external:retro-rapid-2","external:retro-beam","external:retro-hit","external:rd-sci-retro-laser-01","external:rd-sci-retro-laser-02"]);
+const modernSources={"synth:magic-shot":"external:rd-general-sfx100v2-air-01","synth:wind":"external:rd-general-sfx100v2-air-02","synth:ice-shatter":"external:glass-medium","synth:explosion":"external:boom-2","synth:ground":"external:rd-general-sfx100v2-stones-01","synth:fireball":"external:flame-1","synth:fire":"external:rd-rpg-spell-fire-01","synth:light":"external:bell","synth:water":"external:rd-water-splash-03"};
+function modernize(tracks){return tracks.filter(t=>!retroIds.has(t.id)).map(t=>({...t,id:modernSources[t.id]||t.id}));}
+return {tracks,magicTracks,fireTracks,iceTracks,attackSounds,hitSounds,modernize,retroIds};
 })();
 if(typeof module!=="undefined")module.exports=EffectAudioDefaults;
