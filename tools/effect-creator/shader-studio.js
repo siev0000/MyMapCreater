@@ -148,11 +148,11 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  $("shaderMagicPrev").onclick=()=>stepMagic(-1);$("shaderMagicNext").onclick=()=>stepMagic(1);note();
  
  let lastPhysical=physical?.options();
- function physicalOptions(){return {attack:$("physicalAttack").value,count:Number($("physicalCount").value),strength:$("physicalStrength").value,hit:$("physicalHit").value,shapeMode:Number($("physicalShape")?.value??1),impact:$("physicalImpact")?.value==="1",blastShape:Number($("physicalBlast")?.value??0)};}
+ function physicalOptions(){return {attack:$("physicalAttack").value,count:Number($("physicalCount").value),strength:$("physicalStrength").value,hit:$("physicalHit").value,breathType:$("physicalShape")?.value??"breath",impact:$("physicalImpact")?.value==="1",blastShape:Number($("physicalBlast")?.value??0)};}
  function physicalFill(group,id){const list=physical.allAttacks.filter(a=>a.category===group),el=$("physicalAttack");el.replaceChildren();for(const a of list)el.add(new Option(a.name,a.id));if(list.some(a=>a.id===id))el.value=id;physicalUpdate();}
  function physicalUpdate(){const a=physical.allAttacks.find(a=>a.id===$("physicalAttack").value);if(!a)return;
  const only=a.id==="hit-only",cross=a.id==="cross",rapid=a.id==="rapid",elem=!!a.elemental;
- $("physicalCount").disabled=locked||only||cross||elem;$("physicalHit").disabled=locked||elem;
+ $("physicalCount").disabled=locked||only||cross||elem;$("physicalHit").disabled=locked||elem;$("physicalStrength").parentElement.hidden=elem&&!a.burstOnly;$("physicalStrength").disabled=locked||(elem&&!a.burstOnly);
  for(const id of ["physicalPrev","physicalNext"])$(id).disabled=locked||$("physicalAttack").options.length<2;
  if(only||elem)$("physicalCount").value="1";if(cross)$("physicalCount").value="2";if(rapid&&Number($("physicalCount").value)<2)$("physicalCount").value="2";if(only&&$("physicalHit").value==="none")$("physicalHit").value="flash";if(elem)$("physicalHit").value="none";
  if($("physicalElementalFields")){
@@ -163,9 +163,9 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
   if(elem){const values=a.blastShapes.map(String);if(JSON.stringify([...blast.options].map(o=>o.value))!==JSON.stringify(values)){blast.replaceChildren();for(const n of a.blastShapes)blast.add(new Option(physical.blastShapes[n],String(n)));if(values.includes(prev))blast.value=prev;}}
   const showBlast=elem&&(a.burstOnly||$("physicalImpact").value==="1");$("physicalBlastLabel").hidden=!showBlast;blast.disabled=locked||!showBlast;
  }
- $("physicalNote").textContent=elem?a.name+" / "+a.category+" / "+(a.burstOnly?"規模：小・中・大":"小＝唾、通常＝吐息、大＝大吐息。連射はブレス形状で設定。"):a.name+" / "+a.category+" / "+$("physicalCount").value+"回 / "+(physical.hits.find(h=>h.id===$("physicalHit").value)?.name||"");
+ $("physicalNote").textContent=elem?a.name+" / "+a.category+" / "+(a.burstOnly?"規模：小・中・大":"唾（玉）・吐息・大きい拡散・大きい直線の4種。"):a.name+" / "+a.category+" / "+$("physicalCount").value+"回 / "+(physical.hits.find(h=>h.id===$("physicalHit").value)?.name||"");
  }
- function physicalChoose(o){if(!physical||!o)return;const a=physical.allAttacks.find(x=>x.id===o.attack);$("physicalGroup").value=a.category;physicalFill(a.category,a.id);$("physicalCount").value=String(o.count);$("physicalStrength").value=o.strength;$("physicalHit").value=o.hit;if(a.elemental){$("physicalShape").value=String(o.shapeMode);$("physicalImpact").value=o.impact?"1":"0";$("physicalBlast").value=String(o.blastShape);}physicalUpdate();}
+ function physicalChoose(o){if(!physical||!o)return;const a=physical.allAttacks.find(x=>x.id===o.attack);$("physicalGroup").value=a.category;physicalFill(a.category,a.id);$("physicalCount").value=String(o.count);$("physicalStrength").value=o.strength;$("physicalHit").value=o.hit;if(a.elemental){$("physicalShape").value=o.breathType||(o.strength==="light"?"spit":o.strength==="heavy"?(o.shapeMode===0?"line":"wide"):"breath");$("physicalImpact").value=o.impact?"1":"0";$("physicalBlast").value=String(o.blastShape);}physicalUpdate();}
  if(physical&&$("physicalGroup")){
   for(const g of new Set(physical.allAttacks.map(a=>a.category)))$("physicalGroup").add(new Option(g,g));
   for(const h of physical.hits)$("physicalHit").add(new Option(h.name,h.id));

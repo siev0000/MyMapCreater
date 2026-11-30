@@ -708,6 +708,34 @@ function elementalBreathSample(seriesId="fire",size="normal",shapeMode=1,impact=
  return validate(c);
 }
 
+
+/* Four user-facing breath presets. Keep v1 component definitions and sample IDs unchanged. */
+const breathTypes=deepFreeze([
+ {id:"spit",name:"唾（玉）",size:"small",shape:0,mouth:-.89,scale:1.12,reach:1.42,impactReach:1.30,blobSize:.145,spread:0,width:0},
+ {id:"breath",name:"吐息",size:"normal",shape:1,mouth:-.92,scale:1.12,reach:1.45,impactReach:1.35,blobSize:.105,spread:.17,width:.22},
+ {id:"wide",name:"大きい拡散",size:"large",shape:2,mouth:-.96,scale:1.23,reach:1.48,impactReach:1.29,blobSize:.13,spread:.39,width:.30},
+ {id:"line",name:"大きい直線",size:"large",shape:0,mouth:-.96,scale:1.23,reach:1.48,impactReach:1.29,blobSize:.125,spread:0,width:.34}
+]);
+function breathFourSample(seriesId="fire",type="breath",impact=false,blastShape=0){
+ const preset=breathTypes.find(d=>d.id===type),series=elementalBreathSeries.find(d=>d.id===seriesId);
+ if(!preset||!series||typeof impact!=="boolean"||!series.shapes.includes(blastShape))throw Error("ブレス種別が不正");
+ const c=elementalBreathSample(seriesId,preset.size,preset.shape,impact,false,blastShape),p=c.parts[0];
+ p.x=p.endX=preset.mouth;p.scale=preset.scale;
+ p.params.reach=impact?preset.impactReach:preset.reach;
+ p.params.spread=preset.spread;
+ if("blobSize" in p.params)p.params.blobSize=preset.blobSize;
+ if("jetWidth" in p.params)p.params.jetWidth=preset.width;
+ if("particleCount" in p.params&&type!=="spit")p.params.particleCount=type==="breath"?15:18;
+ // A single compact projectile uses shape 0; solid materials retain their original branch/rock/ice silhouette.
+ if(impact){
+  const b=c.parts[1];b.x=b.endX=p.x+p.params.reach*p.scale;
+  // Keep the blast inside the right-hand region as much as possible.
+  b.scale=seriesId==="fire"?(type==="spit"?.43:type==="breath"?.48:.55):(type==="spit"?.48:type==="breath"?.63:.73);
+ }
+ c.name=series.name+"／"+preset.name+(impact?"＋着弾炸裂":"")+"（試作）";
+ return validate(c);
+}
+
 const lookup=new Map([...library,...additionalBuiltins,...extractedBuiltins,...representativeBuiltins,...iceBuiltins,...thunderBuiltins,...combatGachaBuiltins,...currentMagicBuiltins,...healingBuiltins,...soundBuiltins,...guardBuiltins,...forceGravityBuiltins,...breathBuiltins,...elementalBreathBuiltins].map(d=>[d.id+"@"+d.version,d]));
 function thunderSample(record){return thunderModule?.sample({create,instance,validate},record)||null}
 function get(id,version=1){if(typeof id!=="string"||!Number.isInteger(version)||version<1)throw Error("部品ID・版が不正");const d=lookup.get(id+"@"+version);if(!d)throw Error("不明な部品・版: "+id+"@"+version);return d}
@@ -995,5 +1023,5 @@ function changeTiming(input,uid,start,end){
  p.start=start;p.end=end;return validate(c);
 }
 
-return {library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
+return {library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
 });
