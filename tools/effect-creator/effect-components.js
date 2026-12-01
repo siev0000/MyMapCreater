@@ -1200,7 +1200,9 @@ function iceSample(id){
 
 const MAX_CUSTOM=128,MAX_BODY=12000;
 const keyOf=d=>d.id+"@"+d.version;
-const builtins=new Set([...library,...additionalBuiltins,...extractedBuiltins,...representativeBuiltins,...iceBuiltins,...thunderBuiltins,...combatGachaBuiltins,...currentMagicBuiltins,...healingBuiltins,...soundBuiltins,...guardBuiltins,...forceGravityBuiltins,...breathBuiltins,...elementalBreathBuiltins,...breathSafeBuiltins,...breathEdgeBuiltins,...breathFlowBuiltins,...breathLineBuiltins,...breathWideBuiltins,...breathElementFlowBuiltins,...breathWindVortexBuiltins,...breathWindDiskBuiltins,...breathWindStackBuiltins,...breathWindAxisBuiltins,...windTurbulenceApprovedBuiltins,...breathWindDrillBuiltins,...breathLightningBuiltins,...breathSpellLightningBuiltins,...breathGiganticLightningBuiltins,...breathPeripheralLightningBuiltins,...breathScaledLightningBuiltins,...breathTipLightningBuiltins,...windDiskBuiltins].map(keyOf));
+// The initial lookup contains only fixed built-in versions. Snapshot its keys once.
+// Do not maintain a second list: newly added built-ins must never count against MAX_CUSTOM.
+const builtins=new Set(lookup.keys());
 function definitions(){return [...lookup.values()]}
 function customDefinitions(){return definitions().filter(d=>!builtins.has(keyOf(d)))}
 function nextVersion(id){return Math.max(0,...definitions().filter(d=>d.id===id).map(d=>d.version))+1}
