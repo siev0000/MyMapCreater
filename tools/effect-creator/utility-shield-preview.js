@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const U=UtilityShieldV1,C=UtilityCatalog,$=id=>document.getElementById(id);
 let pair=null,p=null,pos=0,playing=false,last=0,busy=false,epoch=0;
-const selected=()=>U.get($("variant").value);
+const selected=()=>C.preset($("variant").value,U);
 const item=()=>C.get($("item").value);
 function status(s){$("status").textContent=s;}
 function controls(){for(const id of ["category","item","size","fps","cols","load"])$(id).disabled=busy;for(const id of ["play","seek","png","sheet","webp","zip","json"])$(id).disabled=busy||!pair;$("variant").disabled=busy||!item().variants.length;$("play").textContent=playing?"停止":"再生";}
@@ -9,7 +9,7 @@ function clear(){epoch++;playing=false;if(pair){pair.reference.dispose();pair.tr
 function paint(r,c,time){r.render(time);if(c.width!==r.canvas.width||c.height!==r.canvas.height){c.width=r.canvas.width;c.height=r.canvas.height;}const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(r.canvas,0,0);}
 function render(){if(!pair)return;paint(pair.reference,$("reference"),pos);paint(pair.trial,$("trial"),pos);$("seek").value=String(Math.round(pos/p.duration*1000));$("time").textContent=pos.toFixed(3)+" / "+p.duration.toFixed(3)+" 秒";}
 function load(){if(busy)return;clear();p=null;pos=0;$("seek").value="0";$("time").textContent="";const entry=item();$("referencePanel").hidden=entry.status==="pending";$("trialTitle").textContent=entry.label+" / "+entry.name;if(!entry.variants.length){status("未制作：描画・画像出力は未実装");return;}let reference=null,trial=null;try{
- const r=selected();p=U.settings(r.id,Number($("size").value),Number($("fps").value),Number($("cols").value));
+ const r=selected();p={...U.settings(U.records[0].id,Number($("size").value),Number($("fps").value),Number($("cols").value)),duration:r.duration,color:r.color,loop:r.loop,shaderLayers:[{name:r.name,code:r.source}]};
  const original=MagicCatalog.sources[r.referenceId];if(!original)throw Error("比較元が見つかりません");
  reference=ShaderStudio.createRenderer({...p,shaderLayers:[{name:"現行壁風",code:original}]},original);
  trial=ShaderStudio.createRenderer(p,r.source);
@@ -24,7 +24,7 @@ async function output(kind){if(!pair||busy)return;playing=false;busy=true;contro
  status("出力処理終了");
  }catch(e){status("出力失敗: "+e.message);}finally{busy=false;controls();if(pair)try{render();}catch(e){clear();status(e.message);}}}
  function option(el,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;el.append(o);}
- function selectItem(){const el=$("variant");el.replaceChildren();for(const id of item().variants){const r=U.get(id);option(el,id,r.name);}if(!item().variants.length)option(el,"","未制作");load();}
+ function selectItem(){const el=$("variant");el.replaceChildren();for(const id of item().variants){const r=C.preset(id,U);option(el,id,r.name);}if(!item().variants.length)option(el,"","未制作");load();}
  function selectCategory(preferred){const el=$("item");el.replaceChildren();for(const r of C.items($("category").value))option(el,r.id,r.name+(r.status==="pending"?"（未制作）":"（試作）"));if(preferred&&C.items($("category").value).some(r=>r.id===preferred))el.value=preferred;selectItem();}
  for(const c of C.categories)option($("category"),c.id,c.name);
  $("category").onchange=()=>selectCategory();$("item").onchange=selectItem;
