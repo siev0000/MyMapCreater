@@ -4202,6 +4202,32 @@ function magicTracks(r,duration=r?.duration){
 const retroIds=new Set(["external:retro-sword-1","external:retro-sword-2","external:retro-shot-1","external:retro-shot-2","external:retro-rapid-1","external:retro-rapid-2","external:retro-beam","external:retro-hit","external:rd-sci-retro-laser-01","external:rd-sci-retro-laser-02"]);
 const modernSources={"synth:magic-shot":"external:rd-general-sfx100v2-air-01","synth:wind":"external:rd-general-sfx100v2-air-02","synth:ice-shatter":"external:glass-medium","synth:explosion":"external:boom-2","synth:ground":"external:rd-general-sfx100v2-stones-01","synth:fireball":"external:flame-1","synth:fire":"external:rd-rpg-spell-fire-01","synth:light":"external:bell","synth:water":"external:rd-water-splash-03"};
 function modernize(tracks){return tracks.filter(t=>!retroIds.has(t.id)).map(t=>({...t,id:modernSources[t.id]||t.id}));}
-return {tracks,magicTracks,fireTracks,iceTracks,thunderTracks,attackSounds,hitSounds,modernize,retroIds};
+
+/* SpritePilot trial defaults. Preserve existing phase layouts, replace only matching layers. */
+function spritePilotTracks(r,tracks,duration){
+ if(!r||!Number.isFinite(duration)||duration<=0)return tracks;
+ const name=r.name||"",attr=r.attribute||"",mode=r.mode||"",id=r.id||"",sustain=r.variant==="sustain"||r.loop===true||id.endsWith("-sustain");
+ if(id.startsWith("utility-pending-")||!tracks.length)return tracks;
+ const sp=s=>"external:v16-sp-"+s;
+ const add=(s,start,end,volume=.55,loop=false)=>({id:sp(s),start:duration*start,end:duration*end,volume,rate:1,loop,fadeIn:.025,fadeOut:loop?0:.12});
+ if(sustain){if(/転移門|ポータル/.test(name))return [add("portal",0,1,.48,true)];return tracks;}
+ if(/蘇生/.test(name)||/吸収|吸魔|吸命|吸引|ドレイン/.test(name))return tracks;
+ if(/転移門|ポータル/.test(name))return [add("portal",0,1,.48,true)];
+ if(mode==="warp"||/転移|瞬間移動/.test(name))return [add("teleport",0,1,.66)];
+ if(/召喚/.test(name))return [add("summon",0,1,.65)];
+ if(/弱体|衰弱/.test(name))return [add("debuff",0,1,.55)];
+ if(/強化/.test(name))return [add("buff",0,1,.55)];
+ if(mode==="heal"||attr==="回復")return [add("heal",0,1,.62)];
+ if(mode==="shield"||/障壁|魔法盾/.test(name))return [add("magic-shield",0,1,.57),...tracks.filter(t=>t.loop).slice(0,2)];
+ if(attr==="炎"&&/火球/.test(name)){const i=tracks.findIndex(t=>/fireball|flame|woosh|whoosh|magic-shot|air-01/.test(t.id));if(i>=0)return tracks.map((t,j)=>j===i?{...t,id:sp("fireball"),loop:false,sourceStart:0,sourceEnd:0}:t);}
+ if(attr==="氷"&&/氷柱|凍結|氷震/.test(name)){const i=tracks.findIndex(t=>/ice-shatter|glass|coldsnap/.test(t.id));if(i>=0)return tracks.map((t,j)=>j===i?{...t,id:sp("ice"),loop:false,sourceStart:0,sourceEnd:0}:t);}
+ if(attr==="雷"&&/^(thunder-thunderbolt|thunder-positive|thunder-divine)$/.test(id)){const i=tracks.findIndex(t=>/thunder-01/.test(t.id));if(i>=0)return tracks.map((t,j)=>j===i?{...t,id:sp("lightning"),loop:false,sourceStart:0,sourceEnd:0}:t);}
+ if(attr==="風"&&/^(projectile|orb|wave|jet|vortex|downburst|burst)$/.test(mode))return tracks.map(t=>/synth:wind|synth:tornado|air-0[123]/.test(t.id)&&!t.loop?{...t,id:sp("wind-spell"),sourceStart:0,sourceEnd:0}:t);
+ if(attr==="地"&&/^(eruption|fall|crack|stone|growth|burst)$/.test(mode))return tracks.map(t=>/synth:earth|synth:ground|stones-0[123]/.test(t.id)&&!t.loop?{...t,id:sp("earth-spell"),sourceStart:0,sourceEnd:0}:t);
+ if(attr==="毒")return tracks.map(t=>t.id==="synth:poison"&&!t.loop?{...t,id:sp("poison"),sourceStart:0,sourceEnd:0}:t);
+ if(attr==="悪"&&/呪/.test(name))return [add("curse",0,1,.55)];
+ return tracks.map(t=>t.id==="synth:magic-charge"&&!t.loop?{...t,id:sp("spell-cast"),sourceStart:0,sourceEnd:0,volume:t.volume*.8}:t);
+}
+return {tracks,magicTracks,fireTracks,iceTracks,thunderTracks,spritePilotTracks,attackSounds,hitSounds,modernize,retroIds};
 })();
 if(typeof module!=="undefined")module.exports=EffectAudioDefaults;

@@ -13,3 +13,6 @@ const fire=magic.records.filter(r=>r.attribute==="炎");assert.equal(fire.length
 const iceRecords=magic.records.filter(r=>r.attribute==="氷");assert.equal(iceRecords.length,33);for(const r of iceRecords){const t=D.iceTracks(r);assert.ok(t?.length,r.id);assert.ok(t.every(x=>valid.has(x.id)&&x.start>=0&&x.end<=r.duration&&x.start<x.end),r.id);if(r.variant==="sustain")assert.ok(t.every(x=>x.loop),r.id)}
 
 const lightning=require("./lightning-presets.js");for(const r of [...lightning.records,{id:"thunder-chain-ball-lightning",duration:3,loop:false}]){for(const x of [{...r,loop:false,attribute:"雷"},...(r.loop?[{...r,id:r.id+"-sustain",attribute:"雷",variant:"sustain"}]:[])]){const ts=D.thunderTracks(x);assert.ok(ts?.length,x.id);assert.ok(ts.every(t=>valid.has(t.id)&&!D.retroIds.has(t.id)&&t.start>=0&&t.start<t.end&&t.end<=x.duration),x.id)}}
+
+// SpritePilot trial routing
+for(const [r,id] of [[{attribute:'回復',mode:'heal'},'heal'],[{attribute:'炎',name:'火球'},'fireball'],[{attribute:'雷',id:'thunder-thunderbolt'},'lightning']]){const old=[{id:r.attribute==='雷'?'external:rd-general-sfx100v2-thunder-01':'synth:fireball',start:0,end:1,volume:.6,rate:1}];const ts=D.spritePilotTracks(r,old,1);assert.ok(ts.some(t=>t.id==='external:v16-sp-'+id));}

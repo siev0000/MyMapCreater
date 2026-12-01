@@ -343,3 +343,26 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 |---|---|---|---|---|---|
 | v15-gravity-inverter.ogg | fvcalderan | https://opengameart.org/content/gravity-inverter | HauntedBees/bag-witch@0c6d2a0bc8dd6f0101cd9d7c92010bbad9cedac3 / assets/sounds/gravity_inverter.ogg | 55a2348c27b9f8ae1cf3e564c375be4e98c60a45 | SFX-126 |
 | v15-energy-drain.flac | qubodup | https://opengameart.org/content/energy-drain | Udaya-X2/castle-chase@96f924583fa366622c9918343be243a336802eb9 / Assets/Audio/SFX/qubodup-PowerDrain/flac/qubodup-PowerDrain.flac | 46068a7e54514544f0468bb2aca81a8728bd8d39 | SFX-127 |
+
+
+## v16 SpritePilot Magic（16件）
+同梱CC0許諾とmanifest、Git treeのサイズ・SHA確認。WAVのみ既存blobを無加工登録、OGG/MP3は重複登録しない。実デコード・試聴・配布元直接照合未確認。
+
+| ファイル | 作者 | 配布元 | 元ファイル | SHA |
+|---|---|---|---|---|
+| v16-sp-spell-cast.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/spell-cast.wav | 8aff9156efa3c384a7199a41a2583b77f7f8727e |
+| v16-sp-fireball.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/fireball.wav | 90fb40221b72e8010826297d7765d041eec924a7 |
+| v16-sp-ice.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/ice.wav | 793cc1e21aef314e246bba555ddb1641de6e9446 |
+| v16-sp-lightning.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/lightning.wav | d835a91d970eb99e9c2fab8b7e9410c9fa43bf29 |
+| v16-sp-heal.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/heal.wav | a88943475118bef88541bdee2a29ec1535c4d090 |
+| v16-sp-teleport.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/teleport.wav | 60538a9d230449ca364ae05683c18df43b573d2e |
+| v16-sp-potion.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/potion.wav | a2f406fc90c960ddca5de882051602f70a2ff310 |
+| v16-sp-portal.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/portal.wav | d893bfa7ab1d281f26664295b77eef78ef026b19 |
+| v16-sp-poison.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/poison.wav | 3d56708bb468c17d34471b2d6687f2c719140b17 |
+| v16-sp-wind-spell.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/wind-spell.wav | 1778896fe85cf9f6f1e8b3844720fdee003fba1b |
+| v16-sp-earth-spell.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/earth-spell.wav | 2cc4f849e03461922a3e1526f3c42ff0333ffcfb |
+| v16-sp-buff.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/buff.wav | 9b132354682d5069cb816a7483fb55e7b36a78a1 |
+| v16-sp-debuff.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/debuff.wav | 86c8e3182d6c9f73d6fe1e170cf675a43deb6d9d |
+| v16-sp-curse.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/curse.wav | 28e13aad40e5b2be4e92af4f07476851ec48fed0 |
+| v16-sp-summon.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/summon.wav | 7b1a74783ec6339b631c6e051838714fed45f405 |
+| v16-sp-magic-shield.wav | SpritePilot | https://spritepilot.com/free-game-assets/sound-effects/magic | wav/magic/magic-shield.wav | c4fab8cec7642f0be76cc7ae478d924decf820c1 |

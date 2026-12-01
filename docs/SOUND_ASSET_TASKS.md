@@ -27,7 +27,7 @@
 | SFX-103 | 高 | [Healing Spell Impacts](https://lentikula.itch.io/healing-spell-impacts) | 回復・治癒 | CC0表記確認 | 調査待ち | 15音。正規DLとファイル一覧確認。 |
 | SFX-104 | 高 | [Druid Spell Impacts](https://lentikula.itch.io/druid-spell-impacts) | 土・植物・風 | CC0表記確認 | 調査待ち | 15音。正規DLとファイル一覧確認。 |
 | SFX-105 | 高 | [Magic SFX: Spells, Sparkles, Teleports & Portals](https://qvantor.itch.io/magic-sfx-spells-sparkles-teleports-portals) | 氷・回復・闇・聖光・召喚・転移 | CC0表記確認 | 調査待ち | 21音。無料取得可能範囲と再配布条件確認。 |
-| SFX-106 | 高 | [SpritePilot: Magic](https://spritepilot.com/free-game-assets/sound-effects/magic) | 炎・氷・雷・回復・毒・呪い・召喚 | CC0表記確認 | 取得済（受入・未登録） | ユーザー取得の16音×3形式＋付属文書を assets/incoming/spritepilot-sound-effects-magic/ に移動済。個別ライセンス・実体検証と重複除外後に正式登録。 |
+| SFX-106 | 高 | [SpritePilot: Magic](https://spritepilot.com/free-game-assets/sound-effects/magic) | 炎・氷・雷・回復・毒・呪い・召喚 | CC0表記確認 | 登録済（実試聴待ち） | CC0同梱許諾確認。WAV16件を既存blobから無加工登録。SHA重複なし。OGG/MP3は登録しない。WAVデコード・元配布直接照合は未確認。 |
 | SFX-107 | 高 | [SFXMint: Fantasy RPG](https://sfxmint.com/sets/fantasy-rpg) | 魔法・剣・弓矢 | CC0表記確認 | 調査待ち | 無料MP3範囲、加工可否とWAV変換を検討。 |
 | SFX-108 | 高 | [SFXMint: Sounds](https://sfxmint.com/sounds) | ドリル・チェンソー・機械・弓矢 | 個別確認必要 | 調査待ち | 107の登録済ファイルと重複させない。機械系を優先。 |
 | SFX-109 | 高 | [Happy Soul Music: Free Sound Effects](https://happysoulmusic.com/free-sound-effects/) | 炎・風・雷・地震・機械・武器 | 個別確認必要 | 調査待ち | パック別に条件と元音源を確認。 |
@@ -120,3 +120,6 @@
 | 2026-11-30 | SFX-122/123/106 | 公開検索結果でCC0確認、GitHub magic_words.wav / health_restore.wav / healing.ogg / teleport.oggと出典台帳を検索。SpritePilot MagicはCC0表記を確認、直接ページ・取得経路未確認 | SFX-122/123から加工済6件登録。原音未取得、元配布との直接照合・試聴未実施。重力・蘇生専用音は未取得。 |
 | 2026-11-30 | SFX-126/127 | 新規候補Gravity Inverter / Energy Drain、元配布・作者クレジット、GitHub gravity_inverter.ogg / qubodup-PowerDrainを照合。既存URL・SHA重複なし | OGG/FLAC各1件登録。Gravity Inverterの元配布ページ直接取得不可。Energy Drainは作者による2024-06-23 CC0変更を確認。重力反転・吸収候補、圧縮・蘇生専用音は引き続き未取得。 |
 | 2026-12-01 | SFX-106・未確定Spell Impacts | ユーザー手動アップロードの5フォルダ・71ファイルを確認 | assets/incoming/へSHAを維持して移動。SFX-106受入済・未登録、Spell Impacts4フォルダの配布元未確認。既存280音源維持。 |
+
+
+2026-12-01: SFX-106 v16 登録16件、外部296・自作56。未確定Spell Impacts20件は出典確認待ち。
