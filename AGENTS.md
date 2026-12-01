@@ -15,3 +15,10 @@
 - メッセージストリームエラー、応答中断、タイムアウト、反映結果不明時は、再試行する前にGitHub連携で最新HEAD・コミット内容・対象ファイルを確認する。既に反映済みなら重複コミットを作らない。未反映なら残作業を続ける。
 - 複数ファイルの変更では一括コミットを優先し、開始時のHEADを条件にしてブランチを更新する。競合時は最新状態を再確認する。強制上書きや無断マージは行わない。
 - 実際のGitHub連携操作が失敗した場合に限り、具体的な失敗箇所・確認済み範囲・未完了事項を報告する。ツールの不在・権限不足を推測で断定しない。GitHub反映とPages配信と実描画確認を区別する。
+
+## GitHub連携の具体的な成功手順（2026-12-02 ユーザー再指示）
+- ChatGPTでは最初に `functions.exec` の `ALL_TOOLS` から `mcp__GitHub__` の操作を検索し、接続済みGitHubツールを使用する。公開Web検索、raw URL、Python requests、curl、ローカル探索を先に試さない。これらの失敗をGitHub連携の利用不能とみなさない。
+- 成功実績のある手順：`mcp__GitHub__fetch` で `https://api.github.com/repos/siev0000/MyMapCreater/branches/main` を取得し、commit.sha と commit.commit.tree.sha を確認 → `mcp__GitHub__fetch_file` で AGENTS.md / README.md / docs/HANDOFF.md / 対象資料・コードを同じHEADから取得 → 修正・検証 → `mcp__GitHub__create_tree` → `mcp__GitHub__create_commit` → `mcp__GitHub__update_ref`（expected_sha=開始HEAD、force=false）→ `mcp__GitHub__fetch` でHEADを再取得して一致を確認。
+- 大容量テキストで fetch_file の内容取得が不十分な場合は、同じGitHub連携の fetch に contents API URL と ref=確認済みHEAD を渡して取得する（utility-aura.js で成功実績あり）。
+- 接続済みGitHubツールが初期一覧にない場合も必ず検索する。実際のGitHub連携操作を試す前に「直接修正できない」「別チャットが必要」と回答することは禁止。実操作が失敗した場合のみ、操作名・エラー・確認済み範囲を報告する。
+- 成功実績：燃焼前面修正 commit de30e9c9cc2155c0e501530026eb23877f6f67d6、main更新・HEAD照合成功。失敗実績：公開Web/raw取得のcache miss、Python直接通信のDNSエラー、ローカルcloneなし。いずれもGitHub連携とは別経路。
