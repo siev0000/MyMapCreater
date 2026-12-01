@@ -49,7 +49,7 @@
  function enabled(){buttons.forEach(b=>b.disabled=!ready||busy);}
  function build(){
   if(busy)return;const next=[];ready=false;enabled();for(const x of renderers)x.dispose();renderers=[];
-  try{const root=UtilityAura.get($("attribute").value),type=$("auraType").value;const available=UtilityAura.records.filter(x=>x.key===root.key&&x.side==="back");$("auraType").replaceChildren(...available.map(x=>new Option(x.type==="rise"&&root.key==="thunder"?"走雷":({rotate:"回転",rise:"上昇"})[x.type],x.type)));$("auraType").value=available.some(x=>x.type===type)?type:type.startsWith("rise")?"rise":"rotate";pair=UtilityAura.pair(available.find(x=>x.type===$("auraType").value).id);const p=config(pair[0]);preview.width=p.width;preview.height=p.height;
+  try{const root=UtilityAura.get($("attribute").value),type=$("auraType").value;const available=UtilityAura.records.filter(x=>x.key===root.key&&x.side==="back");$("auraType").replaceChildren(...available.map(x=>new Option(UtilityAura.typeLabel(root.key,x.type),x.type)));$("auraType").value=available.some(x=>x.type===type)?type:type.startsWith("rise")?"rise":"rotate";pair=UtilityAura.pair(available.find(x=>x.type===$("auraType").value).id);const p=config(pair[0]);preview.width=p.width;preview.height=p.height;
    for(const r of pair){const c=config(r);next.push(ShaderStudio.createRenderer(c,r.source));}
    renderers=next;ready=true;draw();report("GLSL前後2素材を同期再生");
   }catch(e){ready=false;for(const x of next)x.dispose();renderers=[];report("描画失敗: "+e.message,true);}
