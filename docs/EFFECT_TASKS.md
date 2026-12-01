@@ -1,0 +1,48 @@
+# エフェクト制作：タスク・参照先
+
+更新：2026-12-02 JST。対象：siev0000/MyMapCreater。
+[全体タスク目次](TASKS.md) / [共通仕様](specs/12-effect-creator.md) / [詳細開発タスク・履歴](EFFECT_COMPONENT_TASKS.md) / [最新引き継ぎ](HANDOFF.md)
+
+## 作業開始時の確認順
+
+1. AGENTS.md・README.md・HANDOFF.md、対象ブランチとHEADを確認する。
+2. このページで対象分類を選び、表の必読資料と対象実装・検証を同一HEADで確認する。
+3. 現在のコード、ユーザーの最新確定指示、過去の設計・履歴を区別する。古い「最新」見出しだけを根拠に戻さない。
+4. 実装指示は対象限定の修正、検証、コミット、ブランチ更新、HEAD再照合まで進める。中断時はHEADと対象ファイルを確認して残作業を再開する。
+5. 詳細仕様の変更は対象仕様、作業の結果・残件はHANDOFFと対象タスクに記録。ここは参照先や現在の作業入口が変わった場合に更新する。
+
+## 分類別ルーター
+
+実装・テストはすべて tools/effect-creator/ 内。表は入口であり、実際の依存は対象ソースの読み込み・呼び出しから確認する。
+
+| 分類 | 必読資料・タスク | 主な実装先 | 検証入口 |
+| --- | --- | --- | --- |
+| 魔法・CS個別 | [共通仕様](specs/12-effect-creator.md) | [magic-catalog.js](../tools/effect-creator/magic-catalog.js)、[cs-magic-reference.js](../tools/effect-creator/cs-magic-reference.js)、[spell-assignments.js](../tools/effect-creator/spell-assignments.js)、[external-effects.js](../tools/effect-creator/external-effects.js) | spell-assignments.test.cjs、属性別テスト |
+| GLSL部品・合成 | [詳細EFXタスク](EFFECT_COMPONENT_TASKS.md) | [effect-components.js](../tools/effect-creator/effect-components.js)、[component-studio.js](../tools/effect-creator/component-studio.js) | effect-components.test.cjs、effect-component-*.test.cjs、[診断画面](../tools/effect-creator/component-diagnostics.html) |
+| ブレス・炸裂 | **[ブレス制作共通ルール](BREATH_CREATION_RULES.md)** を最初に読む。[詳細EFXタスク](EFFECT_COMPONENT_TASKS.md) | effect-components.js、external-effects.js、属性別部品 | breath-*.test.cjs、burst-*.test.cjs |
+| 物理攻撃 | [共通仕様・攻撃方向](specs/12-effect-creator.md) | [physical-catalog.js](../tools/effect-creator/physical-catalog.js)、external-effects.js | physical-*.test.cjs |
+| 盾・リング | [詳細EFXタスク](EFFECT_COMPONENT_TASKS.md) の EFX-UTILITY-SHIELD / RING | [utility-catalog.js](../tools/effect-creator/utility-catalog.js)、utility-shield-v1.js / v2.js / v3.js、utility-attribute-shield-v1.js | utility-shield-v1.test.cjs、utility-catalog.test.cjs、[比較画面](../tools/effect-creator/utility-shield-preview.html) |
+| オーラ形状・動作 | [オーラ詳細仕様](specs/16-aura-unique-types.md)、[最新引き継ぎ](HANDOFF.md) | [utility-aura.js](../tools/effect-creator/utility-aura.js) | 90素材のID・前後ペア・対象差分、実WebGL、[比較画面](../tools/effect-creator/aura-preview.html) |
+| オーラ色・前後合成 | 同上、共通仕様 | [aura-palette.js](../tools/effect-creator/aura-palette.js)、[aura-integrated.js](../tools/effect-creator/aura-integrated.js)、utility-aura.js、aura-preview.js | utility-integrated.test.cjs、同時刻・同seed・個別面出力 |
+| プレビュー・ゲージ・出力 | [共通仕様](specs/12-effect-creator.md)、[最新引き継ぎ](HANDOFF.md) | [external-effects.js](../tools/effect-creator/external-effects.js)、[shader-studio.js](../tools/effect-creator/shader-studio.js)、[effect-export.js](../tools/effect-creator/effect-export.js)、effect-view-state.js、index.html | shader-studio.test.cjs、effect-preview-layout.test.cjs、layout.test.cjs、実ブラウザー |
+| 効果音連携 | [効果音仕様](specs/14-sound-creator.md)、[共通仕様](specs/12-effect-creator.md) | effect-audio.js、effect-audio-store.js、effect-audio-defaults.js | effect-audio*.test.cjs |
+| 未制作の追加分類 | [詳細EFXタスク](EFFECT_COMPONENT_TASKS.md)、[引き継ぎ](HANDOFF.md) | utility-catalog.js、対象の個別GLSL（新規制作時） | ID・選択・描画・透過・出力 |
+
+## 現在の作業入口（2026-12-02）
+
+| ID | タスク | 状態・次の作業 |
+| --- | --- | --- |
+| EFX-UTILITY-AURA | 炎燃焼と水3種 | 実装 a82e5af。前後8素材変更、残り82一致・括弧整合のみ確認。実WebGLとユーザー目視評価待ち。詳細はHANDOFF先頭およびオーラ仕様の最新追記。 |
+| EFX-PREVIEW-FRAME | ゲージの方向による同一コマ表示差 | 未解決・原因未特定。9→10、11→10、1→10の同一条件で前後・合成を比較。表示番号と描画時刻を記録。画像出力はユーザー報告上問題なし。 |
+| EFX-UTILITY-CATALOG | 残りの追加分類 | 溜め15、移動15、転移3、時間4、召喚3の40項目は未制作。盾15、リング21、オーラ15の51項目は試作済み。次の制作対象はユーザー指示に従う。 |
+| EFX-UTILITY-AURA-FUTURE | 包覆・周辺演出 | 検討中。未確定、未実装。 |
+
+進捗詳細と過去のEFX-IDは既存の詳細タスク文書を参照し、この一覧で完了を上書きしない。
+実装済み・静的/モデル試験済み・実WebGL確認済み・Pages配信確認済み・ユーザー目視承認済みは分ける。
+
+## 共通保護事項
+
+- ゲーム本体・@game_data・Notionは別正本。MyMapCreaterの試作だけでゲーム実装済みとしない。
+- 新規はGLSL。承認済み素材のID・尺・出力設定・対象外の形状を保護。横視点攻撃は左→右。
+- オーラは背面→ユニット→前面、前後同時刻・同seed、出力は選択面のみ。ユニットは出力しない。色は描画要素別に指定。廃止炎Type2、拒否された前面炎帯、固定前面中心19%補正を復活させない。
+- 実装未確認の変更を完了としない。テストは対象の現行条件を読んでから実行する。
