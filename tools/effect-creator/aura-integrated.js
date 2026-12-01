@@ -27,7 +27,7 @@ const AuraIntegrated=(()=>{
   async function load(){const token=++serial;img=null;unit=null;sheet.width=sheet.height=1;refresh();const entry=entries.find(e=>e.path===$("auraUnitSheet").value);if(!entry)return;message("参照画像読み込み中…");try{const im=new Image();im.src=base+entry.path.split("/").map(encodeURIComponent).join("/");await im.decode();if(token!==serial)return;img=im;crop();}catch(e){if(token===serial)message("参照画像取得失敗: "+e.message);}}
   function init(){if(loading)return loading;loading=(async()=>{try{const response=await fetch(base+"manifest.json");if(!response.ok)throw Error("HTTP "+response.status);entries=(await response.json()).files;for(const e of entries)$("auraUnitSheet").add(new Option(e.file,e.path));const human=entries.find(e=>e.file==="ヒューマン_ユニット集.webp");if(human)$("auraUnitSheet").value=human.path;await load();}catch(e){message("参照一覧取得失敗: "+e.message);loading=null;}})();return loading;}
   function activate(p){const was=!!project;dispose();if(!isAura(p))return;project=p;selected=UtilityAura.get(p.shaderPresetId);panel.hidden=false;if(!was)$("auraMode").value="combined";
-   const sibling=UtilityAura.pair(selected.id).find(r=>r.side!==selected.side);
+   const sibling=AuraPalette.preset(UtilityAura.pair(selected.id).find(r=>r.side!==selected.side));
    try{other=ShaderStudio.createRenderer({...p,shaderLayers:[{name:sibling.name,code:sibling.source}]},sibling.source);}catch(e){message("反対面のGLSL描画失敗: "+e.message);status("オーラ反対面の描画失敗: "+e.message);}
    init();
   }

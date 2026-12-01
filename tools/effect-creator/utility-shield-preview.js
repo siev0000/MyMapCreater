@@ -9,7 +9,7 @@ function clear(){epoch++;playing=false;if(pair){pair.reference.dispose();pair.tr
 function paint(r,c,time){r.render(time);if(c.width!==r.canvas.width||c.height!==r.canvas.height){c.width=r.canvas.width;c.height=r.canvas.height;}const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(r.canvas,0,0);}
 function render(){if(!pair)return;paint(pair.reference,$("reference"),pos);paint(pair.trial,$("trial"),pos);$("seek").value=String(Math.round(pos/p.duration*1000));$("time").textContent=pos.toFixed(3)+" / "+p.duration.toFixed(3)+" 秒";}
 function load(){if(busy)return;clear();p=null;pos=0;$("seek").value="0";$("time").textContent="";const entry=item();$("referencePanel").hidden=entry.status==="pending";$("trialTitle").textContent=entry.label+" / "+entry.name;if(!entry.variants.length){status("未制作：描画・画像出力は未実装");return;}let reference=null,trial=null;try{
- const r=selected();p={...U.settings(U.records[0].id,Number($("size").value),Number($("fps").value),Number($("cols").value)),duration:r.duration,color:r.color,loop:r.loop,shaderLayers:[{name:r.name,code:r.source}]};
+ const r=selected();p={...U.settings(U.records[0].id,Number($("size").value),Number($("fps").value),Number($("cols").value)),duration:r.duration,color:r.color,...(r.auraMix!==undefined?{core:r.core,auraMix:r.auraMix}:{}),loop:r.loop,shaderLayers:[{name:r.name,code:r.source}]};
  const original=MagicCatalog.sources[r.referenceId];if(!original)throw Error("比較元が見つかりません");
  reference=ShaderStudio.createRenderer({...p,shaderLayers:[{name:"現行壁風",code:original}]},original);
  trial=ShaderStudio.createRenderer(p,r.source);

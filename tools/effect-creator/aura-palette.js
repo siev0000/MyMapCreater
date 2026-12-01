@@ -1,0 +1,9 @@
+/* Shared two-color aura palette. Original source records are retained. */
+const AuraPalette=(()=>{
+ const colors=Object.freeze({"fire":["#e84615","#ffd044"],"ice":["#60c8ef","#eafbff"],"water":["#236dda","#64d6e8"],"thunder":["#f0d93c","#fffde0"],"wind":["#64ba82","#d5f5e8"],"earth-rock":["#806345","#ceb178"],"plant-branch":["#397d32","#76502e"],"poison":["#719d24","#aa61b8"],"light":["#fff8df","#f3d071"],"dark":["#17121f","#633596"],"force":["#479efa","#d5f5ff"],"gravity":["#493c80","#b3a1e6"],"sound":["#728bc0","#dde9f5"],"faith":["#e8b744","#fff8df"],"chaos":["#810d32","#521a85"]});
+ const code="// AURA_PALETTE_V1: preserve original geometry and alpha.\nuniform float uAuraMix;\nvec3 auraPalette(vec3 original){\n vec3 c=clamp(original,0.,1.);\n float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));\n float lum=dot(c,vec3(.2126,.7152,.0722));\n float detail=smoothstep(.16,.86,hi);\n float blend=clamp(uAuraMix,0.,1.)*smoothstep(.10,.90,lum);\n vec3 base=mix(uColor,uCore,blend);\n vec3 shade=base*mix(.30,1.,detail);\n float glow=smoothstep(.46,.96,lum);\n float whiteCore=smoothstep(.80,1.,lo);\n vec3 lit=mix(shade,mix(base,vec3(1.),.65),glow*.82);\n return clamp(mix(lit,vec3(1.),whiteCore*.80),0.,1.);\n}\n";
+ const isAura=id=>/^utility-aura-[a-z-]+-v1-(?:back|front)$/.test(id||"");
+ function preset(r){if(!r||!isAura(r.id))return r;const pair=colors[r.key];if(!pair)throw Error("未登録オーラ色: "+r.key);if(r.source.includes("AURA_PALETTE_V1"))return r;const at=r.source.lastIndexOf("void main(");if(at<0||!r.source.includes("gl_FragColor=c;",at))throw Error("オーラ色変換不可: "+r.id);return {...r,color:pair[0],core:pair[1],auraMix:35,source:r.source.slice(0,at)+code+r.source.slice(at).replace("gl_FragColor=c;","c.rgb=auraPalette(c.rgb);gl_FragColor=c;")};}
+ return Object.freeze({colors,isAura,preset});
+})();
+if(typeof module!=="undefined")module.exports=AuraPalette;
