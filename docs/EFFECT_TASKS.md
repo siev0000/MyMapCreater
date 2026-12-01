@@ -26,19 +26,20 @@
 | オーラ色・前後合成 | 同上、共通仕様 | [aura-palette.js](../tools/effect-creator/aura-palette.js)、[aura-integrated.js](../tools/effect-creator/aura-integrated.js)、utility-aura.js、aura-preview.js | utility-integrated.test.cjs、同時刻・同seed・個別面出力 |
 | プレビュー・ゲージ・出力 | [共通仕様](specs/12-effect-creator.md)、[最新引き継ぎ](HANDOFF.md) | [external-effects.js](../tools/effect-creator/external-effects.js)、[shader-studio.js](../tools/effect-creator/shader-studio.js)、[effect-export.js](../tools/effect-creator/effect-export.js)、effect-view-state.js、index.html | shader-studio.test.cjs、effect-preview-layout.test.cjs、layout.test.cjs、実ブラウザー |
 | 効果音連携 | [効果音仕様](specs/14-sound-creator.md)、[共通仕様](specs/12-effect-creator.md) | effect-audio.js、effect-audio-store.js、effect-audio-defaults.js | effect-audio*.test.cjs |
+| 移動 | [詳細EFXタスク](EFFECT_COMPONENT_TASKS.md) / [移動仕様](specs/17-utility-move.md) | [utility-move.js](../tools/effect-creator/utility-move.js)、utility-catalog.js、effect-view-state.js | utility-move.test.cjs、実WebGL・出力 |
 | 未制作の追加分類 | [詳細EFXタスク](EFFECT_COMPONENT_TASKS.md)、[引き継ぎ](HANDOFF.md) | utility-catalog.js、対象の個別GLSL（新規制作時） | ID・選択・描画・透過・出力 |
 
 ## 現在の作業入口（2026-12-02）
 
-最新：風オーラ残修正は保留。次の作業は属性別移動15系統（EFX-UTILITY-MOVE）の設計・制作。力場は現行実装維持、実WebGL・目視未確認。
+最新：属性別移動15系統を試作。次は目視確認。風オーラ残修正は保留。力場は現行実装維持、実WebGL・目視未確認。
 
 | ID | タスク | 状態・次の作業 |
 | --- | --- | --- |
 | EFX-UTILITY-AURA | 炎燃焼と水3種 | 実装 a82e5af に水3型の前面重なり調整を追加。目標2〜3割、実面積比は未測定。水3型の前面専用濃度低下を廃止済み。実WebGL・ユーザー目視評価待ち。詳細はHANDOFF先頭およびオーラ仕様の最新追記。 |
 | EFX-UTILITY-AURA-WIND-REVIEW | 風オーラ3型の再調整 | 保留（ユーザー指示）。回転・上昇・吹き流しの前後6素材は現行維持。再開時に図で方向を確認し、形状・動作・前後重なりを調整する。実装 utility-aura.js、仕様 specs/16-aura-unique-types.md。 |
-| EFX-UTILITY-MOVE | 属性別移動15系統 | 次の作業・未制作。utility-catalog.js の move 分類を確認し、推進・移動軌跡の共通設計と属性別案を整理。キャラクター画像の移動とは分離。 |
+| EFX-UTILITY-MOVE | 属性別移動15系統 | 試作実装済み・実描画未確認。utility-move.js / utility-catalog.js / utility-move.test.cjs。15属性、各1素材、1.2秒ループ。ユニット画像なし。 |
 | EFX-PREVIEW-FRAME | ゲージの方向による同一コマ表示差 | 未解決・原因未特定。9→10、11→10、1→10の同一条件で前後・合成を比較。表示番号と描画時刻を記録。画像出力はユーザー報告上問題なし。 |
-| EFX-UTILITY-CATALOG | 残りの追加分類 | 溜め15、移動15、転移3、時間4、召喚3の40項目は未制作。盾15、リング21、オーラ15の51項目は試作済み。次の制作対象はユーザー指示に従う。 |
+| EFX-UTILITY-CATALOG | 残りの追加分類 | 溜め15、転移3、時間4、召喚3の25項目は未制作。盾15、リング21、オーラ15、移動15の66項目は試作済み。次の制作対象はユーザー指示に従う。 |
 | EFX-UTILITY-AURA-FUTURE | 包覆・周辺演出 | 検討中。未確定、未実装。 |
 
 進捗詳細と過去のEFX-IDは既存の詳細タスク文書を参照し、この一覧で完了を上書きしない。
