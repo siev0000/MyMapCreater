@@ -1,6 +1,6 @@
 /* Preview-only composition. Never change adapter.canvas (export source). */
 const AuraIntegrated=(()=>{
- function isAura(p){return p?.engine==="shader"&&/^utility-aura-[a-z-]+(?:-rise)?-v1-(back|front)$/.test(p.shaderPresetId||"");}
+ function isAura(p){return p?.engine==="shader"&&/^utility-aura-[a-z-]+(?:-rise)?-v[12]-(back|front)$/.test(p.shaderPresetId||"");}
  function order(mode){return mode==="back"?["back","unit"]:mode==="front"?["unit","front"]:["back","unit","front"];}
  function setup({preview,refresh,status}){
   const $=id=>document.getElementById(id),panel=$("auraUnitPanel"),sheet=$("auraSheetView"),base="../../assets/unit-reference/";
