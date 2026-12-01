@@ -811,3 +811,10 @@
 - 炎連続噴流と火の粉、氷片と冷気、水流と飛沫、分岐雷、筆状流線、砂塵・岩片、舞う葉、毒霧、光の残光、黒い靄、連続力場、重力の曲がった輪郭（背景屈折は未実装）、音圧円波、神聖な輝点、混沌の乱流・裂け目。各素材の形・速度・粒数は試作値。
 - 実装 utility-move.js / utility-catalog.js / effect-view-state.js / index.html。既存描画・出力経路を利用。テスト utility-move.test.cjs、utility-catalog.test.cjs。静的検証：15件のID・異なるGLSL・括弧整合・既存カタログ分岐・保存ID正規表現・読み込み順を確認。Nodeテスト実行、実WebGLコンパイル・描画・画像出力・Pages・ユーザー目視は未確認。次は移動15属性の目視確認。
 - プレビュー: https://siev0000.github.io/MyMapCreater/tools/effect-creator/index.html?v=move-1
+
+
+## 2026-12-02 追加エフェクト全91項目の初期試作
+- ユーザー承認：残り25項目を一旦すべて揃え、後から目視調整する。溜め15、転移3、時間4、召喚3を個別GLSLで追加。カタログ91項目すべてtrial、未制作0。既存66項目の素材定義・IDは変更せず、風オーラ保留・ゲージ問題等も維持。
+- 溜めは属性ごとの収束・蓄積のみ、解放・爆発は混ぜない。各1.6秒非ループ。転移の消失・出現は各0.85秒非ループ、転移門2秒ループ。時間4種は1.2〜2.4秒ループ。召喚は魔法陣・召喚門2.4秒ループ、実体化1.5秒非ループ。形状・尺・初期色は試作値。ユニット自体の表示/速度変更、背景屈折、ゲーム処理は含めない。既存出力UIを利用、追加のユニット合成や前後分離は未実装。
+- utility-extra.js、utility-catalog.js、effect-view-state.js、index.html を接続し、旧pending IDを新プリセットへ解決。utility-extra.test.cjs追加、カタログテストのpending件数更新。静的検証：25個別ID・GLSLの一意性、括弧、カテゴリ内訳、読込順、旧ID用正規表現を確認。Node実行・実WebGLコンパイル・実描画・画像出力・Pages・目視未確認。全91項目の試作と完成承認は区別。
+- プレビュー: https://siev0000.github.io/MyMapCreater/tools/effect-creator/index.html?v=utility-all-1
