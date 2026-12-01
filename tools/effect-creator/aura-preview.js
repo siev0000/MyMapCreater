@@ -8,7 +8,7 @@
  const bound=(v,a,b,d)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):d;
  const integer=(id,a,b,d)=>Math.round(bound($(id).value,a,b,d));
  const canvas=(w,h)=>Object.assign(document.createElement("canvas"),{width:w,height:h});
- function config(r){const n=integer("size",128,512,256);return {width:n,height:n,duration:r.duration,fps:integer("fps",12,30,12),columns:integer("columns",0,32,8),engine:"shader",shape:"burst",color:r.color,core:"#ffffff",size:88,glow:65,speed:1,seed:42,loop:true,shaderLayers:[{name:r.name,code:r.source}]};}
+ function config(r){const n=integer("size",128,512,256);return {width:n,height:n,duration:r.duration,fps:integer("fps",12,30,12),columns:integer("columns",0,32,8),engine:"shader",shape:"burst",color:r.color,core:"#ffffff",size:150,glow:65,speed:1,seed:42,loop:true,shaderLayers:[{name:r.name,code:r.source}]};}
  function grid(){const c=integer("cols",1,16,4),r=integer("rows",1,16,3),i=integer("slot",1,c*r,1)-1;return [c,r,i];}
  function crop(){
   unit=null;if(!image){draw();return;}
@@ -39,7 +39,7 @@
   const mode=$("mode").value,time=phase*pair[0].duration;for(const r of renderers)r.render(time);
   if(mode!=="front")ctx.drawImage(renderers[0].canvas,0,0,w,h);
   if(mode==="combined"&&$("unitVisible").checked&&unit){
-   const scale=bound($("unitScale").value,20,130,68)/100*Math.min(w,h)/Math.max(unit.width,unit.height);
+   const scale=bound($("unitScale").value,20,130,85)/100*Math.min(w,h)/Math.max(unit.width,unit.height);
    const uw=unit.width*scale,uh=unit.height*scale;
    ctx.drawImage(unit,(w-uw)/2+w*bound($("unitX").value,-50,50,0)/100,(h-uh)/2+h*bound($("unitY").value,-50,50,0)/100,uw,uh);
   }

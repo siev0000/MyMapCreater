@@ -38,7 +38,7 @@ const AuraIntegrated=(()=>{
    if(other&&show.includes(selected.side==="back"?"front":"back"))other.render(time);
    const back=selected.side==="back"?adapter.canvas:other?.canvas,front=selected.side==="front"?adapter.canvas:other?.canvas;
    ctx.clearRect(0,0,w,h);
-   for(const item of show){if(item==="unit"){if(!unit||!$("auraUnitVisible").checked)continue;const scale=clamp("auraScale",20,130,68)/100*Math.min(w,h)/Math.max(unit.width,unit.height),uw=unit.width*scale,uh=unit.height*scale;ctx.drawImage(unit,(w-uw)/2+w*clamp("auraX",-50,50,0)/100,(h-uh)/2+h*clamp("auraY",-50,50,0)/100,uw,uh);}else{const c=item==="back"?back:front;if(c)ctx.drawImage(c,0,0,w,h);}}
+   for(const item of show){if(item==="unit"){if(!unit||!$("auraUnitVisible").checked)continue;const scale=clamp("auraScale",20,130,85)/100*Math.min(w,h)/Math.max(unit.width,unit.height),uw=unit.width*scale,uh=unit.height*scale;ctx.drawImage(unit,(w-uw)/2+w*clamp("auraX",-50,50,0)/100,(h-uh)/2+h*clamp("auraY",-50,50,0)/100,uw,uh);}else{const c=item==="back"?back:front;if(c)ctx.drawImage(c,0,0,w,h);}}
    return true;
   }
   $("auraUnitSheet").onchange=()=>{$("auraSlot").value=1;load();};
