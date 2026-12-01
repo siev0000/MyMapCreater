@@ -1,7 +1,7 @@
 "use strict";
 (async()=>{
  const $=id=>document.getElementById(id),preview=$("preview"),ctx=preview.getContext("2d"),sheet=$("sheetView"),sg=sheet.getContext("2d");
- const base="../../assets/unit-reference/",buttons=[...document.querySelectorAll("[data-export]")],entries=UtilityAura.records.filter(x=>x.side==="back");
+ const base="../../assets/unit-reference/",buttons=[...document.querySelectorAll("[data-export]")],entries=UtilityAura.records.filter(x=>x.side==="back"&&x.type==="rotate");
  let manifest=[],image=null,unit=null,renderers=[],pair=[],phase=0,last=0,playing=true,busy=false,serial=0,ready=false;
  const report=(message,bad=false)=>{$("status").textContent=message;$("status").classList.toggle("error",bad);};
  const ref=message=>$("refStatus").textContent=message;
@@ -49,14 +49,14 @@
  function enabled(){buttons.forEach(b=>b.disabled=!ready||busy);}
  function build(){
   if(busy)return;const next=[];ready=false;enabled();for(const x of renderers)x.dispose();renderers=[];
-  try{pair=UtilityAura.pair($("attribute").value);const p=config(pair[0]);preview.width=p.width;preview.height=p.height;
+  try{pair=UtilityAura.pair($("attribute").value.replace("-v1-",$("auraType").value==="rise"?"-rise-v1-":"-v1-"));const p=config(pair[0]);preview.width=p.width;preview.height=p.height;
    for(const r of pair){const c=config(r);next.push(ShaderStudio.createRenderer(c,r.source));}
    renderers=next;ready=true;draw();report("GLSL前後2素材を同期再生");
   }catch(e){ready=false;for(const x of next)x.dispose();renderers=[];report("描画失敗: "+e.message,true);}
   enabled();
  }
- for(const r of entries)$("attribute").add(new Option(r.name.replace("オーラ（背面）",""),r.id));
- $("attribute").onchange=()=>{phase=0;build();};$("size").onchange=build;
+ for(const r of entries)$("attribute").add(new Option(r.name.replace("オーラ・回転（背面）",""),r.id));
+ $("attribute").onchange=()=>{phase=0;build();};$("size").onchange=build;$("auraType").onchange=()=>{phase=0;build();};
  $("unit").onchange=()=>{$("slot").value=1;load();};
  for(const id of ["cols","rows","slot"])$(id).onchange=()=>{try{crop();}catch(e){ref(e.message);}};
  sheet.onclick=e=>{const b=sheet.getBoundingClientRect(),[c,r]=grid();if(!image)return;const x=Math.max(0,Math.min(c-1,Math.floor((e.clientX-b.left)/b.width*c))),y=Math.max(0,Math.min(r-1,Math.floor((e.clientY-b.top)/b.height*r)));$("slot").value=y*c+x+1;crop();};
