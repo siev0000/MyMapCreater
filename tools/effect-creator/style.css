@@ -83,3 +83,5 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 #shaderStudio .physical-hit-field{flex:0 1 100px;min-width:60px}
 #shaderStudio #physicalImpactLabel{flex:0 0 64px}
 #shaderStudio #physicalBlastLabel{flex:1 1 100px;max-width:160px}
+
+.settings-tabs[data-engine-mode=shader]{grid-template-columns:repeat(5,minmax(0,1fr))}#shaderCategoryPicker{margin:0 0 8px}#shaderCategoryPicker select{width:100%}

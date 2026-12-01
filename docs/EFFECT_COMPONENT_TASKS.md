@@ -661,3 +661,8 @@
 ### EFX-UTILITY-CATALOG：全項目の選択枠（2026-12-01）
 - ユーザー指示：まず空でも全項目を追加し、その後順次制作。追加エフェクト画面に7カテゴリ94項目（各21×4＋3＋4＋3）を登録。風盾v1の発動/持続のみ試作済み、残93項目は空表示・再生/画像出力/JSON出力不可。カテゴリ切替時は旧描画を破棄。既存比較画面のURLを維持し、エフェクト画面とREADMEのリンク名を変更。既存魔法・風盾の固定GLSL・物理攻撃は変更なし。
 - 変更：utility-catalog.js / utility-catalog.test.cjs / utility-shield-preview.html/js / index.html / README.md。モデルで件数・ID一意・カテゴリ別件数・全項目検索・風盾参照・空項目の構造、UI JS構文確認。実ブラウザーの切替・出力・Pages未確認。制作済み件数は1/94のまま。次は炎・氷等の盾を順次制作。物理攻撃・部品制作への統合は後続。
+
+
+### EFX-UTILITY-INTEGRATED：エフェクト分類リスト統合（2026-12-01）
+- ユーザー指示：別画面ではなく魔法・物理攻撃をリスト化し追加7カテゴリも同じ選択欄へ。メインGLSL画面の「エフェクト」タブで9分類を選択。旧魔法/物理選択・ブレス/炸裂の構成と描画を維持。94項目は同一プレビュー、風盾2素材は固定版をロード、93未制作は透過GLSL・再生/画像出力不可。別比較URLは互換用に維持。選択復元・編集置換確認・レイヤー/出力タブへの接続を追加。
+- 変更：index.html、shader-studio.js、effect-layout.js、effect-view-state.js、external-effects.js、style.css、utility-catalog.js、utility-integrated.test.cjs。カテゴリ/全95素材ID（未制作93＋風2）・状態復元・透過待機のモデル、JS構文・HTML ID重複を確認。既存GLSL本体・物理カタログは不変。実ブラウザー操作・WebGL・Pagesは未確認。次は盾の属性別描画。開始時HEAD `0be68cc6ea43ecd55bd7c1d4f134c8bf71fd617e`。

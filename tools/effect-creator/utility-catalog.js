@@ -6,6 +6,8 @@ const UtilityCatalog=(()=>{
  const categories=Object.freeze(groups.map(([id,name])=>Object.freeze({id,name})));
  function get(id){const r=records.find(r=>r.id===id);if(!r)throw Error("未登録の項目: "+id);return r;}
  function items(category){if(!categories.some(c=>c.id===category))throw Error("未登録のカテゴリ: "+category);return records.filter(r=>r.category===category);}
- return Object.freeze({categories,records,get,items});
+ function entryFor(id){return records.find(r=>r.variants.includes(id)||(!r.variants.length&&"utility-pending-"+r.id===id))||null;}
+ function preset(id,wind){const p=entryFor(id);if(!p)return null;if(p.variants.includes(id)){const r=wind.get(id);return {...r,note:p.label+" / "+p.name+" / 壁風固定版",source:r.source};}return {id,name:p.label+" / "+p.name+"（未制作）",source:"void main(){gl_FragColor=vec4(0.);}",color:"#ffffff",duration:1,loop:false,note:"未制作：描画・画像出力は未実装",pending:true};}
+ return Object.freeze({categories,records,get,items,preset,entryFor});
 })();
 if(typeof module!=="undefined")module.exports=UtilityCatalog;
