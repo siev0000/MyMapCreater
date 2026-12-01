@@ -20,6 +20,8 @@
 - [ユニット制作参照画像](./assets/unit-reference/README.md) — fantasy_Strategyから原本のまま64 WebPを取り込み。制作画面の初版を追加。
 - [名前生成](./rebuild/name-generator.html) / [図形カタログ](./rebuild/shape-catalog.html)
 
+**ChatGPTのGitHub連携・中断復旧：** [AGENTS.md](./AGENTS.md) の操作ルールに従う。GitHub連携の利用可否は実操作で確認し、ストリームエラー後は最新HEADを照合してから再開する。
+
 ## マップ制作機能
 
 ワールドマップ、町、施設、船、ダンジョンなどの**任意のマップ**を、JSONデータから描画・編集するブラウザーアプリです。オートマンのマップはサンプルデータの一つであり、描画プログラムに固有の施設名や構造を登録する必要はありません。
