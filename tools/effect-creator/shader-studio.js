@@ -141,7 +141,7 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  const utilityRecord=id=>utility?.preset(id,wind)||null;
  let lastUtility=EffectViewState.get().shaderUtility||"utility-shield-wind-v1-activation";if(utility&&!utilityRecord(lastUtility))lastUtility="utility-shield-wind-v1-activation";
  function utilityFill(category,id){const el=$("utilityItem");el.replaceChildren();for(const r of utility.items(category))el.add(new Option(r.name+(r.status==="pending"?"（未制作）":""),r.id));const entry=utility.entryFor(id);if(entry?.category===category)el.value=entry.id;utilityVariants(id);}
- let auraType="rotate",auraSide="back";const auraTypes=entry=>[...new Set(entry.variants.map(v=>utilityRecord(v).type))];const auraTypeLabel=(entry,type)=>entry.key==="thunder"&&type==="rise"?"走雷":({rotate:"回転",rise:"上昇",rotate2:"回転 Type2",rise2:"上昇 Type2"})[type]||type;
+ let auraType="rotate",auraSide="back";const auraTypes=entry=>[...new Set(entry.variants.map(v=>utilityRecord(v).type))];const auraTypeLabel=(entry,type)=>entry.key==="thunder"&&type==="rise"?"走雷":({rotate:"回転",rise:"上昇"})[type]||type;
  function utilityVariants(id){const entry=utility.get($("utilityItem").value),el=$("utilityVariant"),isAura=entry.category==="aura",record=entry.variants.includes(id)?utilityRecord(id):null;
  if(isAura&&record){auraType=record.type||"rotate";auraSide=record.side||"back";}
  if(isAura&&!auraTypes(entry).includes(auraType))auraType=auraType.startsWith("rise")?"rise":"rotate";$("auraTypePicker").hidden=!isAura;$("auraTypeName").value=isAura?auraTypeLabel(entry,auraType):"";$("auraTypePrev").disabled=$("auraTypeNext").disabled=locked;
