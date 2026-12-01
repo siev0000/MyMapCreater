@@ -113,7 +113,7 @@ async function start(options={}){
  const preserve=retain&&options.preservePosition===true;
  let next=null;
  busy=true;buttons();setPlay(false);
- diagnostics.length=0;report("エンジン: "+candidate.engine+(retain?" / 既存プレビューを保持":" / "+gpuInfo()));status("ライブラリ起動中…");
+ diagnostics.length=0;report("エンジン: "+candidate.engine+(retain?" / 既存プレビューを保持":" / "+gpuInfo()));status("設定反映中…");
  try{
   if(!retain){aura.dispose();oldAdapter?.dispose();adapter=null;p=null;resetRange();preview.getContext("2d").clearRect(0,0,preview.width,preview.height);$("externalTime").textContent="起動中"}
   next=await engines[candidate.engine](candidate);
@@ -127,7 +127,7 @@ async function start(options={}){
   drafts.set(p.engine,p);EffectViewState.sample(p.engine,p.shape);if(p.engine==="shader")EffectViewState.patch({shaderLoaded:p.shaderPresetId||""});
   $("externalSeek").max=a.frames-1;$("externalSeek").value=i;$("extDimensions").textContent=a.frames+"コマ / "+a.width+" × "+a.height+" px";
   $("externalTime").textContent=adapter.live?"リアルタイム":(i+1)+"/"+a.frames+" コマ";
-  resize();if(p.engine==="shader"&&audio.enabled&&audio.unlocked)await audio.ready(p.duration);const pending=candidate.shaderPresetId.startsWith("utility-pending-");setPlay(pending?false:preserve?wasPlaying:true);report(adapter.info+" 初期描画完了");status(pending?"未制作：描画・画像出力は未実装":adapter.info+" 起動成功");
+  resize();if(p.engine==="shader"&&audio.enabled&&audio.unlocked)await audio.ready(p.duration);const pending=candidate.shaderPresetId.startsWith("utility-pending-");setPlay(pending?false:preserve?wasPlaying:true);report(adapter.info+" 初期描画完了");status(pending?"未制作：描画・画像出力は未実装":"設定反映済み / "+adapter.info);
  }catch(e){
   try{next?.dispose()}catch{}
   dirty=true;
@@ -136,13 +136,13 @@ async function start(options={}){
   report("起動失敗: "+err(e));$("extDiagnosticBox").open=true;
  }finally{busy=false;buttons()}
 }
-for(const k of keys)input(k).addEventListener("change",()=>{if(k==="notes")return;if(!busy&&["color","core","auraMix"].includes(k)&&AuraPalette.isAura(studio.read().shaderPresetId)&&input("engine").value==="shader"){start({preservePosition:true});return;}dirty=true;fallbackPreview=false;setPlay(false);info();status("設定変更あり。「起動 / 設定反映」で更新してください。");buttons()});
+for(const k of keys)input(k).addEventListener("change",()=>{if(k==="notes")return;if(!busy&&input("engine").value==="shader"){start({preservePosition:true});return;}dirty=true;fallbackPreview=false;setPlay(false);info();status("設定変更あり。「設定を反映してプレビュー更新」で更新してください。");buttons()});
 function loadEngine(engine){if(!M.modes.includes(engine)||busy)return;if(currentEngine&&currentEngine!==engine){previous=form();drafts.set(currentEngine,previous)}if(currentEngine===engine){if(adapter&&!dirty){buttons();resize();return}drafts.set(currentEngine,form())}currentEngine=engine;const b=getProject();const draft=drafts.get(engine),saved=EffectViewState.get();const initial=draft||D.config(engine,saved.samples[engine]||D.defaults[engine],{width:b.width,height:b.height,fps:b.fps,columns:b.columns});showConfig(M.normalize(initial));D.populate($("extSample"),engine);$("extSample").value=initial.shape;if(engine==="shader"&&!draft){const preferred=saved.shaderTab==="physical"?saved.shaderPhysical:saved.shaderTab==="magic"?saved.shaderMagic:saved.shaderTab==="utility"?saved.shaderUtility:"";const r=studio.restorePreset(preferred||saved.shaderLoaded);if(r)applyPresetSettings(r)}start()}
 document.addEventListener("effect-engine-change",e=>{if(M.modes.includes(e.detail))loadEngine(e.detail);else if(currentEngine)drafts.set(currentEngine,form())});
 $("extSampleLoad").onclick=()=>{if(busy)return;if(studio.read().shaderLayers.length&&!confirm("現在のシェーダーレイヤーを解除して基本形状を作成しますか？"))return;showConfig(M.normalize({...D.config(currentEngine,$("extSample").value,form()),shaderLayers:[],shaderPresetId:""}));start()};
 $("extComparePrevious").onclick=()=>{if(busy||!previous)return;showConfig(M.normalize({...previous,engine:currentEngine}));$("extSample").value=previous.shape;start()};
 $("extCopyDiagnostic").onclick=async()=>{const s=diagnostics.join("\n");try{await navigator.clipboard.writeText(s);status("診断情報をコピーしました")}catch{const el=$("extDiagnostic");el.focus();el.select();status("診断情報を選択しました。コピーしてください")}};
-$("extApply").onclick=start;$("extCopySize").onclick=()=>{const b=getProject();showConfig(M.normalize({...form(),width:b.width,height:b.height,fps:b.fps,duration:b.duration,columns:b.columns}));status("設定をコピーしました。反映してください。")};
+$("extApply").onclick=()=>start({preservePosition:true});$("extCopySize").onclick=()=>{const b=getProject();showConfig(M.normalize({...form(),width:b.width,height:b.height,fps:b.fps,duration:b.duration,columns:b.columns}));status("設定をコピーしました。反映してください。")};
 $("externalPlay").onclick=async()=>{if(busy||!p)return;if(playing&&(p.engine!=="shader"||audio.unlocked||!audio.enabled)){setPlay(false);return}const current=p;setPlay(false);if(p.engine==="shader"&&audio.enabled){busy=true;buttons();try{$("externalAudioStatus").textContent="音声準備中…";const ok=await audio.unlock();if(ok)await audio.ready(current.duration)}catch(e){$("externalAudioStatus").textContent="音声準備失敗: "+e.message}finally{busy=false;buttons()}}if(p!==current)return;if(pos>=EffectEngine.plan(p).frames-1||current.engine==="shader")pos=0;setPlay(true)};$("externalRewind").onclick=()=>seek(0);$("externalZoom").onchange=resize;$("externalBackground").onchange=()=>stage.className="preview-stage checker "+$("externalBackground").value;function seek(i){setPlay(false);pos=Math.max(0,Math.min(EffectEngine.plan(p).frames-1,i));try{render(pos)}catch(e){status(e.message)}}$("externalPrev").onclick=()=>seek(Math.floor(pos)-1);$("externalNext").onclick=()=>seek(Math.floor(pos)+1);$("externalSeek").oninput=()=>seek(Number($("externalSeek").value));
 document.addEventListener("effect-preset-tab-request",e=>{if(currentEngine==="shader"&&!studio.activatePresetTab(e.detail))e.preventDefault()});
 document.addEventListener("effect-tab-change",e=>{active=e.detail==="external";if(!active)audio.stop();if(adapter?.live){if(active&&playing)adapter.play();else adapter.pause()}if(active)resize()});if(typeof ResizeObserver==="function")new ResizeObserver(resize).observe(stage);else window.addEventListener("resize",resize);
