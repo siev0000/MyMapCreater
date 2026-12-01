@@ -656,3 +656,8 @@
 - CS449の発動・持続の完全GLSLを開始時HEAD `65ac300043509ccdf18657eaa130de1a0587d663` から固定スナップショット化。別ID utility-shield-wind-v1-activation / sustain。両2秒、発動非ループ・持続ループ。見た目の変更はせず基準を分離した第一段階。既存カタログ・部品登録上限は変更なし。
 - `utility-shield-v1.js`（固定ソース・設定）、`utility-shield-preview.html/js`（現行と同時刻比較、128/256px、再生・シーク・既存EffectExport出力）、`utility-shield-v1.test.cjs`（モデル試験）、既存indexとREADMEからリンク追加。共通部品レジストリへの登録や既存物理攻撃の選択欄への統合は後続。
 - 取得ソースをJSで実行し、発動/持続の完全ソース一致、ID、尺、ループ、設定48構成とJSON往復、不正入力拒否、UI/テストJS構文を確認。実ブラウザーWebGL・透過出力・目視・Pages・Codex未pushは未確認。残り20系統は未着手。
+
+
+### EFX-UTILITY-CATALOG：全項目の選択枠（2026-12-01）
+- ユーザー指示：まず空でも全項目を追加し、その後順次制作。追加エフェクト画面に7カテゴリ94項目（各21×4＋3＋4＋3）を登録。風盾v1の発動/持続のみ試作済み、残93項目は空表示・再生/画像出力/JSON出力不可。カテゴリ切替時は旧描画を破棄。既存比較画面のURLを維持し、エフェクト画面とREADMEのリンク名を変更。既存魔法・風盾の固定GLSL・物理攻撃は変更なし。
+- 変更：utility-catalog.js / utility-catalog.test.cjs / utility-shield-preview.html/js / index.html / README.md。モデルで件数・ID一意・カテゴリ別件数・全項目検索・風盾参照・空項目の構造、UI JS構文確認。実ブラウザーの切替・出力・Pages未確認。制作済み件数は1/94のまま。次は炎・氷等の盾を順次制作。物理攻撃・部品制作への統合は後続。
