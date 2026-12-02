@@ -93,3 +93,26 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 .preview-context{flex:none;display:grid;gap:3px;max-height:30%;overflow:auto;overscroll-behavior:contain;border:1px solid #3b5064;border-radius:5px;padding:4px 6px;background:#152432;font-size:12px}
 .preview-context details{min-width:0}.preview-context summary{cursor:pointer;color:#b9e0ff}.preview-context .fields{margin:5px 0}.preview-context label>input[type=checkbox]{width:auto}.preview-context .hint{margin:3px 0;font-size:11px}.preview-context #auraSheetView{max-height:100px;object-fit:contain;object-position:left top}
 .preview-version{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.preview-version select{padding:3px 5px;font-size:12px}.preview-version label{white-space:nowrap}
+
+/* Effect audio: keep save controls in the settings scroll viewport; edit tracks first. */
+#effectAudioPanel{min-width:0}
+#effectAudioPanel .audio-save-toolbar{position:sticky;top:0;z-index:5;background:#192735;border-bottom:1px solid #50667a;padding:4px 0 7px;margin:0 0 9px}
+#effectAudioPanel .audio-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:4px 0}
+#effectAudioPanel .audio-actions button{font-size:12px;padding:5px 9px}
+#effectAudioPanel .audio-save-primary{background:#29445a;border-color:#8ac9ff;font-weight:700;min-width:70px}
+#effectAudioPanel .audio-save-status,#effectAudioPanel .audio-status{font-size:12px;color:#b6ddff;margin:4px 0;overflow-wrap:anywhere}
+#effectAudioPanel .audio-check{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#effectAudioPanel .audio-check input{display:inline;width:auto;margin:0}
+#effectAudioPanel .audio-edit h3{font-size:14px;margin:6px 0}
+#effectAudioPanel .audio-track-list{display:grid;gap:8px;min-width:0}
+#effectAudioPanel .audio-track{min-width:0;margin:0;padding:8px;border:1px solid #50667a;border-radius:6px}
+#effectAudioPanel .audio-track legend{font-size:13px;font-weight:600;overflow-wrap:anywhere;max-width:100%}
+#effectAudioPanel select,#effectAudioPanel .audio-add-fields input{max-width:100%;width:100%;min-width:0}
+#effectAudioPanel .audio-basic-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#effectAudioPanel .audio-advanced-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 0 2px}
+#effectAudioPanel .audio-file{margin:4px 0;font-size:11px;color:#aabccb;overflow-wrap:anywhere}
+#effectAudioPanel .audio-time-bar{height:10px;background:#8883;position:relative;margin:6px 0}
+#effectAudioPanel .audio-fold{border:1px solid #3b5064;border-radius:5px;padding:6px;margin:7px 0}
+#effectAudioPanel .audio-fold summary{cursor:pointer;color:#b9e0ff;font-size:12px;font-weight:600}
+#effectAudioPanel .audio-add-fields{display:grid;gap:5px;padding-top:6px}
+@media(max-width:480px){#effectAudioPanel .audio-basic-fields,#effectAudioPanel .audio-advanced-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
