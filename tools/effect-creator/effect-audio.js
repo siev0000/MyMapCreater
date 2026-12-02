@@ -61,7 +61,7 @@ function setup({synth,external,host,getDuration,onChange,exporter,defaults=()=>[
  function draw(){
   list.replaceChildren();trackNav.replaceChildren();count.textContent="　"+tracks.length+" / "+MAX;selectedTrack=Math.max(0,Math.min(selectedTrack,tracks.length-1));
   if(!tracks.length)list.append(el("p","効果音がありません。下の「音源を追加・試聴」から設定できます。"));
-  for(const [i,t] of tracks.entries()){const nav=el("button",(i+1)+" "+byId.get(t.id).name);nav.type="button";nav.title=byId.get(t.id).name;nav.setAttribute("aria-pressed",String(i===selectedTrack));nav.onclick=()=>{selectedTrack=i;draw()};trackNav.append(nav);if(i!==selectedTrack)continue;
+  for(const [i,t] of tracks.entries()){const nav=el("button",String(i+1));nav.type="button";nav.title=byId.get(t.id).name;nav.setAttribute("aria-label","トラック "+(i+1)+" "+byId.get(t.id).name);nav.setAttribute("aria-pressed",String(i===selectedTrack));nav.onclick=()=>{selectedTrack=i;draw()};trackNav.append(nav);if(i!==selectedTrack)continue;
    const row=group("fieldset","audio-track"),title=el("legend",(i+1)+" "+byId.get(t.id).name);row.append(title);
    const src=el("select"),srcLabel=el("label","音源を変更");src.setAttribute("aria-label","トラック "+(i+1)+" の音源");
    const groups=new Map();
