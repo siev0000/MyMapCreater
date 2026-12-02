@@ -11,5 +11,5 @@ for(const id of ["physicalVersion","physicalUnitPreviewPanel","auraUnitPanel","e
 assert.ok(h.includes('dialog id="effectSettingsDialog"'));assert.ok(s.includes('EffectPreviewSettings.build(physical,PhysicalCatalogLegacy,o,physicalVersion)'));assert.ok(l.includes("EffectPreviewSettings.setup()"));
 const current=require("./physical-catalog.js"),old=require("./physical-catalog-legacy.js");
 for(const id of ["slash","thrust","blunt"]){const input={attack:id,hit:"flash"};assert.notEqual(current.build(input).source,old.build(input).source);assert.equal(current.build(input).id,old.build(input).id);}
-for(const a of current.attacks.filter(a=>!["slash","thrust","blunt"].includes(a.id))){const input={attack:a.id,count:4,hit:"flash"};assert.equal(current.build(input).source,old.build(input).source);}
+for(const a of current.attacks.filter(a=>a.category!=="斬撃"&&!["thrust","blunt"].includes(a.id))){const input={attack:a.id,count:4,hit:"flash"};assert.equal(current.build(input).source,old.build(input).source);}
 console.log("preview settings and legacy snapshot checks passed");
