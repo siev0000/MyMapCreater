@@ -58,11 +58,13 @@ for(const [id,x,y,approach] of [["tail-sweep",.62,-.25,.67],["wing",.62,0,.64],[
 
 assert.equal(P.attacks.filter(a=>a.category==='触手攻撃').length,12);
 
-for(const id of ["dash-slash-flash","dash-slash-spiral","dash-thrust-flash","dash-thrust-spiral","dash-blunt-flash","dash-blunt-spiral"]){const a=P.attacks.find(a=>a.id===id);assert.ok(a);const r=P.build({attack:id,hit:"flash"});assert.ok(r.source.includes("float head=mix(-.56,.56,travel)"));assert.ok(r.source.includes("float lengthTrail="));const v=P.comboPlacement(a,1,0,1);assert.ok(v&&Math.abs(r.composition.parts[1].x-v.targetX)<.001);}
+for(const id of ["dash-slash-flash","dash-slash-spiral","dash-thrust-flash","dash-thrust-spiral","dash-blunt-flash","dash-blunt-spiral"]){const a=P.attacks.find(a=>a.id===id);assert.ok(a);const r=P.build({attack:id,hit:"flash"});assert.ok(r.source.includes("float head=mix(-.72,.72,travel)"));assert.ok(r.source.includes("float lengthTrail="));const v=P.comboPlacement(a,1,0,1);assert.ok(v&&Math.abs(r.composition.parts[1].x-v.targetX)<.001);}
 
 // Common-origin dash projection; overlapping directions are intentional.
 for(const a of P.attacks.filter(a=>a.id.startsWith("dash-")))for(const strength of P.strengths)for(let count=1;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),parts=r.composition.parts;
- for(let i=0;i<count;i++){const p=parts[i],v=P.comboPlacement(a,count,i,strength.scale),rad=p.rotation*Math.PI/180;assert.ok(Math.abs(p.x-.56*p.scale*Math.cos(rad)+.56*strength.scale)<.00001);assert.ok(Math.abs(p.y-.56*p.scale*Math.sin(rad))<.00001);assert.equal(p.opacity,v.opacity);if(i>0){assert.ok(p.scale>=parts[i-1].scale);assert.ok(p.opacity>=parts[i-1].opacity);}assert.ok(Math.abs(parts[count+i].x-v.targetX)<.001);}
+ for(let i=0;i<count;i++){const p=parts[i],v=P.comboPlacement(a,count,i,strength.scale),rad=p.rotation*Math.PI/180;assert.ok(Math.abs(p.x-.72*p.scale*Math.cos(rad)+.72*strength.scale)<.00001);assert.ok(Math.abs(p.y-.72*p.scale*Math.sin(rad))<.00001);assert.equal(p.opacity,v.opacity);if(i>0){assert.ok(p.scale>=parts[i-1].scale);assert.ok(p.opacity>=parts[i-1].opacity);}assert.ok(Math.abs(parts[count+i].x-v.targetX)<.001);}
  if(count===4)assert.equal(parts[0].rotation,parts[2].rotation);
 }
+
+for(const a of P.attacks.filter(a=>a.id.startsWith('dash-'))){const r=P.build({attack:a.id});assert.ok(r.source.includes('lengthTrail=min(lengthTrail,max(.02,head+.72))'));assert.ok(r.source.includes(a.id.includes('thrust')?'1.27*tail':'1.12*tail'));}

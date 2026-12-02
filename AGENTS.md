@@ -14,6 +14,7 @@
 - エフェクト作業は [docs/EFFECT_TASKS.md](docs/EFFECT_TASKS.md) の分類別ルーターを先に確認し、対象仕様・実装・テストを絞る。共通仕様 docs/specs/12-effect-creator.md と詳細タスク docs/EFFECT_COMPONENT_TASKS.md を参照する。
 - **ブレスに関係する作業（新規、修正、色、サイズ、GLSL、部品、プリセット、UI選択、検証）では必ず先に [docs/BREATH_CREATION_RULES.md](docs/BREATH_CREATION_RULES.md) を読む。** 個別指示だけで作業を開始しない。
 - エフェクトのゲーム用出力は透過画像と再生・ユニット動作設定JSONを分離する確定方針に従う。具体スキーマと実装状況は [共通仕様](docs/specs/12-effect-creator.md) と EFX-UTILITY-RUNTIME-JSON を確認する。ユニット・背景をエフェクト画像に焼き込まない。
+- 攻撃エフェクトの標準素材は弱い威力に合わせて小さくしない。十分な長さ・幅を確保し、出力枠内の端切れを確認する。威力による画像表示倍率はゲーム側で制御する方針（倍率式・実装は別途確定）。
 - 共通ルールに従い、変更対象・維持項目・作業後チェックを確認する。個別指示で明示的に変更された項目以外は維持する。
 - 実装と確定仕様の差は報告する。実描画していないものを確認済みとしない。
 - 作業の区切りで docs/HANDOFF.md を更新する。Codexローカルの未コミット・未push差分とGitHubの状態を混同しない。
