@@ -65,3 +65,5 @@
 - [刺突GLSL比較 V1](../tools/effect-creator/thrust-comparison-v1.html)：独立試作。実描画・既存9種への展開は残件。
 
 - [刺突GLSL比較 V2](../tools/effect-creator/thrust-comparison-v2.html)：参考3種の動作改修、目視待ち。
+
+- [刺突元画像比較 V3](../tools/effect-creator/thrust-reference-preview.html)：元画像の反転再生でGLSL改修の比較基準を確認。

@@ -26,6 +26,7 @@
 
 **ChatGPTのGitHub連携・中断復旧：** [AGENTS.md](./AGENTS.md) の操作ルールに従う。GitHub連携を最初に検索・使用する（具体的な成功手順はAGENTS.md参照）。公開Web/raw/Python直接通信の失敗で代用せず、利用可否は実操作で確認し、ストリームエラー後は最新HEADを照合してから再開する。
 
+- [刺突元画像比較 V3](./tools/effect-creator/thrust-reference-preview.html) — 元画像のローカル読み込み・左右反転再生。
 - [刺突GLSL比較 V2](./tools/effect-creator/thrust-comparison-v2.html) — 最新試作（単発・持続型）。
 - [刺突GLSL比較 V1](./tools/effect-creator/thrust-comparison-v1.html) — 独立試作。
 

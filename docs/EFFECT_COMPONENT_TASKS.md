@@ -970,3 +970,9 @@
 - V1を残して tools/effect-creator/thrust-comparison-v2.html を追加。24コマ・320×160・色・長さ・太さ・速度（プレビューのみ）・透過PNG出力維持。既存物理9種・前後分割・ゲーム本体のコード変更なし。
 - 開始HEAD b9ffd7c7e0afa5aaf8eafa94057e8872a06dccaf。JS構文・24コマの通常刺突時間モデル（伸長、先端消失、後端移動、末尾消失）検査成功。GLSL実コンパイル・実描画・出力・Pages配信未確認。目視指摘を受けてから統合。
 - プレビュー: https://siev0000.github.io/MyMapCreater/tools/effect-creator/thrust-comparison-v2.html
+
+## 2026-12-02 刺突元画像比較 V3
+- ユーザー指示：参考画像を描き直さず各コマだけ左右反転しアニメーションで確認する。更新添付3枚の実寸・透明領域から通常1080×120/9コマ、突進2048×85/24コマ、回転2048×81/25コマと判断。横幅の等分境界は丸め、再生順・透過維持。24FPSと通常の再生間隔0.35秒は暫定。元のFPSは不明。
+- tools/effect-creator/thrust-reference-preview.html を追加。ローカル画像選択・右向き・FPS/拡大/停止/コマ選択。公開リポジトリには利用許諾未確認の参考画像本体を登録せず、チャットでは原画像3枚を埋め込んだ独立HTMLを提供。GLSL V1/V2、既存物理カタログ・ゲーム本体は未変更。
+- 開始HEAD 7a05bb98e89f592328b0b7b40068b021bcabe369。JS構文と全幅分割検査成功。ブラウザー操作・Pages配信は未確認。目視比較後にGLSLを改修する。
+- プレビュー: https://siev0000.github.io/MyMapCreater/tools/effect-creator/thrust-reference-preview.html
