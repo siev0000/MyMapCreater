@@ -74,12 +74,12 @@ for(const a of P.attacks.filter(a=>a.id.startsWith('dash-')&&a.category!=='斬�
 // All new slash parts are rooted at the unit center; hit anchors match the same transform.
 for(const a of P.attacks.filter(a=>a.category==="斬撃"))for(const strength of P.strengths)for(let count=1;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count;
- for(let i=0;i<n;i++){const p=r.composition.parts[i],v=P.comboPlacement(a,n,i,strength.scale),hit=r.composition.parts[n+i];assert.equal(p.x,0);assert.equal(p.y,0);assert.equal(p.endX,0);assert.equal(p.endY,0);assert.equal(v.originX,0);assert.equal(v.originY,0);assert.equal(p.partId,"attackfx-melee-slash-"+a.id);assert.ok(Math.abs(hit.x-v.targetX)<.001&&Math.abs(hit.y-v.targetY)<.001);assert.ok(Math.abs(hit.start-p.start-a.duration*v.approach)<.002);}
- assert.ok(r.source.includes("length(p)"));
+ for(let i=0;i<n;i++){const p=r.composition.parts[i],v=P.comboPlacement(a,n,i,strength.scale),hit=r.composition.parts[n+i];assert.equal(p.x,0);assert.equal(p.y,0);assert.equal(p.endX,0);assert.equal(p.endY,0);const origin=a.id==="dash-slash-flash"?-.45:0,rad=p.rotation*Math.PI/180;assert.ok(Math.abs(v.originX-origin*p.scale*Math.cos(rad))<.001);assert.ok(Math.abs(v.originY-origin*p.scale*Math.sin(rad))<.001);assert.equal(p.partId,"attackfx-melee-slash-"+a.id);assert.ok(Math.abs(hit.x-v.targetX)<.001&&Math.abs(hit.y-v.targetY)<.001);assert.ok(Math.abs(hit.start-p.start-a.duration*v.approach)<.002);}
+ assert.ok(r.source.includes(a.id==="dash-slash-flash"?"length(p-vec2(origin,0.))":"length(p)"));
 }
 
 const rolling=P.build({attack:"dash-slash-spiral"}),triple=P.build({attack:"slash-front-spin-triple"}),flash=P.build({attack:"dash-slash-flash"});
 assert.ok(rolling.source.includes("float cx=.59*move")&&rolling.source.includes("-TAU*1.5*phase"));
 assert.ok(triple.source.includes("float cx=.46*move")&&triple.source.includes("-TAU*3.0*phase"));
 assert.ok(!rolling.source.includes("float phase=p.x*25.")&&!triple.source.includes("float phase=p.x*25."));
-assert.ok(flash.source.includes("float head=.96*travel"));
+assert.ok(flash.source.includes("float origin=-.45")&&flash.source.includes("float head=mix(origin,.96,travel)")&&flash.source.includes("step(origin,p.x)")&&flash.source.includes("length(p-vec2(origin,0.))"));
