@@ -4,7 +4,7 @@ const html=fs.readFileSync(__dirname+"/index.html","utf8");assert.ok(html.indexO
 
 // Structural guard: do not regress to uniformly scaled finished charge art.
 for(const key of ["fire","ice","wind","earth-rock","plant-branch"]){const r=M.get("utility-charge-"+key+"-v1");assert.ok(r.source.includes("CHARGE_ACCUMULATION_V3"));assert.ok(!r.source.includes("p/growth"));assert.equal(r.duration,1.6);assert.equal(r.loop,false);}
-const wind=M.get("utility-charge-wind-v1").source;assert.ok(wind.includes("chargeWindSphere"));assert.ok(wind.includes("i<8"));assert.ok(wind.includes("birth=k*.105"));assert.ok(wind.includes("born*env"));assert.ok(html.includes("utility-extra.js?v=7"));
+const wind=M.get("utility-charge-wind-v1").source;assert.ok(wind.includes("chargeWindSphere"));assert.ok(wind.includes("i<8"));assert.ok(wind.includes("birth=k*.105"));assert.ok(wind.includes("born*env"));assert.ok(html.includes("utility-extra.js?v=8"));
 
 const fire=M.get("utility-charge-fire-v1").source;assert.ok(fire.includes("CS252 Flame Convergence"));assert.ok(fire.includes("5.*(a+3.8*r)"));assert.ok(fire.includes(".08+.37*growth"));assert.ok(!fire.includes("denseBurst("));
 const plant=M.get("utility-charge-plant-branch-v1").source;for(const phase of ["germ","bud","bloom","plantPetal","PLANT_RADIUS","i<4","k*TAU/4."])assert.ok(plant.includes(phase));
@@ -14,3 +14,5 @@ assert.ok(!plant.includes("plantStem"));assert.ok(!plant.includes("stemGrow"));a
 const fireEffect=fire.slice(fire.indexOf("vec4 effect("),fire.indexOf("void main()"));assert.ok(fireEffect.includes("mergedDensity"));assert.ok(fireEffect.includes("centerDensity"));assert.ok(fireEffect.includes("streamDensity"));assert.ok(!fireEffect.includes("over("));assert.equal((fireEffect.match(/chargeFirePalette\(/g)||[]).length,1);
 
 assert.ok(fireEffect.includes("t*TAU*3.5"));assert.ok(fireEffect.includes("warmR*.60"));assert.ok(fireEffect.includes("mix(.27,.48,growth)"));
+
+for(const token of ["chargeLight","float rim=","hotCenter","hotWhite","float haloAlpha="])assert.ok(fireEffect.includes(token));
