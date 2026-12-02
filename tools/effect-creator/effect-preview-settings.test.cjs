@@ -9,5 +9,7 @@ const ids=[...h.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.lengt
 const left=h.slice(h.indexOf('id="previewContextControls"'),h.indexOf('id="canvasStage"'));
 for(const id of ["physicalVersion","physicalUnitPreviewPanel","auraUnitPanel","externalRangeToggle"])assert.ok(left.includes('id="'+id+'"'));
 assert.ok(h.includes('dialog id="effectSettingsDialog"'));assert.ok(s.includes('EffectPreviewSettings.build(physical,PhysicalCatalogLegacy,o,physicalVersion)'));assert.ok(l.includes("EffectPreviewSettings.setup()"));
-assert.equal(read("physical-catalog-legacy.js").replace("const PhysicalCatalogLegacy=","const PhysicalCatalog=").replace("module.exports=PhysicalCatalogLegacy;","module.exports=PhysicalCatalog;"),read("physical-catalog.js"));
-console.log("preview settings and initial legacy snapshot checks passed");
+const current=require("./physical-catalog.js"),old=require("./physical-catalog-legacy.js");
+for(const id of ["slash","thrust","blunt"]){const input={attack:id,hit:"flash"};assert.notEqual(current.build(input).source,old.build(input).source);assert.equal(current.build(input).id,old.build(input).id);}
+for(const a of current.attacks.filter(a=>!["slash","thrust","blunt"].includes(a.id))){const input={attack:a.id,count:4,hit:"flash"};assert.equal(current.build(input).source,old.build(input).source);}
+console.log("preview settings and legacy snapshot checks passed");
