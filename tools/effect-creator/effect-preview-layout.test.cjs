@@ -3,7 +3,7 @@ const read=n=>fs.readFileSync(path.join(__dirname,n),"utf8");
 const html=read("index.html"),css=read("style.css"),js=read("external-effects.js");
 const controls=html.slice(html.indexOf('<div id="externalControls"'),html.indexOf('<div id="codeControls"'));
 assert.ok(!controls.includes("externalRangeInfo")&&!controls.includes("externalRangeToggle"));
-assert.ok(html.slice(html.indexOf('<div data-ext-part="output">'),html.indexOf('<div data-ext-part="audio"')).includes('id="externalRangeToggle" type="checkbox">'));
+assert.ok(html.slice(html.indexOf('<div id="previewContextControls"'),html.indexOf('<div id="canvasStage"')).includes('id="externalRangeToggle" type="checkbox">'));
 assert.ok(css.includes(".external-preview-frame::after")&&css.includes("inset 0 0 0 1px #ffdc70"));
 assert.ok(js.includes('frame.style.width=preview.style.width=q.width+"px"')&&js.includes('frame.style.height=preview.style.height=q.height+"px"'));
 assert.ok(js.includes('rangeOverlay.toggleAttribute("hidden",!show)'));

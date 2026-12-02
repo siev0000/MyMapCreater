@@ -90,3 +90,5 @@ node rebuild/tests/editor-smoke.js
 - 古いオートマン専用の配置ツールは `legacy/` に保持し、現行の編集機能は汎用JSON形式に統一します。
 
 - 物理攻撃の中央参照人影プレビュー（試作）：高さは標準で出力枠短辺50%、表示・ユニット倍率・威力倍率を調整。素材出力に人影は含めない。詳細は docs/specs/12-effect-creator.md。
+
+- エフェクト制作：歯車に共通設定、左側に合成・新旧切替・出力範囲設定。近接改修前の旧版は [バックアップブランチ](https://github.com/siev0000/MyMapCreater/tree/backup/melee-before-unit-rework-20261202) に保存。

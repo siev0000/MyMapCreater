@@ -85,3 +85,11 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 #shaderStudio #physicalBlastLabel{flex:1 1 100px;max-width:160px}
 
 .settings-tabs[data-engine-mode=shader]{grid-template-columns:repeat(5,minmax(0,1fr))}#shaderCategoryPicker{margin:0 0 8px}#shaderCategoryPicker select{width:100%}
+
+/* Shared settings dialog and context-specific controls above the preview. */
+#effectSettingsOpen{flex:none;margin-left:auto;display:grid;place-items:center;width:30px;height:30px;padding:3px}
+#effectSettingsDialog{color:#e8f1f7;background:#192735;border:1px solid #50667a;border-radius:9px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px}
+#effectSettingsDialog::backdrop{background:#0008}.settings-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.settings-dialog-head h2{font-size:16px;margin:0}#effectSettingsDialog #engineSelect{width:100%;margin-top:5px}#effectSettingsDialog a{color:#a9d9ff}
+.preview-context{flex:none;display:grid;gap:3px;max-height:30%;overflow:auto;overscroll-behavior:contain;border:1px solid #3b5064;border-radius:5px;padding:4px 6px;background:#152432;font-size:12px}
+.preview-context details{min-width:0}.preview-context summary{cursor:pointer;color:#b9e0ff}.preview-context .fields{margin:5px 0}.preview-context label>input[type=checkbox]{width:auto}.preview-context .hint{margin:3px 0;font-size:11px}.preview-context #auraSheetView{max-height:100px;object-fit:contain;object-position:left top}
+.preview-version{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.preview-version select{padding:3px 5px;font-size:12px}.preview-version label{white-space:nowrap}

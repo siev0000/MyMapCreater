@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const P=require("./effect-preview-settings.js"),read=n=>fs.readFileSync(path.join(__dirname,n),"utf8");
+const catalog={attacks:[{id:"slash",category:"斬撃"},{id:"shock",category:"打撃"},{id:"wing-flap",category:"特殊攻撃"},{id:"arrow",category:"射撃"},{id:"claw",category:"特殊攻撃"},{id:"tentacle-field",category:"触手攻撃"},{id:"tentacle-thrust",category:"触手攻撃"}],build:()=>1},legacy={build:()=>2};
+for(const id of ["slash","claw","tentacle-thrust"])assert.equal(P.build(catalog,legacy,{attack:id},"legacy"),2);
+for(const id of ["shock","wing-flap","arrow","tentacle-field","breath-fire"])assert.equal(P.build(catalog,legacy,{attack:id},"legacy"),1);
+assert.equal(P.build(catalog,legacy,{attack:"slash"},"current"),1);
+const h=read("index.html"),s=read("shader-studio.js"),l=read("effect-layout.js");
+const ids=[...h.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size);
+const left=h.slice(h.indexOf('id="previewContextControls"'),h.indexOf('id="canvasStage"'));
+for(const id of ["physicalVersion","physicalUnitPreviewPanel","auraUnitPanel","externalRangeToggle"])assert.ok(left.includes('id="'+id+'"'));
+assert.ok(h.includes('dialog id="effectSettingsDialog"'));assert.ok(s.includes('EffectPreviewSettings.build(physical,PhysicalCatalogLegacy,o,physicalVersion)'));assert.ok(l.includes("EffectPreviewSettings.setup()"));
+assert.equal(read("physical-catalog-legacy.js").replace("const PhysicalCatalogLegacy=","const PhysicalCatalog=").replace("module.exports=PhysicalCatalogLegacy;","module.exports=PhysicalCatalog;"),read("physical-catalog.js"));
+console.log("preview settings and initial legacy snapshot checks passed");
