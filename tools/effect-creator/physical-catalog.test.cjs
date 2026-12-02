@@ -48,7 +48,7 @@ const addedIds=["slash-combo","slash-arc","slash-reverse","slash-cross-heavy","s
 for(const id of addedIds){const a=P.attacks.find(a=>a.id===id);assert.ok(a);const r=P.build({attack:id,hit:"flash"});assert.ok(r.source.includes("part_attackfx_"+(a.category==="斬撃"?"melee-slash-"+a.id:a.category==="刺突"?"melee-thrust-"+a.id:a.part).replace(/-/g,"_")+"_v1"));const v=P.comboPlacement(a,1,0,1);assert.ok(v&&Math.abs(r.composition.parts[1].x-v.targetX)<.001);}
 const crater=P.build({attack:"blunt-crater",count:4});assert.equal(crater.composition.parts.filter(p=>p.partId==="attackfx-ground-crater"&&p.rotation===0).length,4);
 
-for(const id of ["claw","fang","tail","tail-sweep","charge","wing","wing-flap","claw-heavy","claw-combo"]){const a=P.attacks.find(a=>a.id===id);assert.equal(a.category,"特殊攻撃");for(const strength of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:id,count,strength:strength.id,hit:"flash"});assert.equal(r.composition.parts.length,count*2);for(let i=0;i<count;i++){const v=P.comboPlacement(a,count,i,strength.scale),p=r.composition.parts[i],h=r.composition.parts[count+i];assert.equal(p.partId,"attackfx-"+a.part);assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);assert.ok(Math.cos(p.rotation*Math.PI/180)>0);}}}
+for(const id of ["claw","fang","tail","tail-sweep","charge","wing","wing-flap","claw-heavy","claw-combo"]){const a=P.attacks.find(a=>a.id===id);assert.equal(a.category,"特殊攻撃");for(const strength of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:id,count,strength:strength.id,hit:"flash"});assert.equal(r.composition.parts.length,count*2);for(let i=0;i<count;i++){const v=P.comboPlacement(a,count,i,strength.scale),p=r.composition.parts[i],h=r.composition.parts[count+i];assert.equal(p.partId,a.id==="charge"?"attackfx-melee-charge-sustain":"attackfx-"+a.part);assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);assert.ok(Math.cos(p.rotation*Math.PI/180)>0);}}}
 
 assert.equal(P.attacks.find(a=>a.id==="tail").name,"尾の突き");assert.equal(P.attacks.find(a=>a.id==="tail-sweep").name,"尾の回転薙ぎ払い");assert.equal(P.build({attack:"tail"}).composition.parts[0].partId,"attackfx-tail-sweep");assert.equal(P.build({attack:"tail-sweep"}).composition.parts[0].partId,"attackfx-tail-low-sweep");
 
@@ -58,19 +58,13 @@ for(const [id,x,y,approach] of [["tail-sweep",.62,-.25,.67],["wing",.62,0,.64],[
 
 assert.equal(P.attacks.filter(a=>a.category==='触手攻撃').length,12);
 
-for(const id of ["dash-blunt-flash","dash-blunt-spiral"]){const a=P.attacks.find(a=>a.id===id);assert.ok(a);const r=P.build({attack:id,hit:"flash"});assert.ok(r.source.includes("float head=mix(-.90,"+(id.includes("blunt")?".83":id.includes("thrust")?".94":".88")+",travel)"));assert.ok(r.source.includes("float lengthTrail="));const v=P.comboPlacement(a,1,0,1);assert.ok(v&&Math.abs(r.composition.parts[1].x-v.targetX)<.001);}
-
-// Common-origin dash projection; overlapping directions are intentional.
-for(const a of P.attacks.filter(a=>a.id.startsWith("dash-")&&a.category==="打撃"))for(const strength of P.strengths)for(let count=1;count<=4;count++){
- const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),parts=r.composition.parts;
- for(let i=0;i<count;i++){const p=parts[i],v=P.comboPlacement(a,count,i,strength.scale),rad=p.rotation*Math.PI/180;assert.ok(Math.abs(p.x-.90*p.scale*Math.cos(rad)+.90*strength.scale)<.00001);assert.ok(Math.abs(p.y-.90*p.scale*Math.sin(rad))<.00001);assert.equal(p.opacity,v.opacity);if(i>0){assert.ok(p.scale>=parts[i-1].scale);assert.ok(p.opacity>=parts[i-1].opacity);}assert.ok(Math.abs(parts[count+i].x-v.targetX)<.001);}
- if(count===4)assert.equal(parts[0].rotation,parts[2].rotation);
+// Revised dash impacts use unit-centered transforms and representative contact anchors.
+for(const id of ["dash-blunt-flash","dash-blunt-spiral"])for(const s of P.strengths)for(let count=1;count<=4;count++){
+ const a=P.attacks.find(a=>a.id===id),r=P.build({attack:id,strength:s.id,count,hit:"flash"});
+ for(let i=0;i<count;i++){const p=r.composition.parts[i],v=P.comboPlacement(a,count,i,s.scale),h=r.composition.parts[count+i];assert.equal(p.x,0);assert.equal(p.y,0);assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);assert.ok(v.targetX>v.originX);}
 }
-
-for(const a of P.attacks.filter(a=>a.id.startsWith('dash-')&&a.category==='打撃')){const r=P.build({attack:a.id});assert.ok(r.source.includes('lengthTrail=min(lengthTrail,max(.02,head+.90))'));assert.ok(r.source.includes(a.id.includes('thrust')?'1.77*tail':'1.66*tail'));}
-
-for(const a of P.attacks.filter(a=>a.id.startsWith('dash-')&&a.category==='打撃')){const v=P.comboPlacement(a,1,0,1);assert.equal(v.originX,-.90);assert.ok(Math.abs(v.targetX-(a.id.includes('blunt')?.83:a.id.includes('thrust')?.94:.88))<.00001);assert.ok(P.build({attack:a.id}).source.includes('smoothstep(.965,.995,p.x)'));}
-
+assert.ok(P.build({attack:"dash-blunt-flash"}).source.includes("vec2 a=vec2(-.42,-.42)"));
+assert.ok(P.build({attack:"dash-blunt-spiral"}).source.includes("float cx=mix(.12,.76,g)"));
 // All new slash parts are rooted at the unit center; hit anchors match the same transform.
 for(const a of P.attacks.filter(a=>a.category==="斬撃"))for(const strength of P.strengths)for(let count=1;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count;
@@ -79,7 +73,7 @@ for(const a of P.attacks.filter(a=>a.category==="斬撃"))for(const strength of 
 }
 
 const rolling=P.build({attack:"dash-slash-spiral"}),triple=P.build({attack:"slash-front-spin-triple"}),flash=P.build({attack:"dash-slash-flash"});
-assert.ok(rolling.source.includes("float cx=.59*move")&&rolling.source.includes("-TAU*1.5*phase"));
+assert.ok(rolling.source.includes("float cx=.22")&&rolling.source.includes("-TAU*2.*q"));
 assert.ok(triple.source.includes("float cx=.46*move")&&triple.source.includes("-TAU*3.0*phase"));
 assert.ok(!rolling.source.includes("float phase=p.x*25.")&&!triple.source.includes("float phase=p.x*25."));
 assert.ok(flash.source.includes("float origin=-.45")&&flash.source.includes("float head=mix(origin,.96,travel)")&&flash.source.includes("step(origin,p.x)")&&flash.source.includes("length(p-vec2(origin,0.))"));
@@ -87,6 +81,8 @@ assert.ok(flash.source.includes("float origin=-.45")&&flash.source.includes("flo
 // Unit-relative thrusts and synchronized representative hits.
 for(const a of P.attacks.filter(a=>a.category==="刺突"))for(const s of P.strengths)for(let count=1;count<=4;count++){
  const r=P.build({attack:a.id,strength:s.id,count,hit:"flash"});
- assert.ok(r.source.includes("float head=mix(root,reach,g)"));
+ assert.ok(r.source.includes(a.id.startsWith("dash-")?"float head=mix(.06,.86,grow)":"float head=mix(root,reach,g)"));
  for(let i=0;i<count;i++){const p=r.composition.parts[i],v=P.comboPlacement(a,count,i,s.scale),h=r.composition.parts[count+i];assert.equal(p.partId,"attackfx-melee-thrust-"+a.id);assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);assert.ok(v.targetX>v.originX);}
 }
+
+for(const id of ["charge","charge-heavy","dash-thrust-flash","dash-thrust-spiral","dash-slash-spiral"]){const r=P.build({attack:id});assert.ok(r.source.includes("1.-smoothstep(.88,1.,q)"));}
