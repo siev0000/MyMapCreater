@@ -137,3 +137,16 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 #effectAudioPanel .audio-slider-head output{font-variant-numeric:tabular-nums;white-space:nowrap;color:#e8f1f7}
 #effectAudioPanel .audio-slider input[type=range]{display:block;width:100%;margin:4px 0 3px}
 @media(max-width:420px){.app-header{gap:4px}.app-header h1{font-size:13px;flex:0 1 auto}.app-header .header-preview-controls{gap:3px}.app-header .header-preview-controls label{font-size:10px}.app-header .header-preview-controls select{font-size:11px;padding:2px;max-width:82px}}
+
+/* Common explanation pattern: keep read-only text out of the editor, show it in a dialog. */
+.workspace [data-help-source]{display:none!important}
+.settings-tab-header{display:flex;align-items:stretch;flex:none;border-bottom:1px solid #3b5064;min-width:0}
+.settings-tab-header>.settings-tabs{flex:1;min-width:0;border-bottom:0}
+#effectHelpOpen{flex:0 0 26px;width:26px;height:26px;align-self:center;margin:0 5px 0 0;padding:0;border-radius:50%;font-weight:700;font-size:14px}
+#effectHelpDialog{color:#e8f1f7;background:#192735;border:1px solid #50667a;border-radius:9px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px}
+#effectHelpDialog::backdrop{background:#0008}
+#effectHelpContent{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#effectHelpContent p{white-space:pre-wrap;margin:6px 0}
+#effectHelpContent a{color:#a9d9ff}
+#effectHelpContent details{margin:8px 0}
+@media(max-width:420px){#effectHelpOpen{flex-basis:22px;width:22px;height:22px;margin-right:3px}.settings-tab-header .settings-tabs{gap:2px;padding:4px 3px}.settings-tab-header .settings-tabs button{font-size:11px}}
