@@ -86,3 +86,12 @@ for(const a of P.attacks.filter(a=>a.category==="刺突"))for(const s of P.stren
 }
 
 for(const id of ["charge","charge-heavy","dash-thrust-flash","dash-thrust-spiral","dash-slash-spiral"]){const r=P.build({attack:id});assert.ok(r.source.includes("1.-smoothstep(.88,1.,q)"));}
+
+// Optional authored depth planes leave the original preset unchanged.
+for(const h of P.hits)for(const st of P.strengths)for(let count=1;count<=4;count++){
+ const o={attack:"spin",hit:h.id,strength:st.id,count},full=P.build(o),back=P.build(o,"back"),front=P.build(o,"front");
+ assert.equal(P.depthMode("spin"),"both");assert.equal(P.depthMode("thrust"),"front");
+ assert.equal(back.duration,full.duration);assert.equal(front.duration,full.duration);assert.equal(back.composition.parts.length,count);assert.deepEqual(back.composition.parts,front.composition.parts);
+ assert.ok(back.source.includes("env*=(1.-step(0.,sin(ang)))"));assert.ok(front.source.includes("env*=step(0.,sin(ang))"));
+ if(h.id!=="none"){const hit=P.build(o,"hit");assert.equal(hit.duration,full.duration);assert.equal(hit.composition.parts.length,count);}
+}

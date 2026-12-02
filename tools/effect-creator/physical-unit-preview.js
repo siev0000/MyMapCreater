@@ -19,25 +19,32 @@ const PhysicalUnitPreview=(()=>{
  }
  function setup({preview,refresh}){
   const $=id=>document.getElementById(id),panel=$("physicalUnitPreviewPanel"),visible=$("physicalUnitVisible"),unit=$("physicalUnitScale"),power=$("physicalEffectScale"),unitValue=$("physicalUnitScaleValue"),powerValue=$("physicalEffectScaleValue"),total=$("physicalEffectTotal");
-  let active=false;
+  let active=false,planes=null,splitProject=null;
+  const mode=$("physicalDepthMode"),exportSide=$("physicalExportSide"),depthPanel=$("physicalDepthPanel"),depthStatus=$("physicalDepthStatus");
+  function release(){if(planes)for(const r of Object.values(planes))r?.dispose();planes=null;splitProject=null;depthPanel.hidden=true;}
+  function splitRecords(p){const o=PhysicalCatalog.fromId(p.shaderPresetId);if(!o||PhysicalCatalog.depthMode(o.attack)!=="both"||p.shaderLayers?.length!==1)return null;const full=PhysicalCatalog.build(o);if(p.shaderLayers[0].code!==full.source)return null;return Object.fromEntries(["back","front",...(o.hit!=="none"?["hit"]:[])].map(side=>[side,PhysicalCatalog.build(o,side)]));}
+  function sideProject(p,r){return {...p,shaderLayers:[{...p.shaderLayers[0],code:r.source}],shaderPresetId:"",physicalDepthSide:r.side};}
+  function exportProject(p){if(!planes||p!==splitProject)return null;const side=exportSide.value,entry=planes[side];if(!entry)return null;return {side,project:{...entry.project,physicalDepthSide:side,physicalBasePresetId:p.shaderPresetId},render:entry.render.bind(entry),canvas:entry.canvas};}
   const scratch=document.createElement("canvas");
   function update(){const v=layout(1,1,unit.value,power.value);unitValue.textContent=unit.value+"%";powerValue.textContent=power.value+"%";total.textContent=Math.round(v.effectScale*100)+"%";}
-  function activate(p){active=isPhysical(p);panel.hidden=!active;update();}
-  function dispose(){active=false;panel.hidden=true;}
-  function compose(adapter,p){
-   if(!active||!isPhysical(p)||!visible.checked)return false;
+  function activate(p){release();active=isPhysical(p);panel.hidden=!active;update();if(!active)return;const records=splitRecords(p);if(!records)return;planes={};try{for(const [side,r] of Object.entries(records)){const project=sideProject(p,r),renderer=ShaderStudio.createRenderer(project,r.source);planes[side]={...renderer,project};}splitProject=p;depthPanel.hidden=false;mode.value="combined";exportSide.value="front";$("physicalHitExport").disabled=!planes.hit;depthStatus.textContent="同一軌道の前後分割・ヒット別出力";}catch(e){release();depthPanel.hidden=false;depthStatus.textContent="前後分割失敗："+e.message;mode.value="combined";exportSide.value="front";}}
+  function dispose(){release();active=false;panel.hidden=true;}
+  function compose(adapter,p,time=0){
+   if(!active||!isPhysical(p)||(!visible.checked&&!planes))return false;
    const w=preview.width,h=preview.height,v=layout(w,h,unit.value,power.value),g=preview.getContext("2d");
-   g.clearRect(0,0,w,h);silhouette(g,v.cx,v.cy,v.height);
+   g.clearRect(0,0,w,h);
    const dw=w*v.effectScale,dh=h*v.effectScale;
-   g.drawImage(adapter.canvas,(w-dw)/2,(h-dh)/2,dw,dh);return true;
+   const draw=c=>g.drawImage(c,(w-dw)/2,(h-dh)/2,dw,dh);
+   if(planes&&splitProject===p){for(const item of AuraIntegrated.order(mode.value)){if(item==="unit"){if(visible.checked)silhouette(g,v.cx,v.cy,v.height);}else{planes[item].render(time);draw(planes[item].canvas);}}if(mode.value==="combined"&&planes.hit){planes.hit.render(time);draw(planes.hit.canvas);}return true;}
+   if(visible.checked)silhouette(g,v.cx,v.cy,v.height);draw(adapter.canvas);return true;
   }
   // Measure the unscaled effect, never the silhouette or the display-only transform.
   function rangeContext(adapter,w,h){
    if(scratch.width!==w)scratch.width=w;if(scratch.height!==h)scratch.height=h;
    const g=scratch.getContext("2d",{willReadFrequently:true});g.clearRect(0,0,w,h);g.drawImage(adapter.canvas,0,0,w,h);return g;
   }
-  for(const el of [visible,unit,power])el.addEventListener("input",()=>{update();refresh();});
-  update();return {activate,dispose,compose,rangeContext};
+  for(const el of [visible,unit,power,mode])el.addEventListener("input",()=>{update();refresh();});
+  update();return {activate,dispose,compose,rangeContext,exportProject};
  }
  return {isPhysical,layout,setup};
 })();
