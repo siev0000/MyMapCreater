@@ -69,3 +69,5 @@
 - [刺突元画像比較 V3](../tools/effect-creator/thrust-reference-preview.html)：元画像の反転再生でGLSL改修の比較基準を確認。
 
 - 刺突デモの入口：エフェクト作成 `index.html` の共通設定 → デモ・試作比較（V2/V3/V1）。
+
+- 効果音v11：風23基本＋持続9＋比較12の個別初期割当。試聴未確認。次は水。

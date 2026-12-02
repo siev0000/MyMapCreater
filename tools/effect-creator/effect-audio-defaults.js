@@ -4160,11 +4160,64 @@ const thunderSustain={
   ]
 };
 function thunderTracks(r,duration=r?.duration){if(r?.attribute!=="雷"||!Number.isFinite(duration)||duration<=0||!r.id?.startsWith("thunder-"))return null;const k=r.id.slice(8).replace(/-sustain$/,""),s=r.variant==="sustain"||r.id.endsWith("-sustain")||r.loop===true,recipe=(s?thunderSustain:thunderRecipes)[k];if(!recipe)return null;return recipe.map(({a,b,...t})=>({...t,start:a*duration,end:b*duration})).sort((a,b)=>a.start-b.start);}
+
+// Wind CS448–470: phase-specific external audio. All ratios are initial listening suggestions.
+// Convert the original GLSL phase to current time for the 3x flight-retimed effects.
+const windRetime={448:[.85,.035,.91],450:[1.35,.06,.92],452:[1.95,.24,.94],453:[2.15,.22,.98],457:[2.9,.24,.78],461:[2.7,.24,.78],462:[2.5,.24,.78],463:[2.8,.26,.99],466:[3,.26,.98],469:[3.8,.30,.99]};
+function windPhase(row,q){const v=windRetime[row];if(!v)return q;const [d,a,b]=v;const elapsed=x=>d*(Math.min(x,a)+Math.max(0,Math.min(x,b)-a)/3+Math.max(0,x-b));return elapsed(q)/elapsed(1);}
+const windAir1="rd-general-sfx100v2-air-01",windAir2="rd-general-sfx100v2-air-02",windAir3="rd-general-sfx100v2-air-03",windCast="v16-sp-spell-cast",windSpell="v16-sp-wind-spell",windCut1="v10-sp-woosh-1",windCut2="v10-sp-woosh-2",windCut3="v10-sp-woosh-3",windStone="rd-general-sfx100v2-stones-01",windRain="rd-water-loop-rain",windWater="rd-water-loop-water-01",windSplash="rd-water-splash-03";
+// [source, original phase start/end, gain, rate, loop, fade-in/out seconds]
+const windRecipes={
+ 448:[[windCut1,.035,.91,.79,1.25,false,.005,.035]],
+ 449:[[windSpell,.04,.70,.44,.90,false,.04,.12],[windAir2,.12,1,.30,.95,true,.28,.06]],
+ 450:[[windCut2,.06,.77,.58,1.18,false,.005,.07],[windCut1,.21,.92,.48,1.28,false,.005,.07],[windAir1,.04,.65,.26,1.1,false,.01,.05]],
+ 451:[[windCut3,.06,.48,.37,1.18,false,.025,.10],[windAir1,.10,1,.23,1.1,true,.2,.06]],
+ 452:[[windAir1,0,.24,.27,.78,false,.05,.07],[windCut2,.24,.91,.70,.98,false,.01,.08],[windAir3,.28,.94,.42,.95,false,.02,.08]],
+ 453:[[windAir1,0,.22,.23,.9,false,.04,.06],[windCut1,.22,.67,.50,1.1,false,.005,.05],[windCut2,.30,.75,.44,1.2,false,.005,.05],[windCut3,.38,.83,.47,1.25,false,.005,.05],[windAir2,.56,.98,.38,1.05,false,.02,.07]],
+ 454:[[windSpell,.05,.78,.42,.9,false,.04,.10],[windAir2,.12,1,.26,1.02,true,.30,.06]],
+ 455:[[windAir1,.03,.65,.23,.7,true,.3,.14],[windAir2,.35,1,.29,.85,true,.45,.06]],
+ 456:[[windAir1,0,.29,.31,.9,false,.06,.09],[windAir3,.20,.96,.56,.93,true,.28,.20],[windStone,.29,.91,.25,1.1,false,.04,.18]],
+ 457:[[windAir1,0,.24,.35,.75,false,.08,.07],[windAir3,.24,.78,.75,.83,false,.01,.08],["boom-2",.61,.99,.64,.85,false,0,.16],[windAir2,.64,.99,.46,.9,false,.02,.09]],
+ 458:[[windAir1,0,.36,.25,.85,false,.06,.12],[windSpell,.18,.80,.51,1.04,false,.03,.14],[windAir3,.18,1,.38,1.02,true,.24,.18]],
+ 459:[[windSpell,.06,.62,.38,1.05,false,.035,.12],[windAir1,.10,1,.30,1.02,true,.26,.06],[windAir2,.22,1,.15,1.16,true,.25,.06]],
+ 460:[[windAir1,.03,.66,.25,.66,true,.35,.15],[windAir3,.35,1,.38,.8,true,.48,.06]],
+ 461:[[windAir1,0,.24,.29,.88,false,.06,.07],[windAir3,.24,.78,.66,1.05,false,.01,.07],["boom-2",.61,.99,.46,1.08,false,0,.13],[windAir2,.64,.99,.38,1.1,false,.01,.08]],
+ 462:[[windAir1,0,.24,.21,1.04,false,.04,.05],[windCut3,.24,.78,.65,1.22,false,.005,.06],[windCut2,.61,.96,.40,1.14,false,0,.06],[windAir1,.64,.99,.24,1.25,false,.01,.07]],
+ 463:[[windAir1,0,.26,.29,.82,false,.05,.09],[windCut2,.26,.69,.48,1,false,.005,.07],[windCut1,.325,.755,.43,1.1,false,.005,.07],[windCut2,.39,.82,.44,1.17,false,.005,.07],[windCut3,.455,.885,.43,1.1,false,.005,.07],[windAir3,.58,.99,.48,.9,false,.01,.09]],
+ 464:[[windAir1,.02,.40,.32,.78,false,.10,.12],[windAir3,.08,.97,.67,.78,true,.45,.25],[windAir2,.25,.96,.40,.90,true,.35,.25],[windStone,.10,.86,.20,.86,false,.05,.20]],
+ 465:[[windAir1,0,.46,.28,.83,false,.06,.10],[windAir3,.25,.98,.59,.85,true,.30,.22],[windWater,.25,.95,.40,1.05,true,.32,.20],[windSplash,.38,.93,.40,.95,false,.03,.15]],
+ 466:[[windAir1,0,.26,.33,.8,false,.06,.07],[windAir3,.26,.98,.79,1.03,false,.01,.07],[windCut2,.26,.72,.37,1.08,false,.005,.06]],
+ 467:[[windAir2,.08,1,.44,.88,true,.35,.06],[windAir3,.15,1,.39,.92,true,.40,.06],[windStone,.24,1,.23,1.1,true,.30,.06]],
+ 468:[[windAir1,.02,.46,.35,.70,true,.30,.14],[windAir3,.10,1,.65,.72,true,.48,.06],[windAir2,.18,1,.43,.83,true,.42,.06]],
+ 469:[[windAir1,0,.30,.42,.68,false,.09,.10],[windAir3,.30,.99,.87,.75,false,.015,.09],[windAir2,.34,.88,.53,.85,false,.02,.09],[windCut2,.30,.72,.44,.86,false,.01,.07]],
+ 470:[[windAir2,.03,1,.39,.82,true,.45,.06],[windAir3,.35,1,.45,.86,true,.38,.06],[windRain,.35,1,.55,1,true,.40,.06]]
+};
+const windSustain={
+ 449:[[windAir2,0,1,.30,.95,true]],451:[[windAir1,0,1,.23,1.1,true]],
+ 454:[[windAir2,0,1,.26,1.02,true]],455:[[windAir2,0,1,.29,.85,true]],
+ 459:[[windAir1,0,1,.30,1.02,true],[windAir2,0,1,.15,1.16,true]],
+ 460:[[windAir3,0,1,.38,.8,true]],467:[[windAir2,0,1,.44,.88,true],[windAir3,0,1,.39,.92,true],[windStone,0,1,.23,1.1,true]],
+ 468:[[windAir3,0,1,.65,.72,true],[windAir2,0,1,.43,.83,true]],
+ 470:[[windAir2,0,1,.39,.82,true],[windAir3,0,1,.45,.86,true],[windRain,0,1,.55,1,true]]
+};
+function windTracks(r,duration=r?.duration){
+ if(r?.attribute!=="風"||!Number.isFinite(duration)||duration<=0)return null;
+ const trial=r.id?.startsWith("magic-trial-wind-tornado"),row=trial?464:Number(r.row);
+ if(!trial&&!/^magic-cs-\d+(?:-sustain)?$/.test(r.id||""))return null;
+ const sustain=r.variant==="sustain"||r.id?.endsWith("-sustain")||r.loop===true;
+ const recipe=(sustain?windSustain:windRecipes)[row];if(!recipe)return null;
+ return recipe.map(([id,a,b,volume,rate,loop,fadeIn=0,fadeOut=0])=>{
+ const start=windPhase(row,a)*duration,end=windPhase(row,b)*duration,span=end-start;
+ return {id:"external:"+id,start,end,volume,rate,loop,fadeIn:Math.min(fadeIn,span*.35),fadeOut:Math.min(fadeOut,span*.35)};
+ }).sort((a,b)=>a.start-b.start);
+}
+
 function magicTracks(r,duration=r?.duration){
  if(!r||!Number.isFinite(duration)||duration<=0)return [];
  const fire=fireTracks(r,duration);if(fire!==null)return fire;
  const ice=iceTracks(r,duration);if(ice!==null)return ice;
  const thunder=thunderTracks(r,duration);if(thunder!==null)return thunder;
+ const wind=windTracks(r,duration);if(wind!==null)return wind;
  const primary={"炎":"fire","氷":"ice","雷":"electric","風":"wind","水":"water","地":"earth","植物":"plant","重力":"gravity","力場":"force","防御":"magic-barrier","毒":"poison","光":"light","闇":"dark","信仰":"holy","悪":"curse","音":"sonic","言霊":"arcane","魔術":"arcane","回復":"heal"};
  const attr=r.attribute,base=primary[attr]||"arcane",name=r.name||"",id=r.id||"",mode=r.mode||"";
  const sustain=r.variant==="sustain"||r.loop===true,activation=r.variant==="activation",level=Math.max(1,Math.min(7,Number(r.lv)||1)),gain=.48+level*.04,rate=1.12-level*.035,tracks=[];
@@ -4207,7 +4260,7 @@ function modernize(tracks){return tracks.filter(t=>!retroIds.has(t.id)).map(t=>(
 function spritePilotTracks(r,tracks,duration){
  if(!r||!Number.isFinite(duration)||duration<=0)return tracks;
  const name=r.name||"",attr=r.attribute||"",mode=r.mode||"",id=r.id||"",sustain=r.variant==="sustain"||r.loop===true||id.endsWith("-sustain");
- if(id.startsWith("utility-pending-")||!tracks.length)return tracks;
+ if(id.startsWith("utility-pending-")||!tracks.length||windTracks(r,duration)!==null)return tracks;
  const sp=s=>"external:v16-sp-"+s;
  const add=(s,start,end,volume=.55,loop=false)=>({id:sp(s),start:duration*start,end:duration*end,volume,rate:1,loop,fadeIn:.025,fadeOut:loop?0:.12});
  if(sustain){if(/転移門|ポータル/.test(name))return [add("portal",0,1,.48,true)];return tracks;}
@@ -4228,6 +4281,6 @@ function spritePilotTracks(r,tracks,duration){
  if(attr==="悪"&&/呪/.test(name))return [add("curse",0,1,.55)];
  return tracks.map(t=>t.id==="synth:magic-charge"&&!t.loop?{...t,id:sp("spell-cast"),sourceStart:0,sourceEnd:0,volume:t.volume*.8}:t);
 }
-return {tracks,magicTracks,fireTracks,iceTracks,thunderTracks,spritePilotTracks,attackSounds,hitSounds,modernize,retroIds};
+return {tracks,magicTracks,fireTracks,iceTracks,thunderTracks,windTracks,windPhase,spritePilotTracks,attackSounds,hitSounds,modernize,retroIds};
 })();
 if(typeof module!=="undefined")module.exports=EffectAudioDefaults;
