@@ -23,3 +23,8 @@ const ref=require('./cs-magic-reference.js');const M=require('./magic-catalog.js
 const V=require('./effect-view-state.js');assert.equal(V.normalize({engine:'bad'}).engine,'shader');assert.equal(V.normalize({shaderTab:'magic',shaderLoaded:'thunder-ball-lightning'}).shaderLoaded,'thunder-ball-lightning');assert.equal(V.normalize({shaderLoaded:'invalid'}).shaderLoaded,'');
 
 assert.equal(V.normalize({shaderMagic:'magic-cs-234',shaderLoaded:'magic-cs-234',canvasMagic:'magic-cs-234'}).shaderLoaded,'magic-cs-234');assert.equal(V.normalize({canvasMagic:'magic-cs-234'}).canvasMagic,'');
+
+// Demo links must remain inside the common settings dialog and open separately.
+const demoDialog=html.match(/<dialog id="effectSettingsDialog"[\s\S]*?<\/dialog>/)[0];
+assert.ok(demoDialog.includes('id="effectDemoLinks"'));
+for(const name of ['thrust-comparison-v2.html','thrust-reference-preview.html','thrust-comparison-v1.html']){assert.ok(fs.existsSync(path.join(__dirname,name)),name);assert.ok(new RegExp('href="'+name.replaceAll('.','\\.')+'(?:\\?[^"]*)?" target="_blank" rel="noopener"').test(demoDialog),name);}

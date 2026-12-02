@@ -67,3 +67,5 @@
 - [刺突GLSL比較 V2](../tools/effect-creator/thrust-comparison-v2.html)：参考3種の動作改修、目視待ち。
 
 - [刺突元画像比較 V3](../tools/effect-creator/thrust-reference-preview.html)：元画像の反転再生でGLSL改修の比較基準を確認。
+
+- 刺突デモの入口：エフェクト作成 `index.html` の共通設定 → デモ・試作比較（V2/V3/V1）。
