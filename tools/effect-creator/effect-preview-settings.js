@@ -2,7 +2,7 @@
 const EffectPreviewSettings=(()=>{
  const meleeSpecial=new Set(["claw","fang","tail","tail-sweep","charge","wing","claw-heavy","charge-heavy","crush","claw-combo"]);
  function isMelee(a){return !!a&&(["斬撃","刺突","打撃"].includes(a.category)&&a.id!=="shock"||a.category==="特殊攻撃"&&meleeSpecial.has(a.id)||a.category==="触手攻撃"&&!a.id.endsWith("-field"));}
- function build(catalog,legacy,raw,version){const a=catalog.attacks.find(a=>a.id===raw.attack);return version==="legacy"&&isMelee(a)?legacy.build(raw):catalog.build(raw);}
+ function build(catalog,legacy,raw,version){const a=catalog.attacks.find(a=>a.id===raw.attack);return version==="legacy"&&isMelee(a)&&(!legacy.attacks||legacy.attacks.some(a=>a.id===raw.attack))?legacy.build(raw):catalog.build(raw);}
  function setup(){
   const $=id=>document.getElementById(id),host=$("previewContextControls"),dialog=$("effectSettingsDialog");
   function sync(){

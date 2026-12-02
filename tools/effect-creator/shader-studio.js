@@ -139,7 +139,7 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  let physicalVersion="current",loadedPhysicalVersion="current";
  const physicalBuild=o=>EffectPreviewSettings.build(physical,PhysicalCatalogLegacy,o,physicalVersion);
  const physicalRecord=id=>{const o=physical?.fromId(id);return o?physicalBuild(o):null};
- function syncPhysicalVersion(){const a=physical?.attacks.find(a=>a.id===physical?.fromId(presetId)?.attack),active=EffectPreviewSettings.isMelee(a)&&presetId.startsWith("physical-v1_");$("physicalVersionPanel").hidden=!active;$("physicalVersion").value=physicalVersion;$("physicalVersion").disabled=locked;$("physicalVersionStatus").textContent=physicalVersion==="legacy"?"改修前の保存素材":a?.category==="斬撃"?"新版：中心発生V2":["thrust","blunt"].includes(a?.id)?"新版：中央ユニット基準（初版）":"新版：未改修";}
+ function syncPhysicalVersion(){const a=physical?.attacks.find(a=>a.id===physical?.fromId(presetId)?.attack),hasLegacy=PhysicalCatalogLegacy.attacks.some(old=>old.id===a?.id),active=EffectPreviewSettings.isMelee(a)&&presetId.startsWith("physical-v1_");$("physicalVersionPanel").hidden=!active;$("physicalVersion").value=physicalVersion;$("physicalVersion").disabled=locked||!hasLegacy;$("physicalVersion").value=hasLegacy?physicalVersion:"current";$("physicalVersionStatus").textContent=!hasLegacy?"新版専用（旧版なし）":physicalVersion==="legacy"?"改修前の保存素材":a?.category==="斬撃"?"新版：中心発生V3":["thrust","blunt"].includes(a?.id)?"新版：中央ユニット基準（初版）":"新版：未改修";}
  const physicalLayer=r=>layer({name:r.name,code:r.source});
  const utility=typeof UtilityCatalog!=="undefined"?UtilityCatalog:null,wind=typeof UtilityShieldV1!=="undefined"?UtilityShieldV1:null;
  const utilityRecord=id=>utility?.preset(id,wind)||null;

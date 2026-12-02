@@ -13,3 +13,5 @@ const current=require("./physical-catalog.js"),old=require("./physical-catalog-l
 for(const id of ["slash","thrust","blunt"]){const input={attack:id,hit:"flash"};assert.notEqual(current.build(input).source,old.build(input).source);assert.equal(current.build(input).id,old.build(input).id);}
 for(const a of current.attacks.filter(a=>a.category!=="斬撃"&&!["thrust","blunt"].includes(a.id))){const input={attack:a.id,count:4,hit:"flash"};assert.equal(current.build(input).source,old.build(input).source);}
 console.log("preview settings and legacy snapshot checks passed");
+
+assert.equal(P.build(current,old,{attack:"slash-front-spin-triple"},"legacy").id,"physical-v1_slash-front-spin-triple_none_normal_1");
