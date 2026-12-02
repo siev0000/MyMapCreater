@@ -170,7 +170,7 @@ function impactPlacement(a,count,i,scale){
  // Preserve the down/up character of smash/upper, never turn a main strike left.
  const rotation=a.rotation===0?da:Math.sign(a.rotation)*Math.max(22,Math.min(45,Math.abs(a.rotation)+da*Math.sign(a.rotation)*.55));
  const rad=rotation*Math.PI/180;
- const targetX=center*scale+dx,targetY=dy;
+ const targetX=(center+(a.category==="打撃"&&a.id!=="shock"?.30:0))*scale+dx,targetY=dy;
  return {rotation,x:targetX-center*scale*Math.cos(rad),y:targetY-center*scale*Math.sin(rad),targetX,targetY,approach};
 }
 Object.assign(bodies,{
@@ -304,8 +304,14 @@ function meleeBasePlacement(a,count,i,scale){
   const origin=a.id==="dash-slash-flash"?-.45:0;
   return {rotation,scale:actualScale,opacity:pattern?pattern[2]:1,x:0,y:0,originX:origin*actualScale*Math.cos(rad),originY:origin*actualScale*Math.sin(rad),targetX:actualScale*(cx*Math.cos(rad)-cy*Math.sin(rad)),targetY:actualScale*(cx*Math.sin(rad)+cy*Math.cos(rad)),approach};
  }
+ if(a.category==="刺突"){
+  const pattern=a.id.startsWith("dash-")?dashDepthPatterns[count][i]:null;
+  const rotation=pattern?pattern[0]:da*.55,actualScale=scale*(pattern?pattern[1]:1),rad=rotation*Math.PI/180;
+  const x=0,y=pattern?0:dy*.35;
+  return {rotation,scale:actualScale,opacity:pattern?pattern[2]:1,x,y,originX:x+m.origin*actualScale*Math.cos(rad),originY:y+m.origin*actualScale*Math.sin(rad),targetX:x+actualScale*(cx*Math.cos(rad)-cy*Math.sin(rad)),targetY:y+actualScale*(cx*Math.sin(rad)+cy*Math.cos(rad)),approach};
+ }
  const rotation=da*.55,rad=rotation*Math.PI/180;
- const x=dx*.35,y=dy*.35;
+ const x=dx*.35+(a.id==="blunt"?.10*scale:0),y=dy*.35;
  return {rotation,scale,x,y,targetX:x+scale*(cx*Math.cos(rad)-cy*Math.sin(rad)),targetY:y+scale*(cx*Math.sin(rad)+cy*Math.cos(rad)),approach};
 }
 function comboPlacement(a,count,i,scale){
@@ -340,6 +346,28 @@ Object.assign(meleeBase,{"slash":{"part":"melee-slash-slash","contact":[0.6,0.75
 // V3: long straight flash, rolling vertical blade and stationary front three-turn blade.
 Object.assign(bodies,{"melee-slash-dash-slash-flash":"float origin=-.45;float travel=smoothstep(.015,.48,q);float head=mix(origin,.96,travel);float extent=head-origin;float d=head-p.x;float u=sat(d/max(.03,extent));float mask=step(origin,p.x)*smoothstep(-.018,.012,d)*(1.-smoothstep(max(0.,extent-.08),max(.012,extent),d));float width=.009+.065*sin(3.14159*u);float y=abs(p.y);float blade=(1.-smoothstep(width*.20,width,y))*mask;float core=(1.-smoothstep(.002,.009,y))*mask;float wake=0.;for(int i=0;i<4;i++){float k=float(i)-1.5;float line=abs(p.y-k*.035*sin(3.14159*u));wake=max(wake,(1.-smoothstep(.002,.006,line))*mask*.34);}float root=(1.-smoothstep(.004,.035,length(p-vec2(origin,0.))))*(1.-smoothstep(.05,.19,q))*smoothstep(0.,.03,q);float tip=exp(-length((p-vec2(head,0.))/vec2(.027,.014))*3.)*travel;return vec4(mix(uColor,uCore,sat(core+tip+root)),sat((blade+core*.65+wake+root*.6+tip*.5)*e));","melee-slash-dash-slash-spiral":"float move=smoothstep(.04,.78,q);float cx=.59*move;float grow=smoothstep(.005,.18,q);vec2 v=(p-vec2(cx,0.))/vec2(.90,1.);float rr=length(v);float angle=atan(v.y,v.x);float phase=sat((q-.045)/.735);float head=-TAU*1.5*phase;float age=mod(angle-head+TAU,TAU);float radius=.31*grow;float span=(1.-smoothstep(1.75,3.65,age))*smoothstep(.004,.09,grow);float width=(.012+.073*sin(3.14159*sat(age/3.65)))*grow;float edge=abs(rr-radius);float blade=(1.-smoothstep(width*.25,max(.002,width),edge))*span;float core=(1.-smoothstep(.003,.014,edge))*span;float halo=(1.-smoothstep(width,width+.025,edge))*span*.26;float root=(1.-smoothstep(.005,.045,length(p)))*(1.-smoothstep(.04,.19,q))*smoothstep(0.,.03,q);float turnFade=1.-smoothstep(.78,1.,q);return vec4(mix(uColor,uCore,sat(core+root+blade*.34)),sat((blade+core*.55+halo+root*.7)*e*turnFade));","melee-slash-slash-front-spin-triple":"float move=smoothstep(.015,.16,q);float cx=.46*move;float grow=smoothstep(.005,.15,q);vec2 v=(p-vec2(cx,0.))/vec2(.88,1.);float rr=length(v);float angle=atan(v.y,v.x);float phase=sat((q-.16)/.62);float head=-TAU*3.0*phase;float age=mod(angle-head+TAU,TAU);float radius=.39*grow;float span=(1.-smoothstep(1.75,3.65,age))*smoothstep(.004,.09,grow);float width=(.012+.073*sin(3.14159*sat(age/3.65)))*grow;float edge=abs(rr-radius);float blade=(1.-smoothstep(width*.25,max(.002,width),edge))*span;float core=(1.-smoothstep(.003,.014,edge))*span;float halo=(1.-smoothstep(width,width+.025,edge))*span*.26;float root=(1.-smoothstep(.005,.045,length(p)))*(1.-smoothstep(.04,.19,q))*smoothstep(0.,.03,q);float turnFade=1.-smoothstep(.78,1.,q);return vec4(mix(uColor,uCore,sat(core+root+blade*.34)),sat((blade+core*.55+halo+root*.7)*e*turnFade));"});
 Object.assign(meleeBase,{"dash-slash-flash":{"part":"melee-slash-dash-slash-flash","contact":[0.48,0.96,0],"kind":"sweep"},"dash-slash-spiral":{"part":"melee-slash-dash-slash-spiral","contact":[0.535,0.7178058024697451,0],"kind":"rolling"},"slash-front-spin-triple":{"part":"melee-slash-slash-front-spin-triple","contact":[0.78,0.8032,0],"kind":"front-spin"}});
+// Unit-relative thrusts: visible blade grows from its grip; no detached projectile.
+const meleeThrustSpecs={
+ thrust:[.10,.87,.105,.60,0,1,.06],
+ pierce:[-.12,.94,.065,.62,0,1,0],
+ "thrust-quick":[.12,.79,.038,.70,0,1,.06],
+ "thrust-heavy":[-.16,.94,.145,.70,0,1,.02],
+ "thrust-drill":[.02,.90,.085,.70,1,1,0],
+ "thrust-multi":[.08,.84,.045,.64,0,3,0],
+ "thrust-drill-multi":[.02,.88,.072,.64,1,3,0],
+ "dash-thrust-flash":[-.35,.94,.115,.58,0,1,0],
+ "dash-thrust-spiral":[-.35,.94,.13,.70,1,1,0]
+};
+function unitThrustBody([root,tip,width,peak,spiral,count,y]){
+ const span=count===3?.49:1,interval=count===3?.24:0;
+ return "float body=0.,core=0.,coil=0.,point=0.;for(int j=0;j<"+count+";j++){float h=(q-float(j)*"+fl(interval)+")/"+fl(span)+";if(h>0.&&h<1.){float root="+fl(root)+",reach="+fl(tip)+",peak="+fl(peak)+";float g=smoothstep(.025,peak,h)*(1.-smoothstep(max(peak+.025,.78),1.,h));float head=mix(root,reach,g);float extent=max(.002,head-root);float u=sat((p.x-root)/extent);float yy="+fl(y)+"+(float(j)-"+fl((count-1)/2)+")*.14;float d=abs(p.y-yy);float m=step(root,p.x)*step(p.x,head)*smoothstep(.0,.09,u)*smoothstep(.0,.035,g);float w="+fl(width)+"*mix(1.,.06,pow(u,1.5));float env=smoothstep(0.,.045,h)*(1.-smoothstep(.84,1.,h));body=max(body,(1.-smoothstep(w*.22,max(.003,w),d))*m*env);core=max(core,(1.-smoothstep(.002,.012,d))*m*env);point=max(point,exp(-length((p-vec2(head,yy))/vec2(.025,.012))*3.)*g*env);"+(spiral?"float wave=.11*sin(u*TAU*2.3-h*TAU*2.)*sin(3.14159*u);coil=max(coil,max(1.-smoothstep(.004,.022,abs(p.y-yy-wave)),1.-smoothstep(.004,.022,abs(p.y-yy+wave)))*m*env);":"")+"}}return vec4(mix(uColor,uCore,sat(core+point+.5*coil)),sat((body*.9+core*.55+point*.7+coil*.7)*e));";
+}
+for(const [id,spec] of Object.entries(meleeThrustSpecs)){
+ const [root,tip,width,peak,spiral,count,y]=spec;
+ const part="melee-thrust-"+id;
+ bodies[part]=unitThrustBody(spec);
+ meleeBase[id]={part,contact:[count===3?.48+.49*peak:peak,tip,y+(count===3?.14:0)],origin:root};
+}
 const definitions=Object.entries(bodies).map(([id,code])=>({id:"attackfx-"+id,version:1,name:"物理・"+id,category:"物理攻撃・追加",view:"BOTH",duration:.5,description:"物理攻撃制作素材",dependencies:["fire-common@1"],params:[],body:"if(q<=0.||q>=1.)return vec4(0.);float e=smoothstep(0.,.045,q)*(1.-smoothstep(.72,1.,q));"+code}));
 const find=(rows,id)=>rows.find(x=>x.id===id);
 
