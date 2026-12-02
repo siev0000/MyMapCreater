@@ -1,0 +1,59 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>刺突比較 V1</title><link rel="stylesheet" href="../../shared/tool-home.css"><style>
+body{background:#151c25;color:#e6edf4;font:15px system-ui;margin:20px}main{max-width:1000px;margin:auto}header,section{display:flex;align-items:center;gap:16px;flex-wrap:wrap}label{display:grid;gap:4px}article{border:1px solid #526070;padding:12px;margin:16px 0;border-radius:8px}h2{font-size:17px}canvas{display:block;width:min(100%,640px);background:repeating-conic-gradient(#28313c 0% 25%,#171e27 0% 50%) 0 0/20px 20px}button{padding:8px;cursor:pointer}#error{color:#ffbc84;white-space:pre-wrap}
+</style></head><body><main><header><button data-tool-home aria-label="ホーム">⌂</button><h1>刺突 GLSL 比較 V1</h1></header><p>参考画像ベースの独立試作・右向き・24コマ</p><section><label>長さ<input id="len" type="range" min=".35" max="1" step=".01" value="1"></label><label>太さ<input id="wide" type="range" min=".35" max="1.5" step=".01" value="1"></label><label>速度<input id="speed" type="range" min=".25" max="3" step=".05" value="1"></label><label>青系<input id="blue" type="color" value="#229cef"></label><label>通常刺突<input id="gold" type="color" value="#efbd24"></label><button id="pause">一時停止</button><label>コマ<input id="frame" type="range" min="0" max="23" value="0"></label><output id="num"></output></section><div id="cards"></div><p id="error" role="status"></p><p>出力：320×160 × 24コマ横一列、透過PNG。速度はプレビューのみ。</p></main><script src="../../shared/tool-home.js"></script><script>
+"use strict";
+const $=id=>document.getElementById(id), W=320,H=160,N=24;
+const vertex="attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+const fragment=`
+precision mediump float;
+uniform vec2 res;
+uniform float t,len,wide,kind;
+uniform vec3 color;
+float sat(float x){return clamp(x,0.,1.);}
+float band(float d,float w){return 1.-smoothstep(w*.2,w,abs(d));}
+float hash(float n){return fract(sin(n*12.71+3.17)*437.5);}
+void main(){
+ vec2 p=(gl_FragCoord.xy/res-.5)*2.;
+ float grow=smoothstep(0.,.22,t), fade=1.-smoothstep(.68,1.,t);
+ float hold=kind==1.?1.-smoothstep(.36,.82,t):1.;
+ float start=-.12,tip=start+.99*len*grow;
+ float x=(p.x-start)/max(.001,tip-start), y=p.y/wide;
+ float mask=smoothstep(0.,.08,x)*(1.-smoothstep(.96,1.,x));
+ float a=0.,core=0.,tail=pow(max(0.,1.-x),.65);
+ if(kind==1.){
+ a=band(y,.065*tail+.009)*mask*.6;
+ core=band(y,.018*tail+.003)*mask;
+ for(int i=0;i<9;i++){float r=hash(float(i)+5.);float s=fract(r+t*2.8);a=max(a,band(y-(r-.5)*.13,.008)*band(x-s,.12)*mask*.8);}
+ }else{
+ float radius=(kind==0.?.33:.21)*tail;
+ a=band(y,radius+.012)*mask*.20;
+ core=band(y,.025*tail+.007)*mask*.9;
+ for(int i=0;i<14;i++){
+ float k=float(i),r=hash(k+2.),side=mod(k,2.)*2.-1.;
+ float wave=kind==0.?side*radius*(.28+.72*r)+sin(x*22.+k+t*27.)*.018*tail:sin(x*19.-t*35.+k*1.45)*radius*(.48+.52*r);
+ float streak=band(y-wave,.009+.021*r)*mask;
+ float grain=.38+.62*smoothstep(.15,.75,sin(x*(30.+k*3.)-t*43.+k*2.)*.5+.5);
+ a=max(a,streak*grain*(.55+.4*r));core=max(core,streak*grain*.35*r);
+ }}
+ float head=band(length(vec2((p.x-tip)*2.8,y)),.045)*grow;
+ a=max(a,head*.75);core=max(core,head*.8);
+ float alpha=sat(max(a,core)*fade*hold*smoothstep(0.,.035,t));
+ gl_FragColor=vec4(mix(color,vec3(.95,.98,1.),sat(core*.92)),alpha);
+}`;
+function renderer(canvas){
+ const gl=canvas.getContext("webgl",{alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});if(!gl)throw Error("WebGL unavailable");
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+ const pr=gl.createProgram();gl.attachShader(pr,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(pr,"a");gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+ const u=Object.fromEntries(["res","t","len","wide","kind","color"].map(k=>[k,gl.getUniformLocation(pr,k)]));
+ return (f,k)=>{const h=$(k===1?"gold":"blue").value;gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(u.res,W,H);gl.uniform1f(u.t,f/N);gl.uniform1f(u.len,+$("len").value);gl.uniform1f(u.wide,+$("wide").value);gl.uniform1f(u.kind,k);gl.uniform3fv(u.color,[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("WebGL draw failed");};
+}
+let frame=0,phase=0,paused=false,last=performance.now(),cards=[];
+function fail(e){$("error").textContent=e.message;document.querySelectorAll("article button").forEach(b=>b.disabled=true)}
+try{["突進突き","通常刺突","回転刺突"].forEach((name,i)=>{const a=document.createElement("article"),h=document.createElement("h2"),c=document.createElement("canvas"),b=document.createElement("button");h.textContent=name;c.width=W;c.height=H;b.textContent="透過PNG出力";a.append(h,c,b);$("cards").append(a);const draw=renderer(c);cards.push({draw,i});b.onclick=()=>{try{const s=document.createElement("canvas");s.width=W*N;s.height=H;const ctx=s.getContext("2d");for(let f=0;f<N;f++){draw(f,i);ctx.drawImage(c,f*W,0)}draw(frame,i);s.toBlob(blob=>{if(!blob){fail(Error("PNG export failed"));return}const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=["charge-thrust","straight-thrust","spiral-thrust"][i]+"-v1.png";link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)},"image/png")}catch(e){fail(e)}};});}catch(e){fail(e)}
+function paint(){cards.forEach(c=>c.draw(frame,c.i));$("frame").value=frame;$("num").value=(frame+1)+" / "+N;}
+$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"再生":"一時停止"};
+$("frame").oninput=()=>{paused=true;$("pause").textContent="再生";frame=+$("frame").value;phase=frame/N};
+function tick(now){try{const dt=Math.min(.1,(now-last)/1000);last=now;if(!paused){phase=(phase+dt*+$("speed").value)%1;frame=Math.floor(phase*N)}paint();requestAnimationFrame(tick)}catch(e){fail(e)}}
+if(cards.length===3)requestAnimationFrame(tick);
+</script></body></html>
