@@ -818,3 +818,9 @@
 - 溜めは属性ごとの収束・蓄積のみ、解放・爆発は混ぜない。各1.6秒非ループ。転移の消失・出現は各0.85秒非ループ、転移門2秒ループ。時間4種は1.2〜2.4秒ループ。召喚は魔法陣・召喚門2.4秒ループ、実体化1.5秒非ループ。形状・尺・初期色は試作値。ユニット自体の表示/速度変更、背景屈折、ゲーム処理は含めない。既存出力UIを利用、追加のユニット合成や前後分離は未実装。
 - utility-extra.js、utility-catalog.js、effect-view-state.js、index.html を接続し、旧pending IDを新プリセットへ解決。utility-extra.test.cjs追加、カタログテストのpending件数更新。静的検証：25個別ID・GLSLの一意性、括弧、カテゴリ内訳、読込順、旧ID用正規表現を確認。Node実行・実WebGLコンパイル・実描画・画像出力・Pages・目視未確認。全91項目の試作と完成承認は区別。
 - プレビュー: https://siev0000.github.io/MyMapCreater/tools/effect-creator/index.html?v=utility-all-1
+
+
+## 2026-12-02 溜め5属性の成長表現への改修（最新）
+- ユーザー指示：溜めは外側から集める演出より、中央の塊・靄の成長を主役にする。炎・氷・風・岩・植物を修正。炎は固有オーラ燃焼（CS234系）の連続密度場を縮尺変更し、斜めの火の粉を補助にする。風は魔法CS458「風乱流」の wind5Cross / wind4Ring / wind5Brush を転用し、交差・逆回転する3風輪全体を拡大（中心透過を維持）。氷は冷気と結晶群、岩は岩塊・砂塵、植物は緑の靄と葉・芽の塊を同一の拡大座標で成長させる。解放・爆発なし。具体的な拡大率・形状は試作値。
+- 先に作成・提供した修正済み utility-extra.js をユーザー指示によりGitHub反映。25素材中5件のsource/noteのみ変更。他20件、ID・色・尺1.6秒・非ループ・出力経路は維持。index.html の utility-extra.js キャッシュ版を2へ更新。ローカルNode構文確認済み、差分・ファイル同一性を確認。実WebGLコンパイル・描画・画像出力・Pages・ユーザー目視は未確認。風オーラ保留等は維持。既存保存GLSLはプリセット再読込が必要。
+- プレビュー: https://siev0000.github.io/MyMapCreater/tools/effect-creator/index.html?v=charge-growth-2
