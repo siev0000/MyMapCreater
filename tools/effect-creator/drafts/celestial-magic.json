@@ -11,7 +11,8 @@
     "太陽は炎・光、月は氷（冷気）・光を基本属性とするユーザー確定方針。属性配分案をdamageAllocationProposal、ダメージ適用の候補をdamageApplicationProposalに記録。支援・妨害の見た目の属性とダメージの有無は別。",
     "旧データから承認済み8魔法を追加候補として保存（太陽14・月17・虹関連10、計41）。まず太陽は昇る・月は満ちるの2種を基準試作、残る6種は基準素材の目視承認後に制作。旧Rank・数値はlegacyReferenceに分離。",
     "2026-12-04 ユーザーが太陽は昇る・月は満ちるの基準を承認。太陽・月は用途別に承認済みの球面/光/靄を適用、月弓は既存試作そのまま。虹系は七色の個別形状を維持して外周透過を統一。追加6候補は発動・持続試作を制作。正式戦闘仕様・CSは未変更。",
-    "2026-12-04 ユーザー承認：太陽の金属と太陽の矢は発動時の付与素材のみ共通、小型太陽から下へ光を照射。持続素材は不要。太陽の矢は攻撃時専用の先端太陽付き矢を別素材で再生する。ゲーム側の割当・戦闘仕様は未変更。"
+    "2026-12-04 ユーザー承認：太陽の金属と太陽の矢は発動時の付与素材のみ共通、小型太陽から下へ光を照射。持続素材は不要。太陽の矢は攻撃時専用の先端太陽付き矢を別素材で再生する。ゲーム側の割当・戦闘仕様は未変更。",
+    "2026-12-04 太陽の確定した拡散照射を月にも展開。月の金属と月の出の矢は初回付与素材を共通化、持続なし。月の出の矢は満月付き攻撃専用矢を追加し、月弓は維持。月光柱は降下形成と継続光柱を分離。ゲーム側の割当と戦闘仕様は未変更。"
   ],
   "rainbowColorProposal": [
     {
@@ -616,7 +617,7 @@
       },
       "visual": {
         "placement": "対象上空→地面",
-        "note": "銀色の細い柱が地表へ降り、青白い光粒と微細な霜の粒がゆっくり流れる。 外周は基準素材に合わせて柔らかく透過。",
+        "note": "発動時は上空に青白い予兆光環を形成し、銀白の冷光柱が上から地表へ降りる。着地すると横長の光環と冷気・霜粒子が広がる。持続版は光柱と冷気を維持し、霜がゆっくり下降する。再落下や再形成は行わない。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
@@ -1597,13 +1598,15 @@
         "turns": null
       },
       "visual": {
-        "placement": "武器",
-        "note": "武器に沿う銀白の光と青白い冷気・霜。武器本体は焼き込まない。",
-        "loopCandidate": true,
-        "durationSeconds": null,
-        "activationAndSustainSeparate": true,
+        "placement": "対象上空→武器",
+        "note": "発動時のみ。武器の上方に小さな満月を生成し、下方に柔らかく広がる銀白色の月光で付与する。直線光線・細い芯は描かない。冷気と霜粒子を残して消える。武器・ユニット本体は描かない。持続素材なし。",
+        "loopCandidate": false,
+        "durationSeconds": 1.25,
+        "activationAndSustainSeparate": false,
         "materialId": null,
-        "productionStatus": "reference-style-trial"
+        "productionStatus": "reference-style-trial",
+        "activationMaterialId": "magic-trial-lunar-metal",
+        "sharedActivationMaterialId": "magic-trial-lunar-metal"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",
@@ -1645,13 +1648,17 @@
         "turns": null
       },
       "visual": {
-        "placement": "武器・矢",
-        "note": "矢に沿う銀白光と流れる霜。3光球の月弓とは別の射撃付与素材。",
-        "loopCandidate": true,
-        "durationSeconds": null,
-        "activationAndSustainSeparate": true,
+        "placement": "対象上空→武器",
+        "note": "付与時は月の金属と完全共通の柔らかな月光照射。攻撃時のみ別素材「月の出の矢（攻撃）」を使用。持続素材なし。月弓の3光球とは別。",
+        "loopCandidate": false,
+        "durationSeconds": 1.25,
+        "activationAndSustainSeparate": false,
         "materialId": null,
-        "productionStatus": "reference-style-trial"
+        "productionStatus": "reference-style-trial",
+        "activationMaterialId": "magic-trial-lunar-metal",
+        "sharedActivationMaterialId": "magic-trial-lunar-metal",
+        "attackMaterialId": "magic-trial-lunar-moonrise-arrow-attack",
+        "attackDurationSeconds": 0.55
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",

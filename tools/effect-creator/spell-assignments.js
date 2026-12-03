@@ -4,7 +4,7 @@ const SpellAssignments=(function(){
 const KEY="effect-spell-assignments-v1";
 const clone=x=>JSON.parse(JSON.stringify(x));
 function create(C,records,refs){
- const RETIRED=new Set(["magic-trial-solar-metal-sustain","magic-trial-solar-arrow-sustain"]);
+ const RETIRED=new Set(["magic-trial-solar-metal-sustain","magic-trial-solar-arrow-sustain","magic-trial-lunar-metal-sustain","magic-trial-lunar-moonrise-arrow-sustain"]);
  const MAX=Math.max(500,records.length)+RETIRED.size;
  const byId=new Map(records.map(r=>[r.id,r]));
  function record(id){const r=byId.get(id);if(!r)throw Error("不明な魔法ID: "+id);return r}

@@ -6,7 +6,7 @@ const draft=require("./drafts/celestial-magic.json");
 const catalog=require("./magic-catalog.js");
 const refs=require("./cs-magic-reference.js");
 const rows=catalog.records.filter(r=>r.designId?.startsWith("draft-"));
-assert.equal(rows.length,61);
+assert.equal(rows.length,60);
 assert.equal(draft.entries.length,41);
 assert.equal(draft.entries.filter(e=>e.visual.productionStatus==='planned-after-reference-approval').length,0);
 assert.equal(new Set(catalog.records.map(r=>r.id)).size,catalog.records.length);
@@ -22,12 +22,12 @@ for(const e of draft.entries){
  assert.equal(!!s,e.visual.loopCandidate);
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
-assert.equal(rows.filter(r=>r.loop).length,19);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-diffuse-1"));
+assert.equal(rows.filter(r=>r.loop).length,17);
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-lunar-diffuse-1"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
-console.log("celestial: 41 draft spells / 41 produced / 61 GLSL sources / 19 sustain pairs / 1 attack variant");
+console.log("celestial: 41 draft spells / 41 produced / 60 GLSL sources / 17 sustain pairs / 2 attack variants");
 
 // Solar haze revision keeps the corona and moon independent.
 for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float mistEnvelope="));assert.ok(!s.includes("float prominence="));assert.ok(s.includes("float convection="));assert.ok(s.includes("float rayWave="));assert.ok(s.includes("add(v,pale,rayMask*"));assert.ok(!s.includes("add(v,lightCol,rayMask*"));}
@@ -65,3 +65,10 @@ const archived={"version":1,"entries":{"magic-trial-solar-metal-sustain":{"mode"
 assert.ok(!/\bflat\b/.test(catalog.sources["magic-trial-solar-flame-strike"]));
 assert.ok(catalog.sources["magic-trial-solar-flame-strike"].includes("vec2 groundPlane="));
 const imbueMain=catalog.sources["magic-trial-solar-metal"].split("void main()")[1];assert.ok(imbueMain.includes("float diffuse="));assert.ok(!imbueMain.includes("float beam="));assert.ok(!imbueMain.includes("float lit="));
+
+// Lunar shared diffuse activation and attack variant; moonbeam stays persistent.
+assert.equal(catalog.sources["magic-trial-lunar-moonrise-arrow"],catalog.sources["magic-trial-lunar-metal"]);
+for(const id of ["magic-trial-lunar-metal-sustain","magic-trial-lunar-moonrise-arrow-sustain"])assert.ok(!catalog.records.some(r=>r.id===id));
+const moonAttack=catalog.records.find(r=>r.id==="magic-trial-lunar-moonrise-arrow-attack");assert.equal(moonAttack.variant,"attack");assert.equal(moonAttack.baseId,"magic-trial-lunar-moonrise-arrow");assert.equal(moonAttack.loop,false);assert.ok(catalog.sources[moonAttack.id].includes("moonFull(v,p-tip,.115"));
+for(const id of ["magic-trial-lunar-moonbeam","magic-trial-lunar-moonbeam-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float lo=mix(top.y,ground.y,drop)"));assert.ok(!/\bflat\b/.test(s));}
+const lunarArchived={"version":1,"entries":{"magic-trial-solar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-solar-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-arrow-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-lunar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-lunar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-lunar-moonrise-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-lunar-moonrise-arrow-sustain","composition":{"parts":[]},"definitions":[]}}}};assert.deepEqual(assignments.parse(JSON.stringify(lunarArchived)),lunarArchived);
