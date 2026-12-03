@@ -20,5 +20,8 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes("float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,13);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-v1"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-v1.1"));
+for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
+const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
+for(const r of rows)assert.ok(assignments.reference(r.id).ref);
 console.log("celestial: 33 draft spells / 46 GLSL sources / 13 sustain pairs");

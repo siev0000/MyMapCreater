@@ -1,9 +1,10 @@
 /* Local-only spell assignments. The catalog and CS snapshot remain read-only. */
 const SpellAssignments=(function(){
 "use strict";
-const KEY="effect-spell-assignments-v1",MAX=500;
+const KEY="effect-spell-assignments-v1";
 const clone=x=>JSON.parse(JSON.stringify(x));
 function create(C,records,refs){
+ const MAX=Math.max(500,records.length);
  const byId=new Map(records.map(r=>[r.id,r]));
  function record(id){const r=byId.get(id);if(!r)throw Error("不明な魔法ID: "+id);return r}
  function reference(id){const r=record(id),ref=refs[id]||refs[r.baseId||id.replace(/-sustain$/,"")];return {record:r,ref:ref||null}}
