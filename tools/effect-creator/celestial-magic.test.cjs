@@ -23,7 +23,7 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,19);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-imbue-1"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-diffuse-1"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
@@ -60,3 +60,8 @@ for(const id of ["magic-trial-solar-metal-sustain","magic-trial-solar-arrow-sust
 const attack=catalog.records.find(r=>r.id==="magic-trial-solar-arrow-attack");assert.equal(attack.variant,"attack");assert.equal(attack.baseId,"magic-trial-solar-arrow");assert.equal(attack.loop,false);assert.ok(catalog.sources[attack.id].includes("sun(v,p-tip,.115"));
 assert.ok(catalog.sources["magic-trial-solar-flame-strike"].includes("float lo=mix(top.y,ground.y,drop)"));
 const archived={"version":1,"entries":{"magic-trial-solar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-solar-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-arrow-sustain","composition":{"parts":[]},"definitions":[]}}}};assert.deepEqual(assignments.parse(JSON.stringify(archived)),archived);
+
+// GLSL reserved identifier regression: flat cannot be a variable name in WebGL GLSL.
+assert.ok(!/\bflat\b/.test(catalog.sources["magic-trial-solar-flame-strike"]));
+assert.ok(catalog.sources["magic-trial-solar-flame-strike"].includes("vec2 groundPlane="));
+const imbueMain=catalog.sources["magic-trial-solar-metal"].split("void main()")[1];assert.ok(imbueMain.includes("float diffuse="));assert.ok(!imbueMain.includes("float beam="));assert.ok(!imbueMain.includes("float lit="));
