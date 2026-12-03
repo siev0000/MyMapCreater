@@ -1702,7 +1702,7 @@
       },
       "visual": {
         "placement": "指定範囲中心",
-        "note": "中央に光粒が収束し、白金色の太陽が生成される。粒状対流と金橙のコロナ、全方向に伸びる放射光が持続する。地面・下向き照射なし。",
+        "note": "中央に白金色の太陽を生成。粒状対流と金橙のコロナは維持し、外周の直線的な放射光を、半透明でゆらめく橙金色の熱の靄へ変更。全方向に輝き続ける。地面・下向き照射なし。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
