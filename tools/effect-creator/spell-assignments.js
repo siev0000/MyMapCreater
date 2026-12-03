@@ -4,7 +4,8 @@ const SpellAssignments=(function(){
 const KEY="effect-spell-assignments-v1";
 const clone=x=>JSON.parse(JSON.stringify(x));
 function create(C,records,refs){
- const MAX=Math.max(500,records.length);
+ const RETIRED=new Set(["magic-trial-solar-metal-sustain","magic-trial-solar-arrow-sustain"]);
+ const MAX=Math.max(500,records.length)+RETIRED.size;
  const byId=new Map(records.map(r=>[r.id,r]));
  function record(id){const r=byId.get(id);if(!r)throw Error("不明な魔法ID: "+id);return r}
  function reference(id){const r=record(id),ref=refs[id]||refs[r.baseId||id.replace(/-sustain$/,"")];return {record:r,ref:ref||null}}
@@ -26,7 +27,7 @@ function create(C,records,refs){
  function parse(raw){
   if(raw===null)return empty();const v=JSON.parse(raw);
   if(!v||v.version!==1||!v.entries||typeof v.entries!=="object"||Array.isArray(v.entries)||Object.keys(v.entries).length>MAX)throw Error("魔法保存データが不正です");
-  for(const [id,e] of Object.entries(v.entries)){record(id);if(!e||!["legacy","components"].includes(e.mode)||!e.draft||typeof e.savedAt!=="string"||e.mode==="components"&&!e.adopted)throw Error("魔法保存項目が不正: "+id);for(const x of [e.draft,e.adopted].filter(Boolean)){if(x.format!=="glsl-component-composition"||x.magicId!==id||!Array.isArray(x.composition?.parts)||!Array.isArray(x.definitions))throw Error("保存構成が不正: "+id)}}
+  for(const [id,e] of Object.entries(v.entries)){if(!RETIRED.has(id))record(id);if(!e||!["legacy","components"].includes(e.mode)||!e.draft||typeof e.savedAt!=="string"||e.mode==="components"&&!e.adopted)throw Error("魔法保存項目が不正: "+id);for(const x of [e.draft,e.adopted].filter(Boolean)){if(x.format!=="glsl-component-composition"||x.magicId!==id||!Array.isArray(x.composition?.parts)||!Array.isArray(x.definitions))throw Error("保存構成が不正: "+id)}}
   return v
  }
  function transition(input,id,action,x=null,at=""){

@@ -6,7 +6,7 @@ const draft=require("./drafts/celestial-magic.json");
 const catalog=require("./magic-catalog.js");
 const refs=require("./cs-magic-reference.js");
 const rows=catalog.records.filter(r=>r.designId?.startsWith("draft-"));
-assert.equal(rows.length,62);
+assert.equal(rows.length,61);
 assert.equal(draft.entries.length,41);
 assert.equal(draft.entries.filter(e=>e.visual.productionStatus==='planned-after-reference-approval').length,0);
 assert.equal(new Set(catalog.records.map(r=>r.id)).size,catalog.records.length);
@@ -22,12 +22,12 @@ for(const e of draft.entries){
  assert.equal(!!s,e.visual.loopCandidate);
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
-assert.equal(rows.filter(r=>r.loop).length,21);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-distinct-1"));
+assert.equal(rows.filter(r=>r.loop).length,19);
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-imbue-1"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
-console.log("celestial: 41 draft spells / 41 produced / 62 GLSL sources / 21 sustain pairs");
+console.log("celestial: 41 draft spells / 41 produced / 61 GLSL sources / 19 sustain pairs / 1 attack variant");
 
 // Solar haze revision keeps the corona and moon independent.
 for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float mistEnvelope="));assert.ok(!s.includes("float prominence="));assert.ok(s.includes("float convection="));assert.ok(s.includes("float rayWave="));assert.ok(s.includes("add(v,pale,rayMask*"));assert.ok(!s.includes("add(v,lightCol,rayMask*"));}
@@ -52,3 +52,11 @@ for(const id of ["magic-trial-solar-sunburst","magic-trial-lunar-moonburst"]){co
 
 // Solar spell silhouettes must be distinct, not repeated fieldAura calls.
 for(const [key,marker] of Object.entries({"solar-sunlight":"float cone=","solar-heat":"float patches=","solar-body":"float tongue=","solar-shield":"float panel=","solar-shining-veil":"float curtain="})){for(const r of rows.filter(x=>x.designId==="draft-"+key)){const s=catalog.sources[r.id];const main=s.slice(s.indexOf("void main()"));assert.ok(main.includes(marker));assert.ok(!main.includes("fieldAura(v,p,"));}}
+
+// Shared one-shot solar imbue, independent arrow attack, and retired sustain save compatibility.
+assert.equal(catalog.sources["magic-trial-solar-arrow"],catalog.sources["magic-trial-solar-metal"]);
+assert.equal(catalog.records.find(r=>r.id==="magic-trial-solar-arrow").duration,catalog.records.find(r=>r.id==="magic-trial-solar-metal").duration);
+for(const id of ["magic-trial-solar-metal-sustain","magic-trial-solar-arrow-sustain"])assert.ok(!catalog.records.some(r=>r.id===id));
+const attack=catalog.records.find(r=>r.id==="magic-trial-solar-arrow-attack");assert.equal(attack.variant,"attack");assert.equal(attack.baseId,"magic-trial-solar-arrow");assert.equal(attack.loop,false);assert.ok(catalog.sources[attack.id].includes("sun(v,p-tip,.115"));
+assert.ok(catalog.sources["magic-trial-solar-flame-strike"].includes("float lo=mix(top.y,ground.y,drop)"));
+const archived={"version":1,"entries":{"magic-trial-solar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-solar-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-arrow-sustain","composition":{"parts":[]},"definitions":[]}}}};assert.deepEqual(assignments.parse(JSON.stringify(archived)),archived);

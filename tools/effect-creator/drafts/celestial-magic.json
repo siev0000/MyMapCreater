@@ -10,7 +10,8 @@
     "色数・光球数・素材尺から戦闘回数や威力を算出しない。CS行番号、実行アニメID、音源IDを仮造しない。既存魔法・GLSL・保存差分・原本は維持。",
     "太陽は炎・光、月は氷（冷気）・光を基本属性とするユーザー確定方針。属性配分案をdamageAllocationProposal、ダメージ適用の候補をdamageApplicationProposalに記録。支援・妨害の見た目の属性とダメージの有無は別。",
     "旧データから承認済み8魔法を追加候補として保存（太陽14・月17・虹関連10、計41）。まず太陽は昇る・月は満ちるの2種を基準試作、残る6種は基準素材の目視承認後に制作。旧Rank・数値はlegacyReferenceに分離。",
-    "2026-12-04 ユーザーが太陽は昇る・月は満ちるの基準を承認。太陽・月は用途別に承認済みの球面/光/靄を適用、月弓は既存試作そのまま。虹系は七色の個別形状を維持して外周透過を統一。追加6候補は発動・持続試作を制作。正式戦闘仕様・CSは未変更。"
+    "2026-12-04 ユーザーが太陽は昇る・月は満ちるの基準を承認。太陽・月は用途別に承認済みの球面/光/靄を適用、月弓は既存試作そのまま。虹系は七色の個別形状を維持して外周透過を統一。追加6候補は発動・持続試作を制作。正式戦闘仕様・CSは未変更。",
+    "2026-12-04 ユーザー承認：太陽の金属と太陽の矢は発動時の付与素材のみ共通、小型太陽から下へ光を照射。持続素材は不要。太陽の矢は攻撃時専用の先端太陽付き矢を別素材で再生する。ゲーム側の割当・戦闘仕様は未変更。"
   ],
   "rainbowColorProposal": [
     {
@@ -344,13 +345,17 @@
         "turns": null
       },
       "visual": {
-        "placement": "武器・矢",
-        "note": "武器・矢に沿う金白の光と半透明の熱の靄、流れる火の粉。武器本体は焼き込まない。",
-        "loopCandidate": true,
-        "durationSeconds": null,
-        "activationAndSustainSeparate": true,
+        "placement": "対象上空→武器",
+        "note": "付与時は太陽の金属と完全共通の単発演出。攻撃時のみ別素材「太陽の矢（攻撃）」を使用する。持続素材なし。",
+        "loopCandidate": false,
+        "durationSeconds": 1.25,
+        "activationAndSustainSeparate": false,
         "materialId": null,
-        "productionStatus": "reference-style-trial"
+        "productionStatus": "reference-style-trial",
+        "activationMaterialId": "magic-trial-solar-metal",
+        "sharedActivationMaterialId": "magic-trial-solar-metal",
+        "attackMaterialId": "magic-trial-solar-arrow-attack",
+        "attackDurationSeconds": 0.55
       },
       "review": "付与対象と追加ダメージの記法確認",
       "status": "design-draft",
@@ -431,7 +436,7 @@
       },
       "visual": {
         "placement": "対象上空→地面",
-        "note": "上空の光環に短く溜め、白い芯を持つ太い金橙の火柱が急降下。地表へ炎が広がる。 外周は基準素材に合わせて柔らかく透過。",
+        "note": "上空に金白の予兆光環を形成し、白熱した芯と幅のある金橙の熱気を伴う太い光柱を上から下へ急降下させる。着地時は地面に沿う横長の光環と拡散する熱の靄・火の粉。柱は徐々に透過し消える。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
@@ -1542,13 +1547,15 @@
         "turns": null
       },
       "visual": {
-        "placement": "武器",
-        "note": "武器に沿う白金の光と赤熱色の半透明の靄・火の粉。武器本体は焼き込まない。",
-        "loopCandidate": true,
-        "durationSeconds": null,
-        "activationAndSustainSeparate": true,
+        "placement": "対象上空→武器",
+        "note": "発動時のみ。武器の上方に小型太陽が生成され、白金の光を下向きに照射して付与する。対象位置が一瞬輝き、熱の靄と少量の火の粉を残して消える。武器・ユニット本体は描かない。持続素材なし。",
+        "loopCandidate": false,
+        "durationSeconds": 1.25,
+        "activationAndSustainSeparate": false,
         "materialId": null,
-        "productionStatus": "reference-style-trial"
+        "productionStatus": "reference-style-trial",
+        "activationMaterialId": "magic-trial-solar-metal",
+        "sharedActivationMaterialId": "magic-trial-solar-metal"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",
