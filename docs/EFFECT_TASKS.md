@@ -74,4 +74,4 @@
 
 - 効果音v11：風23基本＋持続9＋比較12の個別初期割当。試聴未確認。次は水。
 
-- **EFX-CELESTIAL-MAGIC-DRAFT**：太陽11・月13・虹関連9の制作候補JSON登録済み・基本属性方針確定（太陽=炎・光、月=氷・光、虹=太陽/月取得項目候補）。効果・演出・11件の暫定属性配分を記録。次工程は魔法選択リスト接続・GLSL設計/制作。CS重複・正式取得条件・効果記法・実描画は未完。 [候補JSON](../tools/effect-creator/drafts/celestial-magic.json)。既存の物理優先作業は変更しない。
+- **EFX-CELESTIAL-MAGIC-DRAFT**：候補JSON33件に基づくGLSL初期試作46素材（発動/単発33、持続13）・選択リスト接続。太陽=炎・光、月=氷・光、虹=制作分類のみ。CS未登録。次は実WebGL・目視・端切れ・出力・個別調整・音割当。 [候補JSON](../tools/effect-creator/drafts/celestial-magic.json)。既存物理優先作業は変更しない。
