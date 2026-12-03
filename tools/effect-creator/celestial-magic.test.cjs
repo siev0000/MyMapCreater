@@ -23,15 +23,15 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,15);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-haze-3"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-haze-4"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
 console.log("celestial: 41 draft spells / 35 produced / 50 GLSL sources / 15 sustain pairs");
 
 // Solar haze revision keeps the corona and moon independent.
-for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float mistEnvelope="));assert.ok(s.includes("float prominence="));assert.ok(s.includes("float convection="));assert.ok(s.includes("float rayWave="));assert.ok(s.includes("add(v,pale,rayMask*"));assert.ok(!s.includes("add(v,lightCol,rayMask*"));}
+for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float mistEnvelope="));assert.ok(!s.includes("float prominence="));assert.ok(s.includes("float convection="));assert.ok(s.includes("float rayWave="));assert.ok(s.includes("add(v,pale,rayMask*"));assert.ok(!s.includes("add(v,lightCol,rayMask*"));}
 for(const id of ["magic-trial-lunar-lunafeel","magic-trial-lunar-lunafeel-sustain"])assert.ok(catalog.sources[id].includes("float rayWave="));
 
-// The solar corona remains, but no animated orange filament line is drawn.
-for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(!s.includes("float filament=band(d,"));assert.ok(s.includes("add(v,hot,prominence*.79*form*uCoronaStrength)"));assert.ok(s.includes("float mistEnvelope="));assert.ok(s.includes("add(v,pale,rayMask*"));}
+// The diffuse solar corona remains, but no orange filament or radial prominence spike is drawn.
+for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(!s.includes("float filament=band(d,"));assert.ok(!s.includes("add(v,hot,prominence"));assert.ok(s.includes("float halo="));assert.ok(s.includes("add(v,pale,band(d,1.006,.030)"));assert.ok(s.includes("float mistEnvelope="));assert.ok(s.includes("add(v,pale,rayMask*"));}
