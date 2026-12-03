@@ -20,10 +20,10 @@ for(const e of draft.entries){
  assert.ok(catalog.sources[id].includes("void main()"));assert.equal(catalog.code(r),catalog.sources[id]);
  const s=rows.find(r=>r.id===id+"-sustain");
  assert.equal(!!s,e.visual.loopCandidate);
- if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v1"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
+ if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,15);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-field-v1"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-center-2"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);

@@ -1687,7 +1687,7 @@
         "data": "効果時間6t 炎+15 光+10 閃光+50 射程:100m 着弾範囲:太陽50m 判定:魔力 魔防 魔力",
         "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
       },
-      "effectDescription": "上空に太陽を生成し、炎・光の持続範囲攻撃を行う。",
+      "effectDescription": "指定範囲の中心に太陽を生成し、炎・光の持続範囲攻撃を行う。",
       "purpose": "持続範囲攻撃",
       "targetProposal": "指定範囲",
       "damageAttributeProposal": "炎・光",
@@ -1701,13 +1701,13 @@
         "turns": null
       },
       "visual": {
-        "placement": "指定範囲上空→地面",
-        "note": "上空の光粒が収束し、立体的な白金の太陽が形成される。表面の粒状対流、金橙のコロナ、降り注ぐ熱光線、地表の柔らかな照射域。発動末尾から同じ完成状態の持続へ接続する。",
+        "placement": "指定範囲中心",
+        "note": "中央に光粒が収束し、白金色の太陽が生成される。粒状対流と金橙のコロナ、全方向に伸びる放射光が持続する。地面・下向き照射なし。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "reference-v1-trial"
+        "productionStatus": "reference-v2-trial"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。太陽/月の共通基準素材として目視承認後に他へ展開。",
       "status": "design-draft",
@@ -1735,7 +1735,7 @@
         "data": "効果時間6t 氷+15 光+10 閃光+50 射程:100m 着弾範囲:月50m 判定:魔力 魔防 魔力",
         "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
       },
-      "effectDescription": "上空に満月を生成し、氷・光の持続範囲攻撃を行う。",
+      "effectDescription": "指定範囲の中心に満月を生成し、氷・光の持続範囲攻撃を行う。",
       "purpose": "持続範囲攻撃",
       "targetProposal": "指定範囲",
       "damageAttributeProposal": "氷・光",
@@ -1749,13 +1749,13 @@
         "turns": null
       },
       "visual": {
-        "placement": "指定範囲上空→地面",
-        "note": "上空の銀白光が収束し、海とクレーターを持つ立体的な満月が形成される。柔らかい月光、青白い霜粒、地表の淡い冷気光を持続。発動末尾から同じ完成状態の持続へ接続する。",
+        "placement": "指定範囲中心",
+        "note": "中央に銀白光が収束し、海とクレーターのある満月が生成される。柔らかな銀白の光と微細な霜の粒が全方向に輝き続ける。地面・下向き照射なし。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "reference-v1-trial"
+        "productionStatus": "reference-v2-trial"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。太陽/月の共通基準素材として目視承認後に他へ展開。",
       "status": "design-draft",
