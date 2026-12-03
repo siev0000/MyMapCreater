@@ -7,7 +7,8 @@
     "元ネタは前チャットの候補一覧の参照名を引き継ぐ。原典の逐語訳・厳密なルール再現ではなくゲーム向けの効果案。各版・効果の詳細は正式設計時に再確認。",
     "戦闘効果と制作備考を分離。効果案は正式なCS K列記法ではない。Rank・属性配分・威力・消費・範囲・ターン数・実装可否は未確定。",
     "Lv3以上は短い溜め、Lv4以上の攻撃は強い解放。支援・防御・持続に爆発を強制しない。横視点は左→右、背景透過、ユニットを焼き込まない。",
-    "色数・光球数・素材尺から戦闘回数や威力を算出しない。CS行番号、実行アニメID、音源IDを仮造しない。既存魔法・GLSL・保存差分・原本は維持。"
+    "色数・光球数・素材尺から戦闘回数や威力を算出しない。CS行番号、実行アニメID、音源IDを仮造しない。既存魔法・GLSL・保存差分・原本は維持。",
+    "太陽は炎・光、月は氷（冷気）・光を基本属性とするユーザー確定方針。属性配分案をdamageAllocationProposal、ダメージ適用の候補をdamageApplicationProposalに記録。支援・妨害の見た目の属性とダメージの有無は別。"
   ],
   "rainbowColorProposal": [
     {
@@ -85,7 +86,12 @@
       },
       "review": "既存の閃光との重複確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": {
+        "光": 100
+      },
+      "damageAllocationStatus": "攻撃を追加する場合のみの比率案。現状は妨害のみ。"
     },
     {
       "id": "draft-solar-heat",
@@ -124,7 +130,12 @@
       },
       "review": "装備材質判定・持続の実装確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "periodic",
+      "damageAllocationProposal": {
+        "炎": 100
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-solar-body",
@@ -163,7 +174,10 @@
       },
       "review": "既存の太陽の体との重複・周囲判定確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "periodic",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-solar-searing-light",
@@ -202,7 +216,13 @@
       },
       "review": "既存の焼け付く光と照合",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": {
+        "炎": 70,
+        "光": 30
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-solar-daylight",
@@ -241,7 +261,10 @@
       },
       "review": "解除対象・持続時間は未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-solar-shield",
@@ -280,7 +303,10 @@
       },
       "review": "障壁と反撃条件の実装確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "counterattack",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-solar-arrow",
@@ -319,7 +345,10 @@
       },
       "review": "付与対象と追加ダメージの記法確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "weapon-imbue",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-solar-anger",
@@ -358,7 +387,10 @@
       },
       "review": "ダメージ有無は未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "undecided",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-solar-flame-strike",
@@ -397,7 +429,10 @@
       },
       "review": "神聖力の扱い・既存炎柱との照合",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-solar-sunbeam",
@@ -413,10 +448,10 @@
         "formalCondition": null
       },
       "reference": "D&D 5 / PF1: Sunbeam",
-      "effectDescription": "強い太陽光線で直線上の敵を攻撃し、眩ませる。",
+      "effectDescription": "高熱を帯びた太陽光線で直線上の敵を炎・光属性で攻撃し、眩ませる。",
       "purpose": "攻撃",
       "targetProposal": "直線",
-      "damageAttributeProposal": "光",
+      "damageAttributeProposal": "炎・光",
       "effectProposal": "貫通・盲目（候補）",
       "combatData": {
         "power": null,
@@ -436,7 +471,13 @@
       },
       "review": "貫通・盲目の適用条件未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": {
+        "炎": 30,
+        "光": 70
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-solar-sunburst",
@@ -452,10 +493,10 @@
         "formalCondition": null
       },
       "reference": "D&D 5 / PF1: Sunburst",
-      "effectDescription": "太陽光の球体を爆発させ、広範囲の敵に光ダメージを与え、眩ませる。",
+      "effectDescription": "太陽光の球体を爆発させ、広範囲の敵に炎・光ダメージを与え、眩ませる。",
       "purpose": "攻撃",
       "targetProposal": "広範囲",
-      "damageAttributeProposal": "光",
+      "damageAttributeProposal": "炎・光",
       "effectProposal": "範囲攻撃・盲目（候補）",
       "combatData": {
         "power": null,
@@ -475,7 +516,13 @@
       },
       "review": "既存の新星爆発・光系演出との照合",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": {
+        "炎": 50,
+        "光": 50
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-lunar-moonlight",
@@ -514,7 +561,12 @@
       },
       "review": "既存閃光との差別化",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": {
+        "光": 100
+      },
+      "damageAllocationStatus": "攻撃を追加する場合のみの比率案。現状は妨害のみ。"
     },
     {
       "id": "draft-lunar-moonbeam",
@@ -530,10 +582,10 @@
         "formalCondition": null
       },
       "reference": "D&D 5: Moonbeam",
-      "effectDescription": "上空から銀白色の光柱を降ろし、範囲内の敵に光ダメージを与える。変身への効果は候補。",
+      "effectDescription": "上空から冷気を帯びた銀白色の光柱を降ろし、範囲内の敵に氷・光ダメージを与える。変身への効果は候補。",
       "purpose": "継続攻撃",
       "targetProposal": "指定範囲",
-      "damageAttributeProposal": "光",
+      "damageAttributeProposal": "氷・光",
       "effectProposal": "継続攻撃・変身干渉（候補）",
       "combatData": {
         "power": null,
@@ -545,7 +597,7 @@
       },
       "visual": {
         "placement": "対象上空→地面",
-        "note": "銀色の細い柱が地表へ降り、青白い光粒がゆっくり流れる。",
+        "note": "銀色の細い柱が地表へ降り、青白い光粒と微細な霜の粒がゆっくり流れる。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
@@ -553,7 +605,13 @@
       },
       "review": "発動と持続を分離・変身干渉確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "periodic",
+      "damageAllocationProposal": {
+        "氷": 30,
+        "光": 70
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-lunar-moonblade",
@@ -569,10 +627,10 @@
         "formalCondition": null
       },
       "reference": "D&D 3.5: Moon Blade",
-      "effectDescription": "月光の剣を生成し、光の刃で敵を攻撃する。",
+      "effectDescription": "冷気を帯びた月光の剣を生成し、氷・光属性の刃で敵を攻撃する。",
       "purpose": "生成・攻撃",
       "targetProposal": "自身／単体",
-      "damageAttributeProposal": "光",
+      "damageAttributeProposal": "氷・光",
       "effectProposal": "月光武器生成",
       "combatData": {
         "power": null,
@@ -584,7 +642,7 @@
       },
       "visual": {
         "placement": "術者→対象",
-        "note": "短い収束で銀白の細い剣が形を取り、振り抜きに三日月状の光跡を残す。",
+        "note": "短い収束で銀白の細い剣が形を取り、振り抜きに青白い三日月状の光跡と微細な霜を残す。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
@@ -592,7 +650,13 @@
       },
       "review": "生成と斬撃の別素材候補・武器生成実装確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": {
+        "氷": 50,
+        "光": 50
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-lunar-moonlight-ray",
@@ -611,7 +675,7 @@
       "effectDescription": "冷気を帯びた月光線で敵を攻撃する。",
       "purpose": "攻撃",
       "targetProposal": "単体",
-      "damageAttributeProposal": "光・氷",
+      "damageAttributeProposal": "氷・光",
       "effectProposal": "冷気ダメージ",
       "combatData": {
         "power": null,
@@ -631,7 +695,13 @@
       },
       "review": "複合属性の配分未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": {
+        "氷": 70,
+        "光": 30
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-lunar-moonbolt",
@@ -647,10 +717,10 @@
         "formalCondition": null
       },
       "reference": "D&D 3.5: Moon Bolt",
-      "effectDescription": "月光を浴びせ、敵の攻撃能力を低下させる。",
+      "effectDescription": "冷気を帯びた月光を浴びせ、敵の攻撃能力を低下させる。",
       "purpose": "妨害",
       "targetProposal": "単体",
-      "damageAttributeProposal": "光",
+      "damageAttributeProposal": "氷・光",
       "effectProposal": "攻撃能力低下",
       "combatData": {
         "power": null,
@@ -662,7 +732,7 @@
       },
       "visual": {
         "placement": "対象中心",
-        "note": "鋭い銀色の光が対象へ収束し、暗青の輪と粒子が下へ流れる。",
+        "note": "鋭い銀色の光が対象へ収束し、暗青の輪と冷気を示す微細な粒子が下へ流れる。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
@@ -670,7 +740,10 @@
       },
       "review": "低下対象の能力値・期間未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "undecided",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-lunar-moonlust",
@@ -689,7 +762,7 @@
       "effectDescription": "月の幻影を見せ、敵の精神を惑わせる。",
       "purpose": "妨害",
       "targetProposal": "単体",
-      "damageAttributeProposal": "光（候補）",
+      "damageAttributeProposal": "光",
       "effectProposal": "精神干渉・魅了（候補）",
       "combatData": {
         "power": null,
@@ -709,7 +782,10 @@
       },
       "review": "魅了・行動制御の記法確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-lunar-touch",
@@ -728,7 +804,7 @@
       "effectDescription": "対象へ月の印を刻み、精神に干渉する。",
       "purpose": "妨害",
       "targetProposal": "単体",
-      "damageAttributeProposal": "光（候補）",
+      "damageAttributeProposal": "光",
       "effectProposal": "精神干渉（詳細未確定）",
       "combatData": {
         "power": null,
@@ -748,7 +824,10 @@
       },
       "review": "具体的な効果と持続未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-lunar-moonbow",
@@ -764,11 +843,11 @@
         "formalCondition": null
       },
       "reference": "D&D 3.5: Moonbow",
-      "effectDescription": "電撃を帯びた三つの光球を生成して放つ。",
+      "effectDescription": "冷気を帯びた三つの月光球を生成して放つ。",
       "purpose": "攻撃",
       "targetProposal": "対象",
-      "damageAttributeProposal": "雷・光（候補）",
-      "effectProposal": "電撃攻撃",
+      "damageAttributeProposal": "氷・光",
+      "effectProposal": "冷気・光属性攻撃",
       "combatData": {
         "power": null,
         "ap": null,
@@ -779,15 +858,18 @@
       },
       "visual": {
         "placement": "術者→対象",
-        "note": "左に三つの銀青色の光球を集め、細い電弧を引きながら右へ飛ばす。",
+        "note": "左に三つの銀青色の光球を集め、青白い冷気の尾と微細な霜の粒子を引きながら右へ飛ばす。電弧は使用しない。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
         "materialId": null
       },
-      "review": "演出の三球と戦闘の攻撃回数は別・月虹とは区別",
+      "review": "原典の電撃を氷・光へ変更（ゲーム設定優先）。演出の三球と戦闘の攻撃回数は別・月虹とは区別。属性配分未確定。",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-lunar-frenzy",
@@ -806,7 +888,7 @@
       "effectDescription": "味方を獣化させ、攻撃能力と移動能力を強化する。",
       "purpose": "強化",
       "targetProposal": "味方",
-      "damageAttributeProposal": "未確定",
+      "damageAttributeProposal": "なし",
       "effectProposal": "変身・攻撃強化・移動強化",
       "combatData": {
         "power": null,
@@ -826,7 +908,10 @@
       },
       "review": "変身・強化処理確認・ユニットを素材に焼き込まない",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-lunar-path",
@@ -845,7 +930,7 @@
       "effectDescription": "月光で橋や通路を形成し、移動を補助する。",
       "purpose": "移動支援",
       "targetProposal": "指定経路",
-      "damageAttributeProposal": "光",
+      "damageAttributeProposal": "なし",
       "effectProposal": "通路生成・移動補助",
       "combatData": {
         "power": null,
@@ -865,7 +950,10 @@
       },
       "review": "地形・通路生成の実装確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-lunar-veil",
@@ -884,7 +972,7 @@
       "effectDescription": "周囲を暗くし、変身能力を妨害する。",
       "purpose": "妨害",
       "targetProposal": "指定範囲",
-      "damageAttributeProposal": "闇・光（候補）",
+      "damageAttributeProposal": "氷・光（攻撃を付ける場合のみ）",
       "effectProposal": "暗化・変身妨害",
       "combatData": {
         "power": null,
@@ -902,9 +990,12 @@
         "activationAndSustainSeparate": true,
         "materialId": null
       },
-      "review": "変身妨害の条件・範囲未確定",
+      "review": "暗化は特殊効果であり闇ダメージを付与しない。氷・光ダメージの有無、変身妨害条件・範囲は未確定。",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "undecided",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-lunar-moonburst",
@@ -923,7 +1014,7 @@
       "effectDescription": "冷気を帯びた月光の球体を爆発させ、広範囲の敵を攻撃する。",
       "purpose": "攻撃",
       "targetProposal": "広範囲",
-      "damageAttributeProposal": "光・氷",
+      "damageAttributeProposal": "氷・光",
       "effectProposal": "範囲攻撃",
       "combatData": {
         "power": null,
@@ -943,7 +1034,13 @@
       },
       "review": "凍結等の追加状態は未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": {
+        "氷": 50,
+        "光": 50
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-lunar-moonfire",
@@ -959,10 +1056,10 @@
         "formalCondition": null
       },
       "reference": "D&D 3.5: Moonfire",
-      "effectDescription": "白銀の炎状の月光を放射し、敵を攻撃して変身や幻影を暴く。",
+      "effectDescription": "冷気を帯びた白銀の炎状の月光を放射し、氷・光属性で敵を攻撃して変身や幻影を暴く。",
       "purpose": "攻撃・解除",
       "targetProposal": "前方範囲",
-      "damageAttributeProposal": "光（候補）",
+      "damageAttributeProposal": "氷・光",
       "effectProposal": "変身・幻影の看破（候補）",
       "combatData": {
         "power": null,
@@ -974,7 +1071,7 @@
       },
       "visual": {
         "placement": "術者→前方",
-        "note": "短い収束後に銀白の炎状光を強く放射し、淡い青の残光を消す。",
+        "note": "短い収束後に銀白の炎状の冷光を強く放射し、青白い冷気と微細な霜の残光を消す。炎の熱や橙色の火の粉は使わない。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
@@ -982,7 +1079,13 @@
       },
       "review": "炎属性は見た目から自動付与しない・看破実装確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": {
+        "氷": 80,
+        "光": 20
+      },
+      "damageAllocationStatus": "前会話の暫定比率案"
     },
     {
       "id": "draft-prism-color-spray",
@@ -1022,7 +1125,10 @@
       },
       "review": "既存閃光・光分光との照合",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-prism-rainbow-beam",
@@ -1062,7 +1168,10 @@
       },
       "review": "ランダム属性の実装と色対応未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-prism-rainbow-blast",
@@ -1102,7 +1211,10 @@
       },
       "review": "属性数・配分未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-prism-rainbow-pattern",
@@ -1142,7 +1254,10 @@
       },
       "review": "魅了の挙動・解除条件未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-prism-ray",
@@ -1182,7 +1297,10 @@
       },
       "review": "色選択・状態効果の実装確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-prism-eye",
@@ -1222,7 +1340,10 @@
       },
       "review": "生成物の攻撃回数・持続は未確定",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-prism-spray",
@@ -1262,7 +1383,10 @@
       },
       "review": "色数を攻撃回数に変換しない",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "attack",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-prism-wall",
@@ -1302,7 +1426,10 @@
       },
       "review": "層別の解除・通過効果・障壁実装確認",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "undecided",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     },
     {
       "id": "draft-prism-sphere",
@@ -1342,7 +1469,28 @@
       },
       "review": "七層の実際の防御・解除処理は別途設計",
       "status": "design-draft",
-      "csRow": null
+      "csRow": null,
+      "damageApplicationProposal": "undecided",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
     }
-  ]
+  ],
+  "attributeDesign": {
+    "status": "基本属性方針はユーザー確定・個別配分は暫定制作案",
+    "baseDamageAttributes": {
+      "太陽": [
+        "炎",
+        "光"
+      ],
+      "月": [
+        "氷",
+        "光"
+      ]
+    },
+    "iceMeaning": "氷は冷気を含む。見た目が炎や闇でも月魔法に炎・闇ダメージを自動付与しない。",
+    "rainbow": "独立系統ではなく太陽・月の取得項目候補。魔法ごとの色別・複合属性候補は維持。正式取得条件のAND/ORは未確定。",
+    "allocation": "攻撃属性内の比率案。合計100。威力そのもの、状態異常蓄積、攻撃回数、射程、消費量、効果時間を表さない。未提示の配分はnull。",
+    "nonDamage": "純粋な支援・妨害・移動補助にはダメージを自動付与しない。付与・反撃は発生時の属性を示す。ダメージ追加候補は条件付きとし、既存の特殊効果を維持。",
+    "visual": "太陽は白金光と金橙の熱・炎、月は銀白光と青白の冷気・霜。複合属性の比率は描画色の混合率を強制しない。虹は色別効果を演出と分離。"
+  }
 }
