@@ -1,0 +1,1348 @@
+{
+  "schema": "celestial-magic-production-draft-v1",
+  "updated": "2026-12-03",
+  "purpose": "MyMapCreaterのエフェクト制作候補。CS原本・ゲーム実行データ・設定JSONではない。",
+  "rules": [
+    "太陽11・月13・虹関連9。虹は独立系統ではなく太陽・月の取得項目候補。AND/ORと正式な系統は未確定。",
+    "元ネタは前チャットの候補一覧の参照名を引き継ぐ。原典の逐語訳・厳密なルール再現ではなくゲーム向けの効果案。各版・効果の詳細は正式設計時に再確認。",
+    "戦闘効果と制作備考を分離。効果案は正式なCS K列記法ではない。Rank・属性配分・威力・消費・範囲・ターン数・実装可否は未確定。",
+    "Lv3以上は短い溜め、Lv4以上の攻撃は強い解放。支援・防御・持続に爆発を強制しない。横視点は左→右、背景透過、ユニットを焼き込まない。",
+    "色数・光球数・素材尺から戦闘回数や威力を算出しない。CS行番号、実行アニメID、音源IDを仮造しない。既存魔法・GLSL・保存差分・原本は維持。"
+  ],
+  "rainbowColorProposal": [
+    {
+      "color": "赤",
+      "attribute": "炎",
+      "effect": "燃焼候補"
+    },
+    {
+      "color": "橙",
+      "attribute": "毒（酸の統合候補）",
+      "effect": "腐蝕候補"
+    },
+    {
+      "color": "黄",
+      "attribute": "雷",
+      "effect": "帯電候補"
+    },
+    {
+      "color": "緑",
+      "attribute": "毒",
+      "effect": "中毒候補"
+    },
+    {
+      "color": "青",
+      "attribute": "氷",
+      "effect": "凍結候補"
+    },
+    {
+      "color": "藍",
+      "attribute": "音",
+      "effect": "怯み候補"
+    },
+    {
+      "color": "紫",
+      "attribute": "力場",
+      "effect": "力場ダメージ候補"
+    }
+  ],
+  "rainbowColorStatus": "前チャットの暫定案。橙・緑の差別化、効果辞書・属性との整合、採用する色別処理は未確定。",
+  "entries": [
+    {
+      "id": "draft-solar-sunlight",
+      "name": "陽光",
+      "ruby": "サンライト",
+      "rankProposal": 1,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF2: Dazzling Flash",
+      "effectDescription": "光を放ち前方の敵を眩ませる。",
+      "purpose": "妨害",
+      "targetProposal": "扇状",
+      "damageAttributeProposal": "光",
+      "effectProposal": "盲目（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→前方",
+        "note": "白金の小さな閃光が扇状に開き、細い光条が消える。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "既存の閃光との重複確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-heat",
+      "name": "太陽熱",
+      "ruby": "ソーラー・ヒート",
+      "rankProposal": 2,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Heat Metal",
+      "effectDescription": "敵の金属装備を加熱し、熱による継続的なダメージを与える。",
+      "purpose": "継続攻撃",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "炎",
+      "effectProposal": "金属装備の判定・継続ダメージ",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "対象中心",
+        "note": "装備表面を橙赤色に発光させ、立ち上る熱気と小さな火の粉を描く。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "装備材質判定・持続の実装確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-body",
+      "name": "太陽の衣",
+      "ruby": "ボディ・オブ・サン",
+      "rankProposal": 2,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Body of the Sun",
+      "effectDescription": "自身を炎で包み、近くの敵に炎ダメージを与える。",
+      "purpose": "持続攻撃",
+      "targetProposal": "自身周囲",
+      "damageAttributeProposal": "炎",
+      "effectProposal": "周囲への継続攻撃",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者中心",
+        "note": "金橙色の炎が身体の輪郭を包み、外周から小さな炎が立ち上る。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "既存の太陽の体との重複・周囲判定確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-searing-light",
+      "name": "焼灼光",
+      "ruby": "シアリング・ライト",
+      "rankProposal": 3,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Searing Light",
+      "effectDescription": "高熱の光線で敵を攻撃する。アンデッドへの追加効果を候補とする。",
+      "purpose": "攻撃",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "光・炎",
+      "effectProposal": "アンデッド特効（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→対象",
+        "note": "左で白金の光を短く収束し、細い白熱光線を右へ放つ。着点に橙の火花。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "既存の焼け付く光と照合",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-daylight",
+      "name": "白昼",
+      "ruby": "デイライト",
+      "rankProposal": 3,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 5: Daylight",
+      "effectDescription": "周囲を照らし、対応する闇の魔法を打ち消す。",
+      "purpose": "支援・解除",
+      "targetProposal": "指定範囲",
+      "damageAttributeProposal": "光",
+      "effectProposal": "闇の魔法解除",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定範囲中心",
+        "note": "短い収束の後、白い太陽状の光源が現れ、柔らかい光の輪を広げる。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "解除対象・持続時間は未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-shield",
+      "name": "陽光の盾",
+      "ruby": "ソーラー・シールド",
+      "rankProposal": 4,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Fire Shield",
+      "effectDescription": "炎の障壁を纏い、近接攻撃を受けた際に炎で反撃する。",
+      "purpose": "防御・反撃",
+      "targetProposal": "自身",
+      "damageAttributeProposal": "炎",
+      "effectProposal": "障壁・近接反撃",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者中心",
+        "note": "薄い金橙の曲面が形成され、外縁に炎が巡る。被弾時は短い反撃火花を別素材にする。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "障壁と反撃条件の実装確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-arrow",
+      "name": "太陽の矢",
+      "ruby": "デイブレイク・アロー",
+      "rankProposal": 4,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Daybreak Arrow",
+      "effectDescription": "武器や矢に太陽光の力を付与し、攻撃時に追加の光ダメージを与える。",
+      "purpose": "付与",
+      "targetProposal": "味方・装備",
+      "damageAttributeProposal": "光",
+      "effectProposal": "攻撃への光属性付与",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "武器・矢",
+        "note": "細い金白の光が矢尻から軸へ流れ、発射時に金色の尾を残す。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "付与対象と追加ダメージの記法確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-anger",
+      "name": "太陽の怒り",
+      "ruby": "アンガー・オブ・サン",
+      "rankProposal": 5,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Anger of the Noonday Sun",
+      "effectDescription": "自身を中心に強烈な太陽光を放ち、周囲の敵を眩ませる。",
+      "purpose": "妨害",
+      "targetProposal": "自身周囲",
+      "damageAttributeProposal": "光",
+      "effectProposal": "盲目（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者中心",
+        "note": "白金光を短く集め、放射状の強い光条と薄い光環を一気に広げる。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "ダメージ有無は未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-flame-strike",
+      "name": "陽炎柱",
+      "ruby": "フレイム・ストライク",
+      "rankProposal": 5,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Flame Strike",
+      "effectDescription": "上空から炎と神聖な光の柱を落とし、指定範囲の敵を攻撃する。",
+      "purpose": "攻撃",
+      "targetProposal": "指定範囲",
+      "damageAttributeProposal": "炎・光",
+      "effectProposal": "範囲攻撃",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "対象上空→地面",
+        "note": "上空の光環に短く溜め、白い芯を持つ太い金橙の火柱が急降下。地表へ炎が広がる。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "神聖力の扱い・既存炎柱との照合",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-sunbeam",
+      "name": "太陽光線",
+      "ruby": "サンビーム",
+      "rankProposal": 6,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 5 / PF1: Sunbeam",
+      "effectDescription": "強い太陽光線で直線上の敵を攻撃し、眩ませる。",
+      "purpose": "攻撃",
+      "targetProposal": "直線",
+      "damageAttributeProposal": "光",
+      "effectProposal": "貫通・盲目（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→前方",
+        "note": "左に小さな太陽を凝縮し、白金の太い光線を急速に放つ。縁の熱揺らぎと残光を消す。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "貫通・盲目の適用条件未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-solar-sunburst",
+      "name": "太陽爆発",
+      "ruby": "サンバースト",
+      "rankProposal": 7,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 5 / PF1: Sunburst",
+      "effectDescription": "太陽光の球体を爆発させ、広範囲の敵に光ダメージを与え、眩ませる。",
+      "purpose": "攻撃",
+      "targetProposal": "広範囲",
+      "damageAttributeProposal": "光",
+      "effectProposal": "範囲攻撃・盲目（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定地点中心",
+        "note": "金白の太陽球に光を収束し、急拡大する白熱球と放射光、金の余波を描く。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "既存の新星爆発・光系演出との照合",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonlight",
+      "name": "月光",
+      "ruby": "ムーンライト",
+      "rankProposal": 1,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF2: Moonbeam",
+      "effectDescription": "淡い月光を放ち、敵を眩ませる。",
+      "purpose": "妨害",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "光",
+      "effectProposal": "眩惑・盲目（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→対象",
+        "note": "細い銀白の光が短く伸び、淡い青の光粒が静かに消える。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "既存閃光との差別化",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonbeam",
+      "name": "月光柱",
+      "ruby": "ムーンビーム",
+      "rankProposal": 2,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 5: Moonbeam",
+      "effectDescription": "上空から銀白色の光柱を降ろし、範囲内の敵に光ダメージを与える。変身への効果は候補。",
+      "purpose": "継続攻撃",
+      "targetProposal": "指定範囲",
+      "damageAttributeProposal": "光",
+      "effectProposal": "継続攻撃・変身干渉（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "対象上空→地面",
+        "note": "銀色の細い柱が地表へ降り、青白い光粒がゆっくり流れる。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "発動と持続を分離・変身干渉確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonblade",
+      "name": "月刃",
+      "ruby": "ムーン・ブレード",
+      "rankProposal": 3,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Moon Blade",
+      "effectDescription": "月光の剣を生成し、光の刃で敵を攻撃する。",
+      "purpose": "生成・攻撃",
+      "targetProposal": "自身／単体",
+      "damageAttributeProposal": "光",
+      "effectProposal": "月光武器生成",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→対象",
+        "note": "短い収束で銀白の細い剣が形を取り、振り抜きに三日月状の光跡を残す。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "生成と斬撃の別素材候補・武器生成実装確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonlight-ray",
+      "name": "月光線",
+      "ruby": "ムーンライト・レイ",
+      "rankProposal": 3,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF2: Moonlight Ray",
+      "effectDescription": "冷気を帯びた月光線で敵を攻撃する。",
+      "purpose": "攻撃",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "光・氷",
+      "effectProposal": "冷気ダメージ",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→対象",
+        "note": "青白い点光を短く集めて細い銀色の光線を放ち、着点に霜状粒子が散る。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "複合属性の配分未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonbolt",
+      "name": "月撃",
+      "ruby": "ムーン・ボルト",
+      "rankProposal": 4,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Moon Bolt",
+      "effectDescription": "月光を浴びせ、敵の攻撃能力を低下させる。",
+      "purpose": "妨害",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "光",
+      "effectProposal": "攻撃能力低下",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "対象中心",
+        "note": "鋭い銀色の光が対象へ収束し、暗青の輪と粒子が下へ流れる。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "低下対象の能力値・期間未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonlust",
+      "name": "月の魅惑",
+      "ruby": "ムーン・ラスト",
+      "rankProposal": 4,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Moon Lust",
+      "effectDescription": "月の幻影を見せ、敵の精神を惑わせる。",
+      "purpose": "妨害",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "光（候補）",
+      "effectProposal": "精神干渉・魅了（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "対象周辺",
+        "note": "淡い紫銀の月影が浮かび、薄い同心環が静かに揺れて消える。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "魅了・行動制御の記法確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-touch",
+      "name": "月の刻印",
+      "ruby": "タッチ・オブ・ムーン",
+      "rankProposal": 4,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF2: Touch of the Moon",
+      "effectDescription": "対象へ月の印を刻み、精神に干渉する。",
+      "purpose": "妨害",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "光（候補）",
+      "effectProposal": "精神干渉（詳細未確定）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "対象中心",
+        "note": "額または胸の位置に銀色の三日月紋が浮かび、淡い光環を伴って明滅する。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "具体的な効果と持続未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonbow",
+      "name": "月弓",
+      "ruby": "ムーンボウ",
+      "rankProposal": 5,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Moonbow",
+      "effectDescription": "電撃を帯びた三つの光球を生成して放つ。",
+      "purpose": "攻撃",
+      "targetProposal": "対象",
+      "damageAttributeProposal": "雷・光（候補）",
+      "effectProposal": "電撃攻撃",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→対象",
+        "note": "左に三つの銀青色の光球を集め、細い電弧を引きながら右へ飛ばす。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "演出の三球と戦闘の攻撃回数は別・月虹とは区別",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-frenzy",
+      "name": "月狂",
+      "ruby": "ムーン・フレンジー",
+      "rankProposal": 5,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF2: Moon Frenzy",
+      "effectDescription": "味方を獣化させ、攻撃能力と移動能力を強化する。",
+      "purpose": "強化",
+      "targetProposal": "味方",
+      "damageAttributeProposal": "未確定",
+      "effectProposal": "変身・攻撃強化・移動強化",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "対象中心",
+        "note": "満月の紋と青白い光が対象を包み、輪郭に獣の影が一瞬重なる。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "変身・強化処理確認・ユニットを素材に焼き込まない",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-path",
+      "name": "月の道",
+      "ruby": "ムーン・パス",
+      "rankProposal": 5,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Moon Path",
+      "effectDescription": "月光で橋や通路を形成し、移動を補助する。",
+      "purpose": "移動支援",
+      "targetProposal": "指定経路",
+      "damageAttributeProposal": "光",
+      "effectProposal": "通路生成・移動補助",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定経路",
+        "note": "青銀色の薄い板が左から右へ連なり、縁を光粒がゆっくり流れる。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "地形・通路生成の実装確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-veil",
+      "name": "月食",
+      "ruby": "ルナ・ヴェイル",
+      "rankProposal": 6,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Lunar Veil",
+      "effectDescription": "周囲を暗くし、変身能力を妨害する。",
+      "purpose": "妨害",
+      "targetProposal": "指定範囲",
+      "damageAttributeProposal": "闇・光（候補）",
+      "effectProposal": "暗化・変身妨害",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定範囲上空",
+        "note": "銀の満月を暗い円盤が覆い、赤銅色の細い縁と暗い半透明の幕が残る。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "変身妨害の条件・範囲未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonburst",
+      "name": "月光爆発",
+      "ruby": "ムーンバースト",
+      "rankProposal": 7,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF2: Moonburst",
+      "effectDescription": "冷気を帯びた月光の球体を爆発させ、広範囲の敵を攻撃する。",
+      "purpose": "攻撃",
+      "targetProposal": "広範囲",
+      "damageAttributeProposal": "光・氷",
+      "effectProposal": "範囲攻撃",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定地点中心",
+        "note": "銀青の満月球を凝縮し、強く破裂させて青白い光環と氷晶の粒子を拡散する。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "凍結等の追加状態は未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-lunar-moonfire",
+      "name": "月焔",
+      "ruby": "ムーンファイア",
+      "rankProposal": 7,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Moonfire",
+      "effectDescription": "白銀の炎状の月光を放射し、敵を攻撃して変身や幻影を暴く。",
+      "purpose": "攻撃・解除",
+      "targetProposal": "前方範囲",
+      "damageAttributeProposal": "光（候補）",
+      "effectProposal": "変身・幻影の看破（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→前方",
+        "note": "短い収束後に銀白の炎状光を強く放射し、淡い青の残光を消す。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "炎属性は見た目から自動付与しない・看破実装確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-color-spray",
+      "name": "七彩閃光",
+      "ruby": "カラー・スプレー",
+      "rankProposal": 1,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Color Spray",
+      "effectDescription": "七色の光を放射し、敵を眩ませる。気絶も候補。",
+      "purpose": "妨害",
+      "targetProposal": "前方範囲",
+      "damageAttributeProposal": "光",
+      "effectProposal": "盲目・気絶（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→前方",
+        "note": "七色の細い光条が短く扇状に開き、すばやく薄れる。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "既存閃光・光分光との照合",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-rainbow-beam",
+      "name": "虹光線",
+      "ruby": "レインボー・ビーム",
+      "rankProposal": 2,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Rainbow Beam",
+      "effectDescription": "虹色の光線を放ち、色に応じた属性で敵を攻撃する。",
+      "purpose": "攻撃",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "色別属性（候補）",
+      "effectProposal": "ランダム属性（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→対象",
+        "note": "細い虹色の光線を右へ放つ。色別の着弾表現を分離できるようにする。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "ランダム属性の実装と色対応未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-rainbow-blast",
+      "name": "虹光撃",
+      "ruby": "レインボー・ブラスト",
+      "rankProposal": 3,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Rainbow Blast",
+      "effectDescription": "複数属性のエネルギーを一本の光線に束ねて攻撃する。",
+      "purpose": "攻撃",
+      "targetProposal": "直線（候補）",
+      "damageAttributeProposal": "複合属性（候補）",
+      "effectProposal": "複合属性攻撃",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→前方",
+        "note": "異なる色の光を短く収束させ、螺旋状に束ねた虹色の光線を放つ。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "属性数・配分未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-rainbow-pattern",
+      "name": "虹の幻影",
+      "ruby": "レインボー・パターン",
+      "rankProposal": 4,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Rainbow Pattern",
+      "effectDescription": "虹色の模様を展開し、敵を魅了する。",
+      "purpose": "妨害",
+      "targetProposal": "指定範囲",
+      "damageAttributeProposal": "光",
+      "effectProposal": "魅了（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定範囲中心",
+        "note": "七色の半透明な曲線が空中で組み合わさり、ゆっくり流動する。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "魅了の挙動・解除条件未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-ray",
+      "name": "七彩光線",
+      "ruby": "プリズマティック・レイ",
+      "rankProposal": 5,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Prismatic Ray",
+      "effectDescription": "虹色の光線を放ち、色ごとに異なる特殊効果を与える。",
+      "purpose": "攻撃・妨害",
+      "targetProposal": "単体",
+      "damageAttributeProposal": "色別属性（候補）",
+      "effectProposal": "ランダム特殊効果（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→対象",
+        "note": "多面体のプリズムに光を集め、選択色の強い光線を一気に解放する。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "色選択・状態効果の実装確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-eye",
+      "name": "七彩の眼",
+      "ruby": "プリズマティック・アイ",
+      "rankProposal": 5,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 3.5: Prismatic Eye",
+      "effectDescription": "浮遊する虹色の眼を生成し、光線を発射させる。",
+      "purpose": "生成・攻撃",
+      "targetProposal": "対象",
+      "damageAttributeProposal": "色別属性（候補）",
+      "effectProposal": "生成物・光線攻撃",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者周辺→対象",
+        "note": "虹の虹彩を持つ浮遊光球が形成され、中央から光線を放つ。待機は別素材候補。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "生成物の攻撃回数・持続は未確定",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-spray",
+      "name": "七彩放射",
+      "ruby": "プリズマティック・スプレー",
+      "rankProposal": 6,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 5 / PF1: Prismatic Spray",
+      "effectDescription": "七色の光線を扇状に放ち、色に応じた属性や特殊効果を与える。",
+      "purpose": "攻撃・妨害",
+      "targetProposal": "前方範囲",
+      "damageAttributeProposal": "色別属性（候補）",
+      "effectProposal": "色別特殊効果（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→前方",
+        "note": "白い中心光に色を収束し、七色の鋭い光線を扇状に急展開する。",
+        "loopCandidate": false,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": false,
+        "materialId": null
+      },
+      "review": "色数を攻撃回数に変換しない",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-wall",
+      "name": "七彩障壁",
+      "ruby": "プリズマティック・ウォール",
+      "rankProposal": 6,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "D&D 5 / PF1: Prismatic Wall",
+      "effectDescription": "七層の虹色の壁を形成し、通過や攻撃を阻害する。",
+      "purpose": "防御・妨害",
+      "targetProposal": "指定地点",
+      "damageAttributeProposal": "未確定",
+      "effectProposal": "障壁・層別効果（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定地点・垂直面",
+        "note": "薄い七色の光膜が順に重なり、各層の縁がゆっくり明滅する。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "層別の解除・通過効果・障壁実装確認",
+      "status": "design-draft",
+      "csRow": null
+    },
+    {
+      "id": "draft-prism-sphere",
+      "name": "七彩結界",
+      "ruby": "プリズマティック・スフィア",
+      "rankProposal": 7,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "PF1: Prismatic Sphere",
+      "effectDescription": "七色の球状結界で対象を包み、外部からの攻撃や侵入を阻害する。",
+      "purpose": "防御・妨害",
+      "targetProposal": "対象周辺",
+      "damageAttributeProposal": "未確定",
+      "effectProposal": "結界・層別効果（候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "対象中心",
+        "note": "七色の薄い球殻が順に展開し、表面に光の干渉模様が流れる。中心は透過。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null
+      },
+      "review": "七層の実際の防御・解除処理は別途設計",
+      "status": "design-draft",
+      "csRow": null
+    }
+  ]
+}
