@@ -23,7 +23,7 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,21);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-style-1"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-distinct-1"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
@@ -49,3 +49,6 @@ for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"
 assert.equal(draft.entries.filter(e=>e.visual.productionStatus==="reference-approved").length,2);
 for(const e of draft.entries.filter(e=>e.visual.productionStatus==="reference-style-trial")){const s=catalog.sources["magic-trial-"+e.id.slice(6)];if(!e.id.startsWith("draft-prism-"))assert.ok(s.includes("float fieldFalloff("));assert.ok(s.includes("v.a*=1.-smoothstep(.84,1."));}
 for(const id of ["magic-trial-solar-sunburst","magic-trial-lunar-moonburst"]){const s=catalog.sources[id];assert.ok(s.includes(".301*mix(.15,1.,form)"));assert.ok(s.includes("fieldExplosion(v,p,q,t,"));}
+
+// Solar spell silhouettes must be distinct, not repeated fieldAura calls.
+for(const [key,marker] of Object.entries({"solar-sunlight":"float cone=","solar-heat":"float patches=","solar-body":"float tongue=","solar-shield":"float panel=","solar-shining-veil":"float curtain="})){for(const r of rows.filter(x=>x.designId==="draft-"+key)){const s=catalog.sources[r.id];const main=s.slice(s.indexOf("void main()"));assert.ok(main.includes(marker));assert.ok(!main.includes("fieldAura(v,p,"));}}
