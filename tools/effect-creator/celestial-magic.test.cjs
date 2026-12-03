@@ -23,7 +23,7 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,15);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-solar-soft-edge-1"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-body-70-1"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
@@ -37,7 +37,10 @@ for(const id of ["magic-trial-lunar-lunafeel","magic-trial-lunar-lunafeel-sustai
 for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(!s.includes("float filament=band(d,"));assert.ok(!s.includes("add(v,hot,prominence"));assert.ok(s.includes("float halo="));assert.ok(s.includes("add(v,pale,band(d,1.006,.030)"));assert.ok(s.includes("float mistEnvelope="));assert.ok(s.includes("add(v,pale,rayMask*"));}
 
 // Solar reference: smaller sphere, axial rotation, extended independent light extent.
-for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float r=.38*uBodyRadius"));assert.ok(s.includes("vec3 bodyRot="));assert.ok(s.includes("float lightReach=1./max(.1,uSize)"));assert.ok(s.includes("smoothstep(.96,1.,max(abs(vUv.x-.5)"));assert.ok(!s.includes("vec2 uv=surf*12.+osc*.62"));assert.ok(!s.includes("float prominence="));}
+for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float r=.301*uBodyRadius"));assert.ok(s.includes("vec3 bodyRot="));assert.ok(s.includes("float lightReach=1./max(.1,uSize)"));assert.ok(s.includes("smoothstep(.96,1.,max(abs(vUv.x-.5)"));assert.ok(!s.includes("vec2 uv=surf*12.+osc*.62"));assert.ok(!s.includes("float prominence="));}
 
 // Solar outer light fades progressively rather than ending at a circular shell.
 for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float lightMask=1.-smoothstep(.43,1.045,rho+uneven)"));assert.ok(s.includes("lightMask*=1.-smoothstep(.88,1.,frameDistance)"));assert.ok(!s.includes("float lightMask=1.-smoothstep(.89,1.015"));}
+
+// Both celestial fields share the 70% body radius and soft outer light envelope.
+for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain","magic-trial-lunar-lunafeel","magic-trial-lunar-lunafeel-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float r=.301*uBodyRadius"));assert.ok(s.includes("float lightMask=1.-smoothstep(.43,1.045,rho+uneven)"));assert.ok(s.includes("float lightReach=1./max(.1,uSize)"));}
