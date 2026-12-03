@@ -12178,6 +12178,64 @@ vec4 effect(vec2 p,float t,float q){
  }
 }
 
+
+/* Celestial field reference pair v1 — new trial, no changes to earlier shaders. */
+{
+ const celestialFieldRecords=[
+  {
+    "id": "magic-trial-solar-sunrise",
+    "designId": "draft-solar-sunrise",
+    "name": "太陽は昇る",
+    "ruby": "サンライズ",
+    "lv": 6,
+    "attribute": "太陽",
+    "sourceSeries": "太陽",
+    "action": "A",
+    "mode": "celestial-field",
+    "duration": 2.3,
+    "sustain": 3,
+    "color": "#ffd371",
+    "placement": "指定範囲上空→地面",
+    "note": "上空の光粒が収束し、立体的な白金の太陽が形成される。表面の粒状対流、金橙のコロナ、降り注ぐ熱光線、地表の柔らかな照射域。発動末尾から同じ完成状態の持続へ接続する。",
+    "description": "上空に太陽を生成し、炎・光の持続範囲攻撃を行う。",
+    "effect": "炎・光の継続攻撃・閃光（旧データ参照候補）",
+    "condition": "取得項目候補：太陽（正式条件未確定）",
+    "data": "属性案：炎・光 / 継続攻撃 / 戦闘数値未設定（旧数値は制作候補JSON参照）",
+    "reference": "ユーザー提示の旧太陽の領域データ"
+  },
+  {
+    "id": "magic-trial-lunar-lunafeel",
+    "designId": "draft-lunar-lunafeel",
+    "name": "月は満ちる",
+    "ruby": "ルナフィール",
+    "lv": 6,
+    "attribute": "月",
+    "sourceSeries": "月",
+    "action": "A",
+    "mode": "celestial-field",
+    "duration": 2.3,
+    "sustain": 3,
+    "color": "#9ecbff",
+    "placement": "指定範囲上空→地面",
+    "note": "上空の銀白光が収束し、海とクレーターを持つ立体的な満月が形成される。柔らかい月光、青白い霜粒、地表の淡い冷気光を持続。発動末尾から同じ完成状態の持続へ接続する。",
+    "description": "上空に満月を生成し、氷・光の持続範囲攻撃を行う。",
+    "effect": "氷・光の継続攻撃・閃光（旧データ参照候補）",
+    "condition": "取得項目候補：月（正式条件未確定）",
+    "data": "属性案：氷・光 / 継続攻撃 / 戦闘数値未設定（旧数値は制作候補JSON参照）",
+    "reference": "ユーザー提示の旧月の領域データ"
+  }
+];
+ const celestialFieldSource="\n// 天体領域・基準試作 v1 / SIDE / 透過 / 発動・持続ペア\nvarying vec2 vUv;\nuniform float uTime,uProgress,uSize,uGlow,uSeed,uAspect,uDuration;\nuniform vec2 uResolution;\nuniform vec3 uColor,uCore;\n// @param uBodyRadius 1 0.75 1.12 0.01\nuniform float uBodyRadius;\n// @param uRayStrength 1 0 1.6 0.05\nuniform float uRayStrength;\n// @param uCoronaStrength 1 0 1.5 0.05\nuniform float uCoronaStrength;\n// @param uGroundLight 1 0 1.5 0.05\nuniform float uGroundLight;\nconst float TAU=6.28318530718;\nfloat sat(float x){return clamp(x,0.,1.);}\nfloat sq(float x){return x*x;}\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+uSeed*.013)*43758.5453);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}\nfloat fb(vec2 p){return .55*noise(p)+.28*noise(p*2.03)+.12*noise(p*4.07)+.05*noise(p*8.13);}\nfloat spot(vec2 p,float r){return exp(-3.*dot(p,p)/max(.0001,r*r));}\nfloat band(float x,float c,float w){return exp(-sq((x-c)/max(.001,w)));}\nfloat wnd(float x,float a,float b,float w){return smoothstep(a-w,a,x)*(1.-smoothstep(b,b+w,x));}\nvoid add(inout vec4 v,vec3 c,float a){a=sat(a);float n=a+v.a*(1.-a);v.rgb=(c*a+v.rgb*v.a*(1.-a))/max(.00001,n);v.a=n;}\nfloat crater(vec2 p,vec2 center,float r){float d=length(p-center)/r;return -.22*(1.-smoothstep(.45,.93,d))+.15*band(d,.94,.12)+.035*band(d,1.18,.21);}\nfloat crescentCrystal(vec2 p,float r){float a=atan(p.y,p.x),d=length(p);return (1.-smoothstep(r*.42,r,d))*pow(abs(cos(a*3.)),14.);}\nvoid main(){\n vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);\n float q=sat(uProgress);\n // Exact phase match: completed activation uses t=0 at q=1; sustain starts/ends at phase 0.\n float t=SUSTAIN?fract(uTime):fract(q);\n float form=SUSTAIN?1.:smoothstep(.16,.67,q);\n float light=SUSTAIN?1.:smoothstep(.57,.91,q);\n float charge=SUSTAIN?0.:smoothstep(.015,.15,q)*(1.-smoothstep(.20,.54,q));\n vec2 osc=vec2(cos(TAU*t),sin(TAU*t));\n vec2 center=vec2(0.,.43);\n float r=.265*uBodyRadius*mix(.13,1.,form);\n vec2 z=(p-center)/max(.025,r);\n float d=length(z),a=atan(z.y,z.x);\n vec3 pale=mix(uColor,uCore,.70);\n vec3 hot=mix(uColor,vec3(1.,.34,.055),.64);\n vec3 lightCol=SOLAR?mix(uColor,hot,.25):mix(uColor,vec3(.66,.83,1.),.36);\n vec4 v=vec4(0.);\n // Ground and atmosphere: no solid background, no baked-in character.\n vec2 floorp=(p-vec2(0.,-.70))/vec2(1.,.22);\n float fr=length(floorp);\n float ground=spot(floorp,.82)*.26+band(fr,.69,.075)*.18;\n float ripple=band(fr,.22+.48*(.5+.5*cos(TAU*t)),.045)*.10;\n add(v,lightCol,(ground+ripple)*light*uGroundLight);\n float depth=clamp((center.y-p.y)/1.13,0.,1.);\n float reach=wnd(p.y,-.73,center.y-.05,.075);\n float width=mix(.14,.71,depth);\n float fall=1.-smoothstep(width*.58,width,abs(p.x));\n float fog=fb(vec2(p.x*5.,p.y*9.)+osc*.38);\n float rayA=0.,rayB=0.;\n for(int i=0;i<9;i++){\n  float k=float(i),s=(k-4.)/4.;\n  float bend=SOLAR?.022*sin(depth*12.+k+TAU*t):.009*sin(depth*8.+k+TAU*t);\n  float cx=s*mix(.13,.62,depth)+bend*depth;\n  float rw=mix(.018,.066,depth)*(.78+.28*sin(k*2.3));\n  float pulse=.70+.30*sin(TAU*t+k*1.1)*sin(TAU*t+k*1.1);\n  rayA+=exp(-sq((p.x-cx)/max(.01,rw*1.7)))*pulse*.065;\n  rayB+=exp(-sq((p.x-cx)/max(.006,rw*.56)))*pulse*.050;\n }\n add(v,lightCol,reach*fall*(.075+.10*fog+rayA)*light*uRayStrength);\n add(v,pale,reach*fall*rayB*light*uRayStrength);\n // Individual material-specific particles, periodic paths with a fade at wrapping.\n for(int i=0;i<24;i++){\n  float k=float(i),h=hash(vec2(k,12.)),ph=fract(t*(i<12?1.:2.)+hash(vec2(k,5.)));\n  float y=mix(center.y-.16,-.69,ph);\n  float spread=mix(.10,.60,ph);\n  float x=(h*2.-1.)*spread+.025*sin(TAU*t+k);\n  float fade=smoothstep(0.,.12,ph)*(1.-smoothstep(.83,1.,ph));\n  vec2 v0=p-vec2(x,y);float sz=.013+.011*hash(vec2(k,8.));\n  float particle=SOLAR?spot(v0*vec2(1.,.64),sz*1.5):crescentCrystal(v0,sz*1.8);\n  add(v,SOLAR?mix(hot,pale,h):pale,particle*fade*light*.70*uRayStrength);\n }\n // Accumulation stage with inward travelling motes. Disappears before loop.\n for(int i=0;i<20;i++){\n  float k=float(i),ang=k*TAU/20.+hash(vec2(k,4.))*.35;\n  float dist=mix(.43,.04,smoothstep(.03,.52,q))*(.65+.35*hash(vec2(k,3.)));\n  vec2 m=center+vec2(cos(ang),sin(ang))*dist;\n  add(v,pale,spot(p-m,.026)*charge*.88);\n }\n add(v,pale,spot(p-center,.14)*charge*.45);\n // Halo and corona. Kept within the output frame; moon is softly lit, not a blue sun.\n float halo=exp(-sq(max(0.,d-1.)/(SOLAR?.32:.22)))*(1.-smoothstep(1.34,1.66,d));\n add(v,SOLAR?hot:uColor,halo*(SOLAR?.52:.24)*form*uCoronaStrength);\n if(SOLAR){\n  float ray=pow(.5+.5*sin(a*17.+2.*sin(a*5.+TAU*t)),7.);\n  float flow=fb(vec2(cos(a)*7.,sin(a)*7.)+osc*.6);\n  float len=1.18+.37*flow;\n  float prominence=ray*wnd(d,.97,len,.10);\n  float filament=band(d,1.07+.13*sin(a*7.+TAU*t),.025)*(.3+.7*ray);\n  add(v,hot,(prominence*.79+filament*.66)*form*uCoronaStrength);\n  add(v,pale,band(d,1.006,.030)*form*.72*uCoronaStrength);\n }else{\n  add(v,uColor,band(d,1.025,.055)*form*.45*uCoronaStrength);\n  add(v,pale,band(d,1.004,.015)*form*.35*uCoronaStrength);\n }\n // Spherical disk with mapped material, full moon faces the viewer.\n float disk=(1.-smoothstep(.977,1.01,d))*form;\n float nz=sqrt(max(0.,1.-dot(z,z)));\n vec2 surf=z/(.72+.28*nz);\n if(SOLAR){\n  vec2 uv=surf*12.+osc*.62;\n  float n=fb(uv),gran=noise(uv*3.2),fine=noise(uv*7.1);\n  float convection=smoothstep(.22,.76,n*.72+gran*.20+fine*.08);\n  float filament=.5+.5*sin(surf.x*18.+surf.y*13.+n*9.+TAU*t);\n  float emiss=.36+.48*convection+.11*filament;\n  vec3 col=mix(hot,pale,clamp(emiss+.09*nz,0.,1.));\n  col=mix(col,hot,(1.-nz)*.24);\n  add(v,col,disk);\n }else{\n  // Stable geography, layered maria and distinct crater rims; no spinning surface.\n  float m=fb(surf*3.7+vec2(9.1,4.4));\n  float mare=smoothstep(.34,.58,m);\n  float micro=fb(surf*23.+vec2(7.3,8.5));\n  float cr=crater(surf,vec2(-.36,.24),.19)+crater(surf,vec2(.28,-.33),.16)+crater(surf,vec2(.37,.27),.105)+crater(surf,vec2(-.17,-.48),.085)+crater(surf,vec2(.06,.48),.075)+crater(surf,vec2(-.58,-.12),.11);\n  float albedo=clamp(.91-.28*mare+.13*(micro-.5)+cr,.35,1.);\n  float lighting=.65+.35*nz;\n  vec3 col=mix(uColor,pale,albedo)*lighting;\n  add(v,col,disk);\n }\n // Smooth fade at frame edge even when editing output scale. At defaults the geometry fits.\n float edge=1.-smoothstep(.91,1.,max(abs(vUv.x-.5),abs(vUv.y-.5))*2.);\n v.a=sat(v.a*(.78+.36*uGlow))*edge;\n gl_FragColor=v;\n}\n";
+ for(const item of celestialFieldRecords){
+  const r={...item,row:null,trial:true,draft:true,inferred:false,loop:false,variant:"activation",baseId:item.id,formationDraft:true,referenceVersion:"celestial-field-v1"};
+  if(records.some(x=>x.id===r.id))throw Error("duplicate celestial field ID "+r.id);
+  const make=sustain=>celestialFieldSource.replaceAll("SOLAR",item.attribute==="太陽"?"true":"false").replaceAll("SUSTAIN",sustain?"true":"false");
+  records.push(r);sources[r.id]=make(false);
+  rows[r.id]={row:null,name:r.name,ruby:r.ruby,original:"制作案（CS未登録）："+r.description,data:r.data,condition:r.condition,effect:r.effect,description:r.description+"\n参照："+r.reference+"\nエフェクト制作："+r.note};
+  const s={...r,id:r.id+"-sustain",name:r.name+"（持続）",loop:true,variant:"sustain",duration:item.sustain,formationDraft:false,note:r.note+" 完成状態のループ（再形成しない）。"};records.push(s);sources[s.id]=make(true);
+ }
+}
+
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
 return {records,rows,sources,code:resolvedCode,activationSource};
 })();

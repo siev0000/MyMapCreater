@@ -8,7 +8,8 @@
     "戦闘効果と制作備考を分離。効果案は正式なCS K列記法ではない。Rank・属性配分・威力・消費・範囲・ターン数・実装可否は未確定。",
     "Lv3以上は短い溜め、Lv4以上の攻撃は強い解放。支援・防御・持続に爆発を強制しない。横視点は左→右、背景透過、ユニットを焼き込まない。",
     "色数・光球数・素材尺から戦闘回数や威力を算出しない。CS行番号、実行アニメID、音源IDを仮造しない。既存魔法・GLSL・保存差分・原本は維持。",
-    "太陽は炎・光、月は氷（冷気）・光を基本属性とするユーザー確定方針。属性配分案をdamageAllocationProposal、ダメージ適用の候補をdamageApplicationProposalに記録。支援・妨害の見た目の属性とダメージの有無は別。"
+    "太陽は炎・光、月は氷（冷気）・光を基本属性とするユーザー確定方針。属性配分案をdamageAllocationProposal、ダメージ適用の候補をdamageApplicationProposalに記録。支援・妨害の見た目の属性とダメージの有無は別。",
+    "旧データから承認済み8魔法を追加候補として保存（太陽14・月17・虹関連10、計41）。まず太陽は昇る・月は満ちるの2種を基準試作、残る6種は基準素材の目視承認後に制作。旧Rank・数値はlegacyReferenceに分離。"
   ],
   "rainbowColorProposal": [
     {
@@ -1471,6 +1472,391 @@
       "status": "design-draft",
       "csRow": null,
       "damageApplicationProposal": "undecided",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
+    },
+    {
+      "id": "draft-solar-metal",
+      "name": "太陽の金属",
+      "ruby": "サンメタル",
+      "rankProposal": 2,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "ユーザー提示の旧太陽の領域データ",
+      "legacyReference": {
+        "rank": 2,
+        "data": "効果時間3t 攻撃手段:武器1 炎+30 追加威力:魔力 と太陽属性を付与する。",
+        "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
+      },
+      "effectDescription": "武器に炎属性を付与する。",
+      "purpose": "武器付与",
+      "targetProposal": "武器",
+      "damageAttributeProposal": "炎",
+      "effectProposal": "炎属性付与",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "武器",
+        "note": "武器の周囲に赤熱光・金色の粒子。武器本体を焼き込まない。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null,
+        "productionStatus": "planned-after-reference-approval"
+      },
+      "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
+      "status": "design-draft",
+      "csRow": null,
+      "damageApplicationProposal": "weapon-imbue",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
+    },
+    {
+      "id": "draft-lunar-metal",
+      "name": "月の金属",
+      "ruby": "ルナメタル",
+      "rankProposal": 2,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "ユーザー提示の旧月の領域データ",
+      "legacyReference": {
+        "rank": 2,
+        "data": "効果時間3t 攻撃手段:武器1 氷+30 追加威力:魔力 と月属性を付与する。",
+        "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
+      },
+      "effectDescription": "武器に氷属性を付与する。",
+      "purpose": "武器付与",
+      "targetProposal": "武器",
+      "damageAttributeProposal": "氷",
+      "effectProposal": "氷属性付与",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "武器",
+        "note": "武器の周囲に銀白光・冷気・霜。武器本体を焼き込まない。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null,
+        "productionStatus": "planned-after-reference-approval"
+      },
+      "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
+      "status": "design-draft",
+      "csRow": null,
+      "damageApplicationProposal": "weapon-imbue",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
+    },
+    {
+      "id": "draft-lunar-moonrise-arrow",
+      "name": "月の出の矢",
+      "ruby": "ムーンライズ・アロー",
+      "rankProposal": 4,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "ユーザー提示の旧月の領域データ",
+      "legacyReference": {
+        "rank": 4,
+        "data": "条件:射撃 氷+15 光+15 特攻:1 (合成/キメラ体) 判定:魔力",
+        "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
+      },
+      "effectDescription": "射撃に氷・光属性を付与する。",
+      "purpose": "射撃付与",
+      "targetProposal": "射撃攻撃",
+      "damageAttributeProposal": "氷・光",
+      "effectProposal": "射撃への属性付与",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "武器・矢",
+        "note": "矢に沿う銀白光と霜の尾。月弓の光球とは区別。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null,
+        "productionStatus": "planned-after-reference-approval"
+      },
+      "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
+      "status": "design-draft",
+      "csRow": null,
+      "damageApplicationProposal": "weapon-imbue",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
+    },
+    {
+      "id": "draft-prism-blazing-rainbow",
+      "name": "輝く虹",
+      "ruby": "ブレイジング・レインボー",
+      "rankProposal": 5,
+      "sourceSeriesProposal": null,
+      "acquisition": {
+        "candidateItems": [
+          "太陽",
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "ユーザー提示の旧太陽・月の領域データ",
+      "legacyReference": {
+        "rank": 6,
+        "data": "攻撃手段:魔法 閃光+45 ノックバック+45 射程:40m 効果:虹の橋 判定:魔力 魔防 魔力 (雨水と光を合わせて虹に変える。発射された虹は対象を押しのけて橋を掛ける。橋は脚をかけて歩くことが出来る。)",
+        "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
+      },
+      "effectDescription": "虹を放って対象を押しのけ、歩行可能な虹の橋を形成する。",
+      "purpose": "妨害・移動補助",
+      "targetProposal": "指定経路",
+      "damageAttributeProposal": "光",
+      "effectProposal": "閃光・吹き飛ばし・虹の橋生成",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者→指定経路",
+        "note": "虹の発射と橋の形成、持続用の橋を分離。地形処理は別。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null,
+        "productionStatus": "planned-after-reference-approval"
+      },
+      "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
+      "status": "design-draft",
+      "csRow": null,
+      "damageApplicationProposal": "none",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
+    },
+    {
+      "id": "draft-solar-sunrise",
+      "name": "太陽は昇る",
+      "ruby": "サンライズ",
+      "rankProposal": 6,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "ユーザー提示の旧太陽の領域データ",
+      "legacyReference": {
+        "rank": 5,
+        "data": "効果時間6t 炎+15 光+10 閃光+50 射程:100m 着弾範囲:太陽50m 判定:魔力 魔防 魔力",
+        "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
+      },
+      "effectDescription": "上空に太陽を生成し、炎・光の持続範囲攻撃を行う。",
+      "purpose": "持続範囲攻撃",
+      "targetProposal": "指定範囲",
+      "damageAttributeProposal": "炎・光",
+      "effectProposal": "炎・光の継続攻撃・閃光（旧データ参照候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定範囲上空→地面",
+        "note": "上空の光粒が収束し、立体的な白金の太陽が形成される。表面の粒状対流、金橙のコロナ、降り注ぐ熱光線、地表の柔らかな照射域。発動末尾から同じ完成状態の持続へ接続する。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null,
+        "productionStatus": "reference-v1-trial"
+      },
+      "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。太陽/月の共通基準素材として目視承認後に他へ展開。",
+      "status": "design-draft",
+      "csRow": null,
+      "damageApplicationProposal": "periodic",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
+    },
+    {
+      "id": "draft-lunar-lunafeel",
+      "name": "月は満ちる",
+      "ruby": "ルナフィール",
+      "rankProposal": 6,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "ユーザー提示の旧月の領域データ",
+      "legacyReference": {
+        "rank": 5,
+        "data": "効果時間6t 氷+15 光+10 閃光+50 射程:100m 着弾範囲:月50m 判定:魔力 魔防 魔力",
+        "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
+      },
+      "effectDescription": "上空に満月を生成し、氷・光の持続範囲攻撃を行う。",
+      "purpose": "持続範囲攻撃",
+      "targetProposal": "指定範囲",
+      "damageAttributeProposal": "氷・光",
+      "effectProposal": "氷・光の継続攻撃・閃光（旧データ参照候補）",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "指定範囲上空→地面",
+        "note": "上空の銀白光が収束し、海とクレーターを持つ立体的な満月が形成される。柔らかい月光、青白い霜粒、地表の淡い冷気光を持続。発動末尾から同じ完成状態の持続へ接続する。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null,
+        "productionStatus": "reference-v1-trial"
+      },
+      "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。太陽/月の共通基準素材として目視承認後に他へ展開。",
+      "status": "design-draft",
+      "csRow": null,
+      "damageApplicationProposal": "periodic",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
+    },
+    {
+      "id": "draft-solar-shining-veil",
+      "name": "陽光の帳",
+      "ruby": "シャイニング・ベール",
+      "rankProposal": 7,
+      "sourceSeriesProposal": "太陽",
+      "acquisition": {
+        "candidateItems": [
+          "太陽"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "ユーザー提示の旧太陽の領域データ",
+      "legacyReference": {
+        "rank": 10,
+        "data": "効果時間10t 攻撃手段:肉体 炎+10 光+10 魔法ガード+10 炎軽減+25 闇軽減+25 判定:魔力",
+        "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
+      },
+      "effectDescription": "炎・光属性を攻撃に付与し、魔法防御と炎・闇耐性を強化する。",
+      "purpose": "強化・防御",
+      "targetProposal": "自身",
+      "damageAttributeProposal": "炎・光",
+      "effectProposal": "攻撃付与・魔法防御・炎/闇耐性強化",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者中心",
+        "note": "金色の光と炎の衣。半透明の帳をユニットに重ねる。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null,
+        "productionStatus": "planned-after-reference-approval"
+      },
+      "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
+      "status": "design-draft",
+      "csRow": null,
+      "damageApplicationProposal": "weapon-imbue",
+      "damageAllocationProposal": null,
+      "damageAllocationStatus": "未設定"
+    },
+    {
+      "id": "draft-lunar-moonlight-veil",
+      "name": "月光の帳",
+      "ruby": "ムーンライトベール",
+      "rankProposal": 7,
+      "sourceSeriesProposal": "月",
+      "acquisition": {
+        "candidateItems": [
+          "月"
+        ],
+        "logic": null,
+        "formalCondition": null
+      },
+      "reference": "ユーザー提示の旧月の領域データ",
+      "legacyReference": {
+        "rank": 10,
+        "data": "効果時間10t 攻撃手段:肉体 氷+10 光+10 魔法ガード+10 氷軽減+25 闇軽減+25 判定:魔力",
+        "notice": "旧仕様の保存用。現行戦闘数値・正式な取得条件ではない。"
+      },
+      "effectDescription": "氷・光属性を攻撃に付与し、魔法防御と氷・闇耐性を強化する。",
+      "purpose": "強化・防御",
+      "targetProposal": "自身",
+      "damageAttributeProposal": "氷・光",
+      "effectProposal": "攻撃付与・魔法防御・氷/闇耐性強化",
+      "combatData": {
+        "power": null,
+        "ap": null,
+        "mp": null,
+        "range": null,
+        "attackCount": null,
+        "turns": null
+      },
+      "visual": {
+        "placement": "術者中心",
+        "note": "銀白の光と冷気の衣。半透明の帳をユニットに重ねる。",
+        "loopCandidate": true,
+        "durationSeconds": null,
+        "activationAndSustainSeparate": true,
+        "materialId": null,
+        "productionStatus": "planned-after-reference-approval"
+      },
+      "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
+      "status": "design-draft",
+      "csRow": null,
+      "damageApplicationProposal": "weapon-imbue",
       "damageAllocationProposal": null,
       "damageAllocationStatus": "未設定"
     }

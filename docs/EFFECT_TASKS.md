@@ -74,4 +74,4 @@
 
 - 効果音v11：風23基本＋持続9＋比較12の個別初期割当。試聴未確認。次は水。
 
-- **EFX-CELESTIAL-MAGIC-DRAFT**：候補JSON33件に基づくGLSL初期試作46素材（発動/単発33、持続13）・選択リスト接続。太陽=炎・光、月=氷・光、虹=制作分類のみ。CS未登録。次は実WebGL・目視・端切れ・出力・個別調整・音割当。 [候補JSON](../tools/effect-creator/drafts/celestial-magic.json)。既存物理優先作業は変更しない。
+- **EFX-CELESTIAL-MAGIC-DRAFT**：候補41魔法、初期GLSL35魔法・50素材。優先：Rank6 太陽は昇る・月は満ちるの基準試作v1（発動/持続4素材）を目視調整・承認後に残り6候補/既存太陽月へ展開。ゲーム上の正式取得条件・CS重複・戦闘数値・実描画・音・出力未確認。 [候補JSON](../tools/effect-creator/drafts/celestial-magic.json)。既存物理優先作業は変更しない。
