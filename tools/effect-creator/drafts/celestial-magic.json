@@ -9,7 +9,8 @@
     "Lv3以上は短い溜め、Lv4以上の攻撃は強い解放。支援・防御・持続に爆発を強制しない。横視点は左→右、背景透過、ユニットを焼き込まない。",
     "色数・光球数・素材尺から戦闘回数や威力を算出しない。CS行番号、実行アニメID、音源IDを仮造しない。既存魔法・GLSL・保存差分・原本は維持。",
     "太陽は炎・光、月は氷（冷気）・光を基本属性とするユーザー確定方針。属性配分案をdamageAllocationProposal、ダメージ適用の候補をdamageApplicationProposalに記録。支援・妨害の見た目の属性とダメージの有無は別。",
-    "旧データから承認済み8魔法を追加候補として保存（太陽14・月17・虹関連10、計41）。まず太陽は昇る・月は満ちるの2種を基準試作、残る6種は基準素材の目視承認後に制作。旧Rank・数値はlegacyReferenceに分離。"
+    "旧データから承認済み8魔法を追加候補として保存（太陽14・月17・虹関連10、計41）。まず太陽は昇る・月は満ちるの2種を基準試作、残る6種は基準素材の目視承認後に制作。旧Rank・数値はlegacyReferenceに分離。",
+    "2026-12-04 ユーザーが太陽は昇る・月は満ちるの基準を承認。太陽・月は用途別に承認済みの球面/光/靄を適用、月弓は既存試作そのまま。虹系は七色の個別形状を維持して外周透過を統一。追加6候補は発動・持続試作を制作。正式戦闘仕様・CSは未変更。"
   ],
   "rainbowColorProposal": [
     {
@@ -79,11 +80,12 @@
       },
       "visual": {
         "placement": "術者→前方",
-        "note": "白金の小さな閃光が扇状に開き、細い光条が消える。",
+        "note": "白金の小さな閃光が扇状に開き、細い光条が消える。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "既存の閃光との重複確認",
       "status": "design-draft",
@@ -123,11 +125,12 @@
       },
       "visual": {
         "placement": "対象中心",
-        "note": "装備表面を橙赤色に発光させ、立ち上る熱気と小さな火の粉を描く。",
+        "note": "赤熱色の半透明な靄と小さな火の粉を対象の周囲に描く。濃い橙色の線は作らない。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "装備材質判定・持続の実装確認",
       "status": "design-draft",
@@ -167,11 +170,12 @@
       },
       "visual": {
         "placement": "術者中心",
-        "note": "金橙色の炎が身体の輪郭を包み、外周から小さな炎が立ち上る。",
+        "note": "白金色の輪郭光と金橙色の熱の靄が身体を包み、火の粉が上昇する。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "既存の太陽の体との重複・周囲判定確認",
       "status": "design-draft",
@@ -209,11 +213,12 @@
       },
       "visual": {
         "placement": "術者→対象",
-        "note": "左で白金の光を短く収束し、細い白熱光線を右へ放つ。着点に橙の火花。",
+        "note": "左で白金の光を短く収束し、細い白熱光線を右へ放つ。着点に橙の火花。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "既存の焼け付く光と照合",
       "status": "design-draft",
@@ -254,11 +259,12 @@
       },
       "visual": {
         "placement": "指定範囲中心",
-        "note": "短い収束の後、白い太陽状の光源が現れ、柔らかい光の輪を広げる。",
+        "note": "承認済みの太陽表面・一方向の自転・柔らかなコロナを持つ小さな光源が現れ、光が徐々に透過する。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "解除対象・持続時間は未確定",
       "status": "design-draft",
@@ -296,11 +302,12 @@
       },
       "visual": {
         "placement": "術者中心",
-        "note": "薄い金橙の曲面が形成され、外縁に炎が巡る。被弾時は短い反撃火花を別素材にする。",
+        "note": "金白の薄い曲面と柔らかい熱の靄を展開し、火の粉が巡る。中心は透過。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "障壁と反撃条件の実装確認",
       "status": "design-draft",
@@ -338,11 +345,12 @@
       },
       "visual": {
         "placement": "武器・矢",
-        "note": "細い金白の光が矢尻から軸へ流れ、発射時に金色の尾を残す。",
+        "note": "武器・矢に沿う金白の光と半透明の熱の靄、流れる火の粉。武器本体は焼き込まない。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "付与対象と追加ダメージの記法確認",
       "status": "design-draft",
@@ -380,11 +388,12 @@
       },
       "visual": {
         "placement": "術者中心",
-        "note": "白金光を短く集め、放射状の強い光条と薄い光環を一気に広げる。",
+        "note": "白金の強い放射光と薄い光環、拡散する熱の靄。外周は徐々に透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "ダメージ有無は未確定",
       "status": "design-draft",
@@ -422,11 +431,12 @@
       },
       "visual": {
         "placement": "対象上空→地面",
-        "note": "上空の光環に短く溜め、白い芯を持つ太い金橙の火柱が急降下。地表へ炎が広がる。",
+        "note": "上空の光環に短く溜め、白い芯を持つ太い金橙の火柱が急降下。地表へ炎が広がる。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "神聖力の扱い・既存炎柱との照合",
       "status": "design-draft",
@@ -464,11 +474,12 @@
       },
       "visual": {
         "placement": "術者→前方",
-        "note": "左に小さな太陽を凝縮し、白金の太い光線を急速に放つ。縁の熱揺らぎと残光を消す。",
+        "note": "左に基準太陽と同じ回転する表面を持つ小太陽を生成し、白金の太い光線を放つ。縁は柔らかな熱の靄。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "貫通・盲目の適用条件未確定",
       "status": "design-draft",
@@ -509,11 +520,12 @@
       },
       "visual": {
         "placement": "指定地点中心",
-        "note": "金白の太陽球に光を収束し、急拡大する白熱球と放射光、金の余波を描く。",
+        "note": "中央に基準と同じ70%太陽球（半径.301）を形成、自転させたまま白金の光を放ち、球体が破裂して白熱光と金橙の熱の靄・火の粉が全方向に広がり徐々に消える。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "既存の新星爆発・光系演出との照合",
       "status": "design-draft",
@@ -554,11 +566,12 @@
       },
       "visual": {
         "placement": "術者→対象",
-        "note": "細い銀白の光が短く伸び、淡い青の光粒が静かに消える。",
+        "note": "細い銀白の光が短く伸び、淡い青の光粒が静かに消える。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "既存閃光との差別化",
       "status": "design-draft",
@@ -598,11 +611,12 @@
       },
       "visual": {
         "placement": "対象上空→地面",
-        "note": "銀色の細い柱が地表へ降り、青白い光粒と微細な霜の粒がゆっくり流れる。",
+        "note": "銀色の細い柱が地表へ降り、青白い光粒と微細な霜の粒がゆっくり流れる。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "発動と持続を分離・変身干渉確認",
       "status": "design-draft",
@@ -643,11 +657,12 @@
       },
       "visual": {
         "placement": "術者→対象",
-        "note": "短い収束で銀白の細い剣が形を取り、振り抜きに青白い三日月状の光跡と微細な霜を残す。",
+        "note": "短い収束で銀白の細い剣が形を取り、振り抜きに青白い三日月状の光跡と微細な霜を残す。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "生成と斬撃の別素材候補・武器生成実装確認",
       "status": "design-draft",
@@ -688,11 +703,12 @@
       },
       "visual": {
         "placement": "術者→対象",
-        "note": "青白い点光を短く集めて細い銀色の光線を放ち、着点に霜状粒子が散る。",
+        "note": "青白い点光を短く集めて細い銀色の光線を放ち、着点に霜状粒子が散る。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "複合属性の配分未確定",
       "status": "design-draft",
@@ -733,11 +749,12 @@
       },
       "visual": {
         "placement": "対象中心",
-        "note": "鋭い銀色の光が対象へ収束し、暗青の輪と冷気を示す微細な粒子が下へ流れる。",
+        "note": "鋭い銀色の光が対象へ収束し、暗青の輪と冷気を示す微細な粒子が下へ流れる。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "低下対象の能力値・期間未確定",
       "status": "design-draft",
@@ -775,11 +792,12 @@
       },
       "visual": {
         "placement": "対象周辺",
-        "note": "淡い紫銀の月影が浮かび、薄い同心環が静かに揺れて消える。",
+        "note": "淡い紫銀の月影が浮かび、薄い同心環が静かに揺れて消える。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "魅了・行動制御の記法確認",
       "status": "design-draft",
@@ -817,11 +835,12 @@
       },
       "visual": {
         "placement": "対象中心",
-        "note": "額または胸の位置に銀色の三日月紋が浮かび、淡い光環を伴って明滅する。",
+        "note": "額または胸の位置に銀色の三日月紋が浮かび、淡い光環を伴って明滅する。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "具体的な効果と持続未確定",
       "status": "design-draft",
@@ -863,7 +882,8 @@
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "retained-original-trial"
       },
       "review": "原典の電撃を氷・光へ変更（ゲーム設定優先）。演出の三球と戦闘の攻撃回数は別・月虹とは区別。属性配分未確定。",
       "status": "design-draft",
@@ -901,11 +921,12 @@
       },
       "visual": {
         "placement": "対象中心",
-        "note": "満月の紋と青白い光が対象を包み、輪郭に獣の影が一瞬重なる。",
+        "note": "固定月面の満月と青白い輪郭光・冷気・氷晶が対象を包む。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "変身・強化処理確認・ユニットを素材に焼き込まない",
       "status": "design-draft",
@@ -943,11 +964,12 @@
       },
       "visual": {
         "placement": "指定経路",
-        "note": "青銀色の薄い板が左から右へ連なり、縁を光粒がゆっくり流れる。",
+        "note": "青銀色の薄い板が左から右へ連なり、縁を光粒がゆっくり流れる。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "地形・通路生成の実装確認",
       "status": "design-draft",
@@ -985,11 +1007,12 @@
       },
       "visual": {
         "placement": "指定範囲上空",
-        "note": "銀の満月を暗い円盤が覆い、赤銅色の細い縁と暗い半透明の幕が残る。",
+        "note": "銀の満月を暗い円盤が覆い、赤銅色の細い縁と暗い半透明の幕が残る。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "暗化は特殊効果であり闇ダメージを付与しない。氷・光ダメージの有無、変身妨害条件・範囲は未確定。",
       "status": "design-draft",
@@ -1027,11 +1050,12 @@
       },
       "visual": {
         "placement": "指定地点中心",
-        "note": "銀青の満月球を凝縮し、強く破裂させて青白い光環と氷晶の粒子を拡散する。",
+        "note": "中央に基準と同じ70%満月球（半径.301）を形成し、球体が破裂して銀白色の光と青白い冷気・氷晶が全方向へ広がり徐々に消える。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "凍結等の追加状態は未確定",
       "status": "design-draft",
@@ -1072,11 +1096,12 @@
       },
       "visual": {
         "placement": "術者→前方",
-        "note": "短い収束後に銀白の炎状の冷光を強く放射し、青白い冷気と微細な霜の残光を消す。炎の熱や橙色の火の粉は使わない。",
+        "note": "短い収束後に銀白の炎状の冷光を強く放射し、青白い冷気と微細な霜の残光を消す。炎の熱や橙色の火の粉は使わない。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "炎属性は見た目から自動付与しない・看破実装確認",
       "status": "design-draft",
@@ -1118,11 +1143,12 @@
       },
       "visual": {
         "placement": "術者→前方",
-        "note": "七色の細い光条が短く扇状に開き、すばやく薄れる。",
+        "note": "七色の細い光条が短く扇状に開き、すばやく薄れる。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "既存閃光・光分光との照合",
       "status": "design-draft",
@@ -1161,11 +1187,12 @@
       },
       "visual": {
         "placement": "術者→対象",
-        "note": "細い虹色の光線を右へ放つ。色別の着弾表現を分離できるようにする。",
+        "note": "細い虹色の光線を右へ放つ。色別の着弾表現を分離できるようにする。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "ランダム属性の実装と色対応未確定",
       "status": "design-draft",
@@ -1204,11 +1231,12 @@
       },
       "visual": {
         "placement": "術者→前方",
-        "note": "異なる色の光を短く収束させ、螺旋状に束ねた虹色の光線を放つ。",
+        "note": "異なる色の光を短く収束させ、螺旋状に束ねた虹色の光線を放つ。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "属性数・配分未確定",
       "status": "design-draft",
@@ -1247,11 +1275,12 @@
       },
       "visual": {
         "placement": "指定範囲中心",
-        "note": "七色の半透明な曲線が空中で組み合わさり、ゆっくり流動する。",
+        "note": "七色の半透明な曲線が空中で組み合わさり、ゆっくり流動する。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "魅了の挙動・解除条件未確定",
       "status": "design-draft",
@@ -1290,11 +1319,12 @@
       },
       "visual": {
         "placement": "術者→対象",
-        "note": "多面体のプリズムに光を集め、選択色の強い光線を一気に解放する。",
+        "note": "多面体のプリズムに光を集め、選択色の強い光線を一気に解放する。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "色選択・状態効果の実装確認",
       "status": "design-draft",
@@ -1333,11 +1363,12 @@
       },
       "visual": {
         "placement": "術者周辺→対象",
-        "note": "虹の虹彩を持つ浮遊光球が形成され、中央から光線を放つ。待機は別素材候補。",
+        "note": "虹の虹彩を持つ浮遊光球が形成され、中央から光線を放つ。待機は別素材候補。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "生成物の攻撃回数・持続は未確定",
       "status": "design-draft",
@@ -1376,11 +1407,12 @@
       },
       "visual": {
         "placement": "術者→前方",
-        "note": "白い中心光に色を収束し、七色の鋭い光線を扇状に急展開する。",
+        "note": "白い中心光に色を収束し、七色の鋭い光線を扇状に急展開する。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": false,
         "durationSeconds": null,
         "activationAndSustainSeparate": false,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "色数を攻撃回数に変換しない",
       "status": "design-draft",
@@ -1419,11 +1451,12 @@
       },
       "visual": {
         "placement": "指定地点・垂直面",
-        "note": "薄い七色の光膜が順に重なり、各層の縁がゆっくり明滅する。",
+        "note": "薄い七色の光膜が順に重なり、各層の縁がゆっくり明滅する。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "層別の解除・通過効果・障壁実装確認",
       "status": "design-draft",
@@ -1462,11 +1495,12 @@
       },
       "visual": {
         "placement": "対象中心",
-        "note": "七色の薄い球殻が順に展開し、表面に光の干渉模様が流れる。中心は透過。",
+        "note": "七色の薄い球殻が順に展開し、表面に光の干渉模様が流れる。中心は透過。 外周は基準素材に合わせて柔らかく透過。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
-        "materialId": null
+        "materialId": null,
+        "productionStatus": "reference-style-trial"
       },
       "review": "七層の実際の防御・解除処理は別途設計",
       "status": "design-draft",
@@ -1509,12 +1543,12 @@
       },
       "visual": {
         "placement": "武器",
-        "note": "武器の周囲に赤熱光・金色の粒子。武器本体を焼き込まない。",
+        "note": "武器に沿う白金の光と赤熱色の半透明の靄・火の粉。武器本体は焼き込まない。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "planned-after-reference-approval"
+        "productionStatus": "reference-style-trial"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",
@@ -1557,12 +1591,12 @@
       },
       "visual": {
         "placement": "武器",
-        "note": "武器の周囲に銀白光・冷気・霜。武器本体を焼き込まない。",
+        "note": "武器に沿う銀白の光と青白い冷気・霜。武器本体は焼き込まない。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "planned-after-reference-approval"
+        "productionStatus": "reference-style-trial"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",
@@ -1605,12 +1639,12 @@
       },
       "visual": {
         "placement": "武器・矢",
-        "note": "矢に沿う銀白光と霜の尾。月弓の光球とは区別。",
+        "note": "矢に沿う銀白光と流れる霜。3光球の月弓とは別の射撃付与素材。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "planned-after-reference-approval"
+        "productionStatus": "reference-style-trial"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",
@@ -1654,12 +1688,12 @@
       },
       "visual": {
         "placement": "術者→指定経路",
-        "note": "虹の発射と橋の形成、持続用の橋を分離。地形処理は別。",
+        "note": "指定経路に7色の半透明なアーチ状の橋が形成され、完成後に持続する。通行・押しのけはゲーム側処理。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "planned-after-reference-approval"
+        "productionStatus": "reference-style-trial"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",
@@ -1707,7 +1741,7 @@
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "reference-v2-trial"
+        "productionStatus": "reference-approved"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。太陽/月の共通基準素材として目視承認後に他へ展開。",
       "status": "design-draft",
@@ -1755,7 +1789,7 @@
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "reference-v2-trial"
+        "productionStatus": "reference-approved"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。太陽/月の共通基準素材として目視承認後に他へ展開。",
       "status": "design-draft",
@@ -1798,12 +1832,12 @@
       },
       "visual": {
         "placement": "術者中心",
-        "note": "金色の光と炎の衣。半透明の帳をユニットに重ねる。",
+        "note": "ユニットを包む二層の金白光と半透明の熱の靄。外側に向かい透過し火の粉が漂う。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "planned-after-reference-approval"
+        "productionStatus": "reference-style-trial"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",
@@ -1846,12 +1880,12 @@
       },
       "visual": {
         "placement": "術者中心",
-        "note": "銀白の光と冷気の衣。半透明の帳をユニットに重ねる。",
+        "note": "ユニットを包む二層の銀白光と半透明の冷気。外側に向かい透過し霜が漂う。",
         "loopCandidate": true,
         "durationSeconds": null,
         "activationAndSustainSeparate": true,
         "materialId": null,
-        "productionStatus": "planned-after-reference-approval"
+        "productionStatus": "reference-style-trial"
       },
       "review": "旧仕様の数値・効果記法・CS重複を正式登録時に確認。基準素材の目視承認後に制作。",
       "status": "design-draft",

@@ -6,9 +6,9 @@ const draft=require("./drafts/celestial-magic.json");
 const catalog=require("./magic-catalog.js");
 const refs=require("./cs-magic-reference.js");
 const rows=catalog.records.filter(r=>r.designId?.startsWith("draft-"));
-assert.equal(rows.length,50);
+assert.equal(rows.length,62);
 assert.equal(draft.entries.length,41);
-assert.equal(draft.entries.filter(e=>e.visual.productionStatus==='planned-after-reference-approval').length,6);
+assert.equal(draft.entries.filter(e=>e.visual.productionStatus==='planned-after-reference-approval').length,0);
 assert.equal(new Set(catalog.records.map(r=>r.id)).size,catalog.records.length);
 for(const e of draft.entries){
  const id="magic-trial-"+e.id.slice(6);
@@ -22,12 +22,12 @@ for(const e of draft.entries){
  assert.equal(!!s,e.visual.loopCandidate);
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
-assert.equal(rows.filter(r=>r.loop).length,15);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-body-70-1"));
+assert.equal(rows.filter(r=>r.loop).length,21);
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-style-1"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
-console.log("celestial: 41 draft spells / 35 produced / 50 GLSL sources / 15 sustain pairs");
+console.log("celestial: 41 draft spells / 41 produced / 62 GLSL sources / 21 sustain pairs");
 
 // Solar haze revision keeps the corona and moon independent.
 for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float mistEnvelope="));assert.ok(!s.includes("float prominence="));assert.ok(s.includes("float convection="));assert.ok(s.includes("float rayWave="));assert.ok(s.includes("add(v,pale,rayMask*"));assert.ok(!s.includes("add(v,lightCol,rayMask*"));}
@@ -44,3 +44,8 @@ for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain"
 
 // Both celestial fields share the 70% body radius and soft outer light envelope.
 for(const id of ["magic-trial-solar-sunrise","magic-trial-solar-sunrise-sustain","magic-trial-lunar-lunafeel","magic-trial-lunar-lunafeel-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float r=.301*uBodyRadius"));assert.ok(s.includes("float lightMask=1.-smoothstep(.43,1.045,rho+uneven)"));assert.ok(s.includes("float lightReach=1./max(.1,uSize)"));}
+
+// Approved field sources stay separate; all remaining candidates are produced.
+assert.equal(draft.entries.filter(e=>e.visual.productionStatus==="reference-approved").length,2);
+for(const e of draft.entries.filter(e=>e.visual.productionStatus==="reference-style-trial")){const s=catalog.sources["magic-trial-"+e.id.slice(6)];if(!e.id.startsWith("draft-prism-"))assert.ok(s.includes("float fieldFalloff("));assert.ok(s.includes("v.a*=1.-smoothstep(.84,1."));}
+for(const id of ["magic-trial-solar-sunburst","magic-trial-lunar-moonburst"]){const s=catalog.sources[id];assert.ok(s.includes(".301*mix(.15,1.,form)"));assert.ok(s.includes("fieldExplosion(v,p,q,t,"));}
