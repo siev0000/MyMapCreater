@@ -1,5 +1,12 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-04 虹10魔法の原典ベース・半透明光学表現
+- ユーザー指示：虹魔法は透明度を上げて光に見せ、元ネタに沿う。虹専用七色パレット・柔らかい透過光・最終α上限.76（発光補正後）を追加。七彩閃光は面状の短い円錐、虹光線は多色が独立して絡む螺旋、虹光撃は原典の五種を束ねた太い光線、虹の幻影は交錯する光リボン、七彩光線は一色の光線、七彩の眼は虹彩を持つ浮遊眼から一色発射、七彩放射は七本の独立した光線、七彩障壁は七層の垂直光膜、七彩結界は七層球殻の湾曲反射、輝く虹は旧仕様の虹橋。色の選択はプレビューseed固定、ゲーム側抽選未実装。七彩の眼の原典は反復発射可能だが現行単発素材構成維持。原典の障壁/球は不透明だが、ゲーム表示上ユーザー指示に沿って半透明化。色の具体配分・α上限は試作判断。
+- 参照：PF1 PRD Color Spray / Rainbow Pattern / Prismatic Spray / Prismatic Wall / Prismatic Sphere (https://legacy.aonprd.com/coreRulebook/spells/)、D&D3.5 Spell Compendium Rainbow Beam / Rainbow Blast / Prismatic Ray / Prismatic Eye (https://dndtools.net/spells/spell-compendium--86/rainbow-beam--4056/ ほか)、輝く虹は旧ユーザーデータ。原典の戦闘効果をゲームに移植してはいない。
+- 虹10魔法14素材のみ改修。他491素材の定義・GLSL完全一致。全505素材、天体系60素材。候補JSON・キャッシュ・回帰テスト更新。モデル比較・参照・構造確認。実WebGLコンパイル・目視・Pages・Codex未push未確認。次は虹の目視調整。
+- 開始HEAD 0bf232652380fd405a8eed73b777dfea8217a42f。
+
+
 ## 2026-12-04 メイン画面のプレビューループ保持
 - ユーザー指摘：ループON/OFFが保持されない。EffectViewStateに真偽値previewLoop（旧データ既定ON）を追加。Canvas/GLSL・外部プレビューの2チェックボックスで共有し、変更時にlocalStorageへ保存・同期。Canvas魔法読込の強制ONとutilityプリセットによる強制上書きを廃止。リロード、素材/エンジン/解像度切替後も保持する設計。部品構成・素材本来のloop属性・出力JSON・ゲーム仕様は変更しない。リアルタイム外部アダプタの既存連続再生挙動も維持。
 - 模擬ストレージ/チェックボックスによるON/OFF・再読込・状態patch・強制上書き除去の回帰テストをJS実行で確認。実ブラウザー、Pages配信、Codex未pushは未確認。魔法素材のGLSLは変更なし。
