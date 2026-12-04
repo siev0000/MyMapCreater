@@ -23,7 +23,7 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,17);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-prism-optical-1"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-prism-optical-2"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
@@ -85,5 +85,15 @@ for(const id of ["magic-trial-lunar-moonbeam","magic-trial-lunar-moonbeam-sustai
 for(const id of ["magic-trial-lunar-frenzy","magic-trial-lunar-frenzy-sustain"]){const main=catalog.sources[id].split("void main()")[1];assert.ok(!/\b(wolf|eye|fang)\b/.test(main));assert.ok(main.includes("moonFull(lunarDisk"));assert.ok(main.includes("vec3 bloodMoon="));assert.ok(main.includes("crystal(p-at,.031)"));}
 
 // Optical rainbow materials: separate silhouettes, explicit seven-color palette and alpha cap.
-for(const r of rows.filter(x=>x.designId.startsWith("draft-prism-"))){const s=catalog.sources[r.id],main=s.split("void main()")[1];assert.ok(s.includes("vec3 prismHue(float k)"));assert.ok(main.includes("v.a=min(v.a,.76)"));assert.ok(!main.includes("vec2 cp="));}
+for(const r of rows.filter(x=>x.designId.startsWith("draft-prism-"))){const s=catalog.sources[r.id],main=s.split("void main()")[1];assert.ok(s.includes("vec3 prismHue(float k)"));assert.ok(main.includes("v.a=min(v.a,"+(r.designId==="draft-prism-wall"||r.designId==="draft-prism-sphere"?".80":r.designId==="draft-prism-rainbow-pattern"?".65":".95")+")"));assert.ok(!main.includes("vec2 cp="));}
 assert.ok(catalog.sources["magic-trial-prism-color-spray"].includes("float cone="));assert.ok(catalog.sources["magic-trial-prism-rainbow-blast"].includes("i<5"));assert.ok(catalog.sources["magic-trial-prism-sphere-sustain"].includes("float fresnel="));
+
+ // Optical layering: membrane base and reflection are composited independently.
+for(const r of rows.filter(x=>x.designId==="draft-prism-wall"||x.designId==="draft-prism-sphere")){
+ const s=catalog.sources[r.id],main=s.split("void main()")[1];
+ assert.ok(s.includes("film.a=min(film.a,.24/gain)"));
+ assert.ok(main.includes("prismCompositeFilm(v,film,reflection)"));
+ assert.ok(main.includes("prismFilmHue(phase)"));
+}
+const prismMarkers={"color-spray":"float separation=","rainbow-beam":"prismFlare(v,p-","rainbow-blast":"vec2 gatherAt=","rainbow-pattern":"float folds=","ray":"float gather=charge","eye":"float fibers=","spray":"prismRay(v,p,origin,dest,.040","blazing-rainbow":"float shine="};
+for(const [key,marker] of Object.entries(prismMarkers))for(const r of rows.filter(x=>x.designId==="draft-prism-"+key))assert.ok(catalog.sources[r.id].split("void main()")[1].includes(marker));
