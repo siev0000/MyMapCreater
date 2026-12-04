@@ -23,7 +23,7 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,17);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-lunar-distinct-1"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-lunar-sweep-red-1"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
@@ -70,8 +70,13 @@ const imbueMain=catalog.sources["magic-trial-solar-metal"].split("void main()")[
 assert.equal(catalog.sources["magic-trial-lunar-moonrise-arrow"],catalog.sources["magic-trial-lunar-metal"]);
 for(const id of ["magic-trial-lunar-metal-sustain","magic-trial-lunar-moonrise-arrow-sustain"])assert.ok(!catalog.records.some(r=>r.id===id));
 const moonAttack=catalog.records.find(r=>r.id==="magic-trial-lunar-moonrise-arrow-attack");assert.equal(moonAttack.variant,"attack");assert.equal(moonAttack.baseId,"magic-trial-lunar-moonrise-arrow");assert.equal(moonAttack.loop,false);assert.ok(catalog.sources[moonAttack.id].includes("moonFull(v,p-tip,.115"));
-for(const id of ["magic-trial-lunar-moonbeam","magic-trial-lunar-moonbeam-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float lo=mix(top.y,ground.y,drop)"));assert.ok(!/\bflat\b/.test(s));}
+for(const id of ["magic-trial-lunar-moonbeam","magic-trial-lunar-moonbeam-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float diffuse=sideFade*columnMask*illumination"));assert.ok(!/\b(?:flat|active)\s*=/.test(s));}
 const lunarArchived={"version":1,"entries":{"magic-trial-solar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-solar-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-arrow-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-lunar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-lunar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-lunar-moonrise-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-lunar-moonrise-arrow-sustain","composition":{"parts":[]},"definitions":[]}}}};assert.deepEqual(assignments.parse(JSON.stringify(lunarArchived)),lunarArchived);
 
 // Remaining lunar spells have distinct active silhouettes and preserve the approved references.
 for(const [key,marker] of Object.entries({"lunar-moonlight":"float diffuse=","lunar-moonblade":"float slash=","lunar-moonlight-ray":"float reachMask=","lunar-moonbolt":"float gather=","lunar-moonlust":"vec3 illusion=","lunar-touch":"float etch=","lunar-frenzy":"float wolf=","lunar-path":"float deck=","lunar-veil":"float cover=","lunar-moonburst":"float cloud=","lunar-moonfire":"float envelope=","lunar-moonlight-veil":"float curtain="})){for(const r of rows.filter(x=>x.designId==="draft-"+key)){const main=catalog.sources[r.id].split("void main()")[1];assert.ok(main.includes(marker));assert.ok(!main.includes("fieldAura(v,p,"));assert.ok(!main.includes("add(v,hot,"));}}
+
+// User refinements: crescent single sweep, red frenzy, broad moonbeam.
+const bladeMain=catalog.sources["magic-trial-lunar-moonblade"].split("void main()")[1];assert.ok(bladeMain.includes("float crescent="));assert.ok(bladeMain.includes("float flash="));assert.ok(!bladeMain.includes("float forge="));assert.ok(!bladeMain.includes("vec2 cp="));
+for(const id of ["magic-trial-lunar-frenzy","magic-trial-lunar-frenzy-sustain"]){assert.equal(catalog.records.find(r=>r.id===id).color,"#d83b57");assert.ok(catalog.sources[id].includes("vec3 bloodMoon="));}
+for(const id of ["magic-trial-lunar-moonbeam","magic-trial-lunar-moonbeam-sustain"]){const main=catalog.sources[id].split("void main()")[1];assert.ok(main.includes("float width=mix(.37,.55,depth)"));assert.ok(main.includes("float diffuse="));assert.ok(!main.includes("w*.39"));}
