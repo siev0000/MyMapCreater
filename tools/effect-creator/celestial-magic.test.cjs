@@ -23,7 +23,7 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,17);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-prism-optical-2"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-energy-bolt-1"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
@@ -57,7 +57,7 @@ for(const [key,marker] of Object.entries({"solar-sunlight":"float cone=","solar-
 assert.equal(catalog.sources["magic-trial-solar-arrow"],catalog.sources["magic-trial-solar-metal"]);
 assert.equal(catalog.records.find(r=>r.id==="magic-trial-solar-arrow").duration,catalog.records.find(r=>r.id==="magic-trial-solar-metal").duration);
 for(const id of ["magic-trial-solar-metal-sustain","magic-trial-solar-arrow-sustain"])assert.ok(!catalog.records.some(r=>r.id===id));
-const attack=catalog.records.find(r=>r.id==="magic-trial-solar-arrow-attack");assert.equal(attack.variant,"attack");assert.equal(attack.baseId,"magic-trial-solar-arrow");assert.equal(attack.loop,false);assert.ok(catalog.sources[attack.id].includes("sun(v,p-tip,.115"));
+const attack=catalog.records.find(r=>r.id==="magic-trial-solar-arrow-attack");assert.equal(attack.variant,"attack");assert.equal(attack.baseId,"magic-trial-solar-arrow");assert.equal(attack.loop,false);assert.ok(catalog.sources[attack.id].includes("float capsule="));
 assert.ok(catalog.sources["magic-trial-solar-flame-strike"].includes("float lo=mix(top.y,ground.y,drop)"));
 const archived={"version":1,"entries":{"magic-trial-solar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-solar-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-arrow-sustain","composition":{"parts":[]},"definitions":[]}}}};assert.deepEqual(assignments.parse(JSON.stringify(archived)),archived);
 
@@ -69,7 +69,7 @@ const imbueMain=catalog.sources["magic-trial-solar-metal"].split("void main()")[
 // Lunar shared diffuse activation and attack variant; moonbeam stays persistent.
 assert.equal(catalog.sources["magic-trial-lunar-moonrise-arrow"],catalog.sources["magic-trial-lunar-metal"]);
 for(const id of ["magic-trial-lunar-metal-sustain","magic-trial-lunar-moonrise-arrow-sustain"])assert.ok(!catalog.records.some(r=>r.id===id));
-const moonAttack=catalog.records.find(r=>r.id==="magic-trial-lunar-moonrise-arrow-attack");assert.equal(moonAttack.variant,"attack");assert.equal(moonAttack.baseId,"magic-trial-lunar-moonrise-arrow");assert.equal(moonAttack.loop,false);assert.ok(catalog.sources[moonAttack.id].includes("moonFull(v,p-tip,.115"));
+const moonAttack=catalog.records.find(r=>r.id==="magic-trial-lunar-moonrise-arrow-attack");assert.equal(moonAttack.variant,"attack");assert.equal(moonAttack.baseId,"magic-trial-lunar-moonrise-arrow");assert.equal(moonAttack.loop,false);assert.ok(catalog.sources[moonAttack.id].includes("float capsule="));
 for(const id of ["magic-trial-lunar-moonbeam","magic-trial-lunar-moonbeam-sustain"]){const s=catalog.sources[id];assert.ok(s.includes("float diffuse=sideFade*columnMask*illumination"));assert.ok(!/\b(?:flat|active)\s*=/.test(s));}
 const lunarArchived={"version":1,"entries":{"magic-trial-solar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-solar-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-solar-arrow-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-lunar-metal-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-lunar-metal-sustain","composition":{"parts":[]},"definitions":[]}},"magic-trial-lunar-moonrise-arrow-sustain":{"mode":"legacy","savedAt":"old","draft":{"format":"glsl-component-composition","magicId":"magic-trial-lunar-moonrise-arrow-sustain","composition":{"parts":[]},"definitions":[]}}}};assert.deepEqual(assignments.parse(JSON.stringify(lunarArchived)),lunarArchived);
 
@@ -97,3 +97,6 @@ for(const r of rows.filter(x=>x.designId==="draft-prism-wall"||x.designId==="dra
 }
 const prismMarkers={"color-spray":"float separation=","rainbow-beam":"prismFlare(v,p-","rainbow-blast":"vec2 gatherAt=","rainbow-pattern":"float folds=","ray":"float gather=charge","eye":"float fibers=","spray":"prismRay(v,p,origin,dest,.040","blazing-rainbow":"float shine="};
 for(const [key,marker] of Object.entries(prismMarkers))for(const r of rows.filter(x=>x.designId==="draft-prism-"+key))assert.ok(catalog.sources[r.id].split("void main()")[1].includes(marker));
+
+// Attack variants are finite moving energy bolts, not arrows or miniature celestial bodies.
+for(const id of ["magic-trial-solar-arrow-attack","magic-trial-lunar-moonrise-arrow-attack"]){const r=catalog.records.find(r=>r.id===id),main=catalog.sources[id].split("void main()")[1];assert.equal(r.duration,.55);assert.equal(r.variant,"attack");assert.equal(r.loop,false);assert.ok(main.includes("vec2 tip=vec2(mix(-.72,.69,flight),0.)"));assert.ok(main.includes("float trailMask="));assert.ok(main.includes("float brightHead="));assert.ok(!/sun\(v,|moonFull\(v,|seg\(p,|vec2 tail=/.test(main));}
