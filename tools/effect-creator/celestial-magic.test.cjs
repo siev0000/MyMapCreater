@@ -23,7 +23,7 @@ for(const e of draft.entries){
  if(s){assert.equal(s.baseId,id);assert.equal(s.loop,true);assert.ok(s.duration>0);assert.ok(catalog.sources[s.id].includes(r.referenceVersion==="celestial-field-v2"?"float t=true?fract(uTime):fract(q);":"float g=1.;float t=fract(uTime);"));}
 }
 assert.equal(rows.filter(r=>r.loop).length,17);
-for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-energy-bolt-1"));
+for(const name of ["index.html","component-studio.html"])assert.ok(fs.readFileSync(path.join(__dirname,name),"utf8").includes("magic-catalog.js?v=celestial-energy-bolt-wake-2"));
 for(const r of rows){assert.ok(catalog.sources[r.id].includes("float sq(float x)"));}
 const assignments=require("./spell-assignments.js").create({},catalog.records,refs.rows);
 for(const r of rows)assert.ok(assignments.reference(r.id).ref);
@@ -100,3 +100,16 @@ for(const [key,marker] of Object.entries(prismMarkers))for(const r of rows.filte
 
 // Attack variants are finite moving energy bolts, not arrows or miniature celestial bodies.
 for(const id of ["magic-trial-solar-arrow-attack","magic-trial-lunar-moonrise-arrow-attack"]){const r=catalog.records.find(r=>r.id===id),main=catalog.sources[id].split("void main()")[1];assert.equal(r.duration,.55);assert.equal(r.variant,"attack");assert.equal(r.loop,false);assert.ok(main.includes("vec2 tip=vec2(mix(-.72,.69,flight),0.)"));assert.ok(main.includes("float trailMask="));assert.ok(main.includes("float brightHead="));assert.ok(!/sun\(v,|moonFull\(v,|seg\(p,|vec2 tail=/.test(main));}
+
+// Numeric regression using the actual scalar GLSL expressions: no pre-arrival wake ahead of the head.
+for(const id of ["magic-trial-solar-arrow-attack","magic-trial-lunar-moonrise-arrow-attack"]){
+ const main=catalog.sources[id].split("void main()")[1];
+ const expr=name=>{const m=main.match(new RegExp("float "+name+"=([^;]+);"));assert.ok(m,name);return m[1];};
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+ const calc=Function("q","zx","clamp","smoothstep","min","max","const z={x:zx};const flight="+expr("flight")+";const back="+expr("back")+";const trailLen="+expr("trailLen")+";const trailMask="+expr("trailMask")+";const hit="+expr("hit")+";const headMask="+expr("headMask")+";return {flight,trailLen,trailMask,hit,headMask};");
+ const sample=(q,x)=>calc(q,x,clamp,smoothstep,Math.min,Math.max);
+ for(let i=0;i<=100;i++){const q=i/100;for(const x of [0,.001,.05,.15,.4,1.4])assert.equal(sample(q,x).trailMask,0);if(q<.745)assert.equal(sample(q,0).hit,0);assert.ok(sample(q,0).trailLen<=1.41*sample(q,0).flight+1e-9);}
+ assert.equal(sample(.03,-.1).trailMask,0);assert.ok(sample(.40,-.15).trailMask>0);assert.equal(sample(.40,-.8).trailMask,0);assert.equal(sample(.40,.15).headMask,0);assert.ok(sample(.80,0).hit>0);
+ assert.ok(main.includes("capsule*headMask*live"));assert.ok(main.includes("brightHead*headMask*live"));
+}
