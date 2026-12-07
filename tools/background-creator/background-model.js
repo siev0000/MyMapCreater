@@ -23,7 +23,7 @@ for(int i=-1;i<=1;i++){float n=32.,ix=floor(p.x*n)+float(i),r=cell(vec2(ix,9.),n
 void main(){vec2 p=vUv;vec3 a=vec3(.20,.52,.82),b=vec3(.76,.88,.94);if(uPeriod>.5){a=vec3(.28,.25,.48);b=vec3(.98,.65,.39);}if(uPeriod>1.5){a=vec3(.035,.065,.17);b=vec3(.20,.29,.44);}vec3 c=mix(b,a,pow(p.y,.7));float n=tex(vec2(p.x*8.,p.y*5.),8.);float band=smoothstep(.24,.40,p.y)*(1.-smoothstep(.87,1.,p.y));float cloud=smoothstep(.83-uClouds*.38,.91-uClouds*.38,n)*band*step(.001,uClouds);vec3 cc=mix(vec3(.60,.72,.84),vec3(.99,.98,.91),smoothstep(.42,.75,n));if(uPeriod>.5)cc=mix(vec3(.53,.38,.52),vec3(1.,.77,.59),n);if(uPeriod>1.5){cc=vec3(.22,.27,.39);vec2 s=vec2(p.x*160.,p.y*70.);c+=vec3(.75,.78,.70)*step(.987,cell(floor(s),160.))*(1.-step(.12,length(fract(s)-.5)));}gl_FragColor=vec4(mix(c,cc,cloud),1.);}
 `};
 
-const themeRows=[["grassland","平地（草原）","grass","grass","clear"],["forest","森","grass","forest","clear"],["hills","丘陵","grass","hills","clear"],["mountain","山岳","rock","mountain","clear"],["lake","湖","water","lake","clear"],["river","河川","water","river","clear"],["great-river","大河","water","greatRiver","clear"],["sea","海","sea","sea","clear"],["wasteland","荒野","dry","wasteland","dust"],["desert","砂漠","sand","desert","dust"],["swamp","沼地","swamp","swamp","mist"],["wetland","湿地","wet","wetland","mist"],["canyon","峡谷","rock","canyon","dust"],["cave","洞窟","rock","cave","cave"],["snow","雪原","snow","snow","cold"],["volcano","火山","ash","volcano","ash"],["lava","溶岩","lava","lava","ash"],["death-fog","死の霧","dead","dead","death"],["herbs","薬草の群生地","herbs","grass","clear"],["gold-mine","金山","gold","mountain","clear"],["silver-vein","銀鉱脈","silver","cave","cave"],["gem-vein","宝石脈","gem","cave","cave"],["spring","水脈","wet","spring","clear"],["battlefield","戦場後","battle","battle","dust"],["road-1","道路1","dirtRoad","grass","clear"],["road-2","道路2","stoneRoad","hills","clear"],["road-3","道路3","pavedRoad","grass","clear"],["sun-mountain","太陽の山","gold","sunMountain","sun"],["twilight-tree","黄昏の樹","herbs","giantTree","twilight"],["star-crater","星の火口","gem","crater","star"],["cosmic-sea","宇宙の海","cosmic","cosmicSea","star"],["acid-swamp","酸の沼","acid","acid","mist"],["poison-swamp","毒沼","poison","poison","death"],["fog-valley","常霧の谷","wet","canyon","mist"],["fumarole","噴気地帯","ash","fumarole","ash"],["extreme-cold","極寒地帯","ice","snow","cold"],["miasma","瘴気地帯","dead","ruins","death"],["rock-field","岩場","rock","rockField","clear"],["rock-wall","岩壁","rock","rockWall","clear"]];
+const themeRows=[["grassland","平地（草原）","grass","grass","clear"],["forest","森","grass","forest","clear"],["hills","丘陵","grass","hills","clear"],["mountain","山岳","rock","mountain","clear"],["lake","湖","water","lake","clear"],["river","河川","water","river","clear"],["great-river","大河","water","greatRiver","clear"],["sea","海","sea","sea","clear"],["wasteland","荒野","dry","wasteland","dust"],["desert","砂漠","sand","desert","dust"],["swamp","沼地","swamp","swamp","mist"],["wetland","湿地","wet","wetland","mist"],["canyon","峡谷","rock","canyon","dust"],["cave","洞窟","rock","cave","cave"],["snow","雪原","snow","snow","cold"],["volcano","火山","ash","volcano","ash"],["lava","溶岩","lava","lava","ash"],["death-fog","死の霧","dead","dead","death"],["herbs","薬草の群生地","herbs","grass","clear"],["gold-mine","金山","gold","mountain","clear"],["silver-vein","銀鉱脈","silver","cave","cave"],["gem-vein","宝石脈","gem","cave","cave"],["spring","水脈","wet","spring","clear"],["battlefield","戦場後","battle","battle","dust"],["road-1","道路1","dirtRoad","grass","clear"],["road-2","道路2","stoneRoad","hills","clear"],["road-3","道路3","pavedRoad","grass","clear"],["sun-mountain","太陽の山","gold","sunMountain","sun"],["twilight-tree","黄昏の樹","herbs","giantTree","twilight"],["star-crater","星の火口","gem","crater","star"],["cosmic-sea","宇宙の海","cosmic","cosmicSea","star"],["acid-swamp","酸の沼","acid","acid","mist"],["poison-swamp","毒沼","poison","poison","death"],["fog-valley","常霧の谷","wet","canyon","mist"],["fumarole","噴気地帯","ash","fumarole","ash"],["extreme-cold","極寒地帯","ice","snow","cold"],["miasma","瘴気地帯","dead","ruins","death"],["rock-field","岩場","rock","rockField","clear"],["rock-wall","岩壁","rock","rockWall","clear"],["underwater","海域","sand","sea","clear"]];
 const themes=Object.fromEntries(themeRows.map(([id,name,ground,background,sky])=>[id,{id,name,ground,background,sky}]));
 const groundPal={"grass":["#3a2819","#8c6240","#35612c","#91bd48"],"rock":["#292d35","#77717a","#4e4d51","#a3a09a"],"dry":["#53372a","#a58359","#89623b","#bc9a68"],"sand":["#9b663b","#d8b574","#c69a5b","#f5d8a1"],"snow":["#52677b","#9bb4c9","#c5dce6","#f5fbff"],"ice":["#294f75","#6297ba","#8bc8e2","#d9f5ff"],"ash":["#252129","#645057","#514048","#9a7770"],"dead":["#26232e","#58505c","#4c4b42","#7a7664"],"herbs":["#392e25","#896444","#326a42","#a0ce69"],"gold":["#302a23","#827053","#786341","#dbb84e"],"silver":["#30343f","#6e7c8c","#6e8196","#d2e5ee"],"gem":["#252538","#625875","#5b4e92","#99d9f2"],"battle":["#332822","#775944","#4e4434","#988063"],"dirtRoad":["#4f3724","#98714c","#937452","#be9b72"],"stoneRoad":["#383d40","#7d807d","#727977","#b2b9ac"],"pavedRoad":["#30323a","#61666d","#777a82","#b5b8bb"],"wet":["#2d3930","#697553","#426f58","#8aa77a"],"swamp":["#26372d","#52604a","#3e6650","#76975e"],"water":["#15465e","#478c99","#519ea5","#a8dde0"],"sea":["#123354","#326ca2","#478bc1","#c6e9ef"],"lava":["#35191c","#793329","#c74b21","#ffe16c"],"acid":["#303c15","#597820","#8cbf25","#e0fc75"],"poison":["#30223e","#644576","#9352a3","#e5a0d8"],"cosmic":["#15132f","#343771","#5864b3","#9ee5ff"]},backPal={"forest":["#769c85","#365f43","#214b37"],"hills":["#8aa99c","#779c5a","#4c7436"],"mountain":["#9ba8b5","#697b86","#4c535b"],"lake":["#91b8bc","#689d91","#427f79"],"river":["#9abca7","#6b985e","#477d61"],"greatRiver":["#94b7bd","#568891","#387b8f"],"sea":["#7daabb","#527f9c","#315e8d"],"wasteland":["#ab9483","#94775b","#76533a"],"desert":["#e4c18a","#cda16b","#a97944"],"swamp":["#819b85","#496c53","#354a40"],"wetland":["#92b5ac","#618e76","#4e794e"],"canyon":["#b49b8d","#976e57","#704c3d"],"cave":["#69677c","#474459","#292a39"],"snow":["#b0c7dc","#83a9c0","#6287a7"],"volcano":["#958086","#60444b","#3c303b"],"lava":["#94706b","#713e39","#40272d"],"dead":["#9a97a3","#656377","#403d4f"],"grass":["#96b5a3","#739b68","#4c733e"],"spring":["#9ebeb7","#629d9a","#448075"],"battle":["#a69b88","#807361","#51463c"],"sunMountain":["#e1bd91","#ac936d","#766047"],"giantTree":["#b2a0b0","#715c70","#4e4b54"],"crater":["#77779f","#535575","#363a55"],"cosmicSea":["#626b9e","#434d8c","#29345f"],"acid":["#a6ba72","#7c9146","#465933"],"poison":["#b39ac0","#735a87","#493f5c"],"fumarole":["#ad9992","#7f6761","#503f42"],"ruins":["#90839a","#686075","#40394c"],"rockField":["#aaa6a2","#82817d","#56595c"],"rockWall":["#9d9fa6","#747780","#4b4c57"]},skyPal={"clear":["#347fca","#cce5ed","#eaf3f4"],"dust":["#8a9eaf","#ecd2a5","#f5dbb5"],"mist":["#77989d","#d7e2cc","#e9eedf"],"cave":["#141724","#373344","#5f5264"],"cold":["#658ba9","#dce9f3","#f2f8ff"],"ash":["#403e56","#b68a83","#9f8c8e"],"death":["#39384f","#a09cae","#c7bfd2"],"sun":["#bb8a67","#ffe1a1","#fff2ca"],"twilight":["#595477","#e9a5aa","#f4bdc3"],"star":["#141b44","#4b3f79","#828ac3"]};
 const color=h=>"vec3("+[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(5)).join(",")+")";
@@ -68,11 +68,83 @@ if(mode==="sun")extra="float d=length(vec2((fract(p.x+.5)-.5)*uResolution.x/uRes
 if(mode==="cold")extra="vec2 s=vec2(p.x*110.,p.y*44.);col=mix(col,C,step(.95,cell(floor(s),110.))*(1.-step(.19,length(fract(s)-.5))));";
 return common+"\nconst vec3 A="+a+",B="+b+",C="+c+";\nvoid main(){vec2 p=vUv;vec3 col=mix(B,A,pow(p.y,.7));"+(mode==="cave"?"col=mix(col,C,tex(vec2(p.x*20.,p.y*16.),20.)*.35);":"float n=tex(vec2(p.x*8.,p.y*5.),8.);col=mix(col,C,smoothstep(.84-uClouds*.38,.92-uClouds*.38,n)*step(.001,uClouds)*.75);")+extra+(["cave","star","twilight"].includes(mode)?"":"col=shade(col);")+"gl_FragColor=vec4(col,1.);}";
 }
-const themeSources=Object.fromEntries(Object.values(themes).map(t=>[t.id,t.id==="grassland"?sources:{ground:groundSource(t.ground),background:backgroundSource(t.background),sky:skySource(t.sky)}]));
+// Gacha exploration artwork: submerged sea, distinct from the existing surface-sea theme.
+const underwaterSources={
+ground:common+`
+void main(){
+ vec2 p=vUv;float y=p.y-uGround;
+ float rim=.003+.004*noise(vec2(p.x*96.,4.),96.);
+ if(y>rim){gl_FragColor=vec4(0.);return;}
+ float n=tex(vec2(p.x*68.,p.y*32.),68.);
+ float ripple=.5+.5*sin(TAU*(p.x*20.+p.y*31.+.45*noise(vec2(p.x*12.,p.y*8.),12.)));
+ vec3 c=mix(vec3(.095,.18,.22),vec3(.33,.40,.35),n);
+ float sand=smoothstep(-.045,-.012,y);
+ c=mix(c,mix(vec3(.25,.40,.39),vec3(.53,.61,.47),n*.8+.20*ripple),sand);
+ float pebble=noise(vec2(p.x*115.,p.y*60.),115.);
+ c=mix(c,vec3(.17,.29,.30),smoothstep(.73,.88,pebble)*.58);
+ if(uPeriod>.5)c*=vec3(.81,.88,.95);
+ if(uPeriod>1.5)c*=vec3(.61,.70,.89);
+ gl_FragColor=vec4(c,1.);
+}
+`,
+background:common+`
+void main(){
+ vec2 p=vUv;vec4 v=vec4(0.);
+ for(int i=3;i>=0;i--){
+  float k=float(i);
+  float ridge=.12+.078*k+uGround*.32+uHills*(.050*sin(TAU*p.x*(2.+k)+k)+.075*noise(vec2(p.x*12.,k*3.+2.),12.));
+  float grain=tex(vec2(p.x*48.,p.y*24.+k),48.);
+  vec3 nearCol=mix(vec3(.08,.22,.25),vec3(.20,.36,.33),grain);
+  vec3 farCol=mix(vec3(.085,.32,.42),vec3(.18,.47,.50),grain);
+  vec3 c=mix(nearCol,farCol,k/3.);
+  if(p.y<ridge)v=vec4(c,1.);
+ }
+ // Distant aquatic plants, not foreground obstacles or monsters.
+ for(int i=-1;i<=1;i++){
+  float n=30.,ix=floor(p.x*n)+float(i);
+  float rnd=cell(vec2(ix,19.),n);
+  float cx=(ix+.5+(rnd-.5)*.45)/n;
+  float bottom=.15+uGround*.32;
+  float y=p.y-bottom,h=.025+.13*cell(vec2(ix,7.),n);
+  if(y>0.&&y<h&&rnd<uTrees*.75){
+   float bend=.008*sin(y*34.+rnd*TAU)*y/max(.01,h);
+   float dx=abs((p.x-cx+bend)*uResolution.x/uResolution.y);
+   float blade=.004+.006*sin(3.14159265*y/h);
+   if(dx<blade)v=vec4(mix(vec3(.055,.19,.20),vec3(.19,.40,.32),y/h),1.);
+  }
+ }
+ if(uPeriod>.5)v.rgb*=vec3(.81,.88,.95);
+ if(uPeriod>1.5)v.rgb*=vec3(.61,.70,.89);
+ gl_FragColor=v;
+}
+`,
+sky:common+`
+void main(){
+ vec2 p=vUv;
+ vec3 deep=vec3(.025,.12,.23),shallow=vec3(.23,.63,.69);
+ if(uPeriod>.5){deep=vec3(.035,.10,.23);shallow=vec3(.25,.45,.56);}
+ if(uPeriod>1.5){deep=vec3(.012,.035,.095);shallow=vec3(.065,.22,.36);}
+ vec3 c=mix(deep,shallow,pow(p.y,1.65));
+ float haze=tex(vec2(p.x*8.,p.y*5.),8.);
+ c=mix(c,c*vec3(.75,.90,1.05),haze*.30);
+ // Periodic shafts descend through the water column; no sky or surface horizon.
+ float bend=.06*sin(TAU*p.y*.65+uSeed*.014);
+ float rays=pow(.5+.5*sin(TAU*(p.x*9.+bend)),7.);
+ float rays2=pow(.5+.5*sin(TAU*(p.x*5.-p.y*.33)),10.);
+ float lit=smoothstep(.04,.94,p.y)*(.14*rays+.08*rays2)*uClouds;
+ if(uPeriod>1.5)lit*=.24;
+ c+=vec3(.48,.83,.86)*lit;
+ vec2 grid=vec2(p.x*96.,p.y*48.);
+ float dust=step(.982,cell(floor(grid),96.))*(1.-smoothstep(.06,.23,length(fract(grid)-.5)));
+ c+=vec3(.21,.40,.43)*dust*.38;
+ gl_FragColor=vec4(c,1.);
+}
+`};
+const themeSources=Object.fromEntries(Object.values(themes).map(t=>[t.id,t.id==="grassland"?sources:t.id==="underwater"?underwaterSources:{ground:groundSource(t.ground),background:backgroundSource(t.background),sky:skySource(t.sky)}]));
 
 
 const groups={
- base:["grassland","forest","hills","mountain","lake","river","great-river","sea","wasteland","desert","cave","snow","volcano","lava"],
+ base:["grassland","forest","hills","mountain","lake","river","great-river","sea","wasteland","desert","cave","snow","volcano","lava","underwater"],
  special:["swamp","wetland","canyon"],
  environment:["acid-swamp","poison-swamp","fog-valley","fumarole","extreme-cold","miasma","death-fog"],
  extras:["herbs","gold-mine","silver-vein","gem-vein","spring","battlefield","road-1","road-2","road-3","rock-field","rock-wall"],
@@ -164,7 +236,7 @@ function batchPlan(raw,terrainIds,periodIds,options={}){
  const periods=Object.keys(batchPeriods).filter(k=>Array.isArray(periodIds)&&periodIds.includes(k));
  if(!terrain.length||!periods.length)throw Error("基本地形と時間帯を1つ以上選んでください");
  if(base.interior!=="none")throw Error("室内を「屋外」にしてから地形一括出力してください");
- if(terrain.length*periods.length>42)throw Error("最大42組までです");
+ if(terrain.length*periods.length>groups.base.length*Object.keys(batchPeriods).length)throw Error("基本地形・時間帯の組数が上限を超えています");
  const keep=options.keep===true;
  const jobs=[];
  for(const id of terrain)for(const period of periods){

@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict"),M=require("./background-model.js");const s=M.normalize();assert.deepEqual(M.normalize(JSON.parse(JSON.stringify(s))),s);assert.equal(M.normalize({width:9999}).width,2048);assert.equal(M.normalize({pixel:0}).pixel,1);assert.deepEqual(M.size(s),[512,192]);assert.equal(M.offset("ground",1025,1024),1);assert.equal(M.offset("background",100,1024),35);assert.equal(M.offset("sky",100,1024),8);assert.throws(()=>M.normalize({code:{sky:"x".repeat(100001)}}));for(const k of M.layers){assert.match(M.source(s,k),/void main\(\)/);assert.match(M.source(s,k),/mod\(p\.x,n\)/);}
-assert.equal(Object.keys(M.themes).length,39);for(const id of Object.keys(M.themes)){const st=M.normalize({theme:id});assert.equal(st.theme,id);assert.deepEqual(M.normalize(JSON.parse(JSON.stringify(st))),st);for(const k of M.layers){const src=M.source(st,k);assert.match(src,/void main\(\)/);assert.ok(!src.includes('undefined'));}}
+assert.equal(Object.keys(M.themes).length,40);for(const id of Object.keys(M.themes)){const st=M.normalize({theme:id});assert.equal(st.theme,id);assert.deepEqual(M.normalize(JSON.parse(JSON.stringify(st))),st);for(const k of M.layers){const src=M.source(st,k);assert.match(src,/void main\(\)/);assert.ok(!src.includes('undefined'));}}
 assert.equal(M.normalize().mode,"layers");
 assert.equal(M.normalize({theme:"poison-swamp"}).mode,"legacy");
 const forest=M.normalize({...M.preset("forest"),environment:["poison-swamp"],extras:["road-2"]});
@@ -34,7 +34,7 @@ const jobs=M.batchPlan(batchBase,["forest","desert","forest","unknown"],["night"
 assert.equal(jobs.length,4);assert.equal(JSON.stringify(batchBase),beforeBatch);
 for(const job of jobs){assert.equal(job.state.weather,"none");assert.deepEqual(job.state.code,{});assert.deepEqual(job.state.extras,["road-2"]);assert.equal(job.state.season,"winter");}
 const allJobs=M.batchPlan(batchBase,M.groups.base,Object.keys(M.batchPeriods));
-assert.equal(allJobs.length,42);assert.equal(new Set(allJobs.map(x=>x.id)).size,42);
+assert.equal(allJobs.length,45);assert.equal(new Set(allJobs.map(x=>x.id)).size,45);
 for(const job of allJobs){assert.equal(job.state.season,"normal");assert.deepEqual(job.state.extras,[]);assert.equal(job.state.weather,"none");for(const k of M.layers)assert.match(M.source(job.state,k),/void main\(\)/);}
 assert.throws(()=>M.batchPlan(batchBase,[],["day"]));
 assert.throws(()=>M.batchPlan(batchBase,["forest"],[]));
@@ -64,8 +64,8 @@ await assert.rejects(M.encodeImage({toBlob(cb){cb(null);}},M.imageSpec(webpScene
 
 const allAssetBase=M.editableScene({baseTerrain:"forest",interior:"temple",imageFormat:"webp",webpQuality:82,seed:123,weather:"rain",extras:["road-2"],code:{ground:"void main(){}"}});
 const allAssetSnapshot=JSON.stringify(allAssetBase),allAssets=M.allAssetPlan(allAssetBase);
-assert.deepEqual(M.allAssetSummary(allAssetBase),{staticSets:148,animatedSets:9,weatherSets:16,total:173,images:400});
-assert.equal(new Set(allAssets.map(j=>j.id)).size,173);assert.equal(JSON.stringify(allAssetBase),allAssetSnapshot);
+assert.deepEqual(M.allAssetSummary(allAssetBase),{staticSets:151,animatedSets:9,weatherSets:16,total:176,images:406});
+assert.equal(new Set(allAssets.map(j=>j.id)).size,176);assert.equal(JSON.stringify(allAssetBase),allAssetSnapshot);
 for(const j of allAssets){const s=j.state;assert.equal(s.imageFormat,"webp");assert.equal(s.webpQuality,82);assert.equal(s.seed,123);assert.deepEqual(s.code,{});if(j.kind==="animated")assert.ok(M.animated(s));if(j.kind==="weather")assert.ok(M.weatherSettings(s,studio));for(const k of M.layers){const src=M.source(s,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
 
 assert.deepEqual(M.exportKeys,["background","ground","prop1","prop2","prop3","prop4","prop5"]);
@@ -78,7 +78,7 @@ assert.doesNotMatch(M.renderSource(splitScene,"background"),/float wall=/);
 assert.match(M.renderSource(M.editableScene({baseTerrain:"mountain"}),"sky"),/smoothstep\(\.62,\.76,p.y\)/);
 const assetPaths=new Set();
 for(const job of M.allAssetPlan(allAssetBase)){const l=M.assetLayout(job);for(const k of job.kind==="weather"?["still","sheet"]:M.activeExportKeys(job.state)){const f=job.kind==="weather"?l.prefix+(k==="sheet"?"_シート":"")+".webp":M.assetFile(l.prefix,k,"webp",job.kind==="animated");const path=l.dir+"/"+f;assert.ok(!assetPaths.has(path));assetPaths.add(path);}for(const k of M.renderKeys){const src=M.renderSource(job.state,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
-assert.equal(assetPaths.size,400);
+assert.equal(assetPaths.size,406);
 
 assert.deepEqual(M.activeExportKeys(M.editableScene()),["background","ground"]);
 assert.deepEqual(M.activeExportKeys(M.editableScene({props:"flowers"})),["background","ground","prop1"]);
@@ -87,3 +87,15 @@ assert.equal(M.propPlan(maxProps).length,5);assert.equal(M.activeExportKeys(maxP
 assert.equal(M.propPlan(M.editableScene({props:"trees",propDensity:0})).length,0);
 assert.equal(M.propPlan(M.editableScene({settlement:"village",buildingDensity:0})).length,0);
 assert.equal(M.propPlan(M.editableScene({interior:"temple",settlement:"village"})).length,0);
+
+const underwater=M.editableScene({baseTerrain:"underwater",imageFormat:"webp"});
+assert.equal(underwater.baseTerrain,"underwater");
+assert.equal(M.terrainName("underwater"),"海域");
+assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(underwater))),underwater);
+assert.deepEqual(M.activeExportKeys(underwater),["background","ground"]);
+assert.notEqual(M.source(underwater,"sky"),M.source(M.editableScene({baseTerrain:"sea"}),"sky"));
+assert.match(M.source(underwater,"sky"),/float rays=/);
+assert.match(M.source(underwater,"ground"),/float sand=/);
+const aquaticJobs=M.allAssetPlan(underwater).filter(j=>j.id.startsWith("terrain/base/underwater/"));
+assert.equal(aquaticJobs.length,3);
+for(const j of aquaticJobs){assert.equal(M.assetLayout(j).prefix,"海域");assert.equal(M.assetFile("海域","background","webp"),"海域_背景.webp");}
