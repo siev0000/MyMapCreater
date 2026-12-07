@@ -140,7 +140,245 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }
 `};
-const themeSources=Object.fromEntries(Object.values(themes).map(t=>[t.id,t.id==="grassland"?sources:t.id==="underwater"?underwaterSources:{ground:groundSource(t.ground),background:backgroundSource(t.background),sky:skySource(t.sky)}]));
+
+// Four divine regions: visual references are the original game map icons, not new world rules.
+const shrineCommon=common+`
+float shrineLine(vec2 p,vec2 a,vec2 b,float w){
+ vec2 ab=b-a;
+ float t=clamp(dot(p-a,ab)/max(dot(ab,ab),.00001),0.,1.);
+ return 1.-smoothstep(w,w+.003,length(p-a-ab*t));
+}
+float shrineX(float x){return fract(x+.5)-.5;}
+vec3 shrineShade(vec3 c){if(uPeriod>1.5)return c*vec3(.58,.65,.84);if(uPeriod>.5)return c*vec3(1.,.87,.74);return c;}
+float shrineCrack(vec2 p,float n){
+ vec2 q=p*vec2(n,n*.72);
+ float f=abs(noise(q,n)-.5);
+ return 1.-smoothstep(.022,.075,f);
+}
+float shrineRock(vec2 p,float n){return tex(vec2(p.x*n,p.y*n*.76),n);}
+float shrineStar(vec2 p,float n){
+ vec2 q=p*vec2(n,n*.48),z=fract(q)-.5;
+ float r=cell(floor(q),n);
+ return step(.982,r)*(1.-smoothstep(.035,.22,length(z)));
+}
+`;
+const shrineSources={
+"twilight-tree":{
+ ground:shrineCommon+`
+void main(){
+ vec2 p=vUv;float y=p.y-uGround;
+ float rim=.005+.006*noise(vec2(p.x*84.,4.),84.);
+ if(y>rim){gl_FragColor=vec4(0.);return;}
+ float n=shrineRock(p,64.);
+ vec3 c=mix(vec3(.16,.085,.22),vec3(.40,.24,.48),n);
+ float roots=0.;
+ for(int i=0;i<5;i++){
+  float k=float(i),w=.013+.005*k;
+  float yy=-.012-.022*k+.017*sin(TAU*(p.x*(3.+k)+k*.17));
+  roots=max(roots,(1.-smoothstep(w*.25,w,abs(y-yy)))*(.65+.35*sin(TAU*p.x*4.+k)));
+ }
+ c=mix(c,vec3(.60,.38,.70),roots*.76);
+ float leaf=step(.81,cell(floor(vec2(p.x*112.,p.y*80.)),112.))*smoothstep(-.025,.005,y);
+ c=mix(c,vec3(.92,.65,.12),leaf*.92);
+ gl_FragColor=vec4(shrineShade(c),1.);
+}`,
+ background:shrineCommon+`
+void main(){
+ vec2 p=vUv;float n=shrineRock(p,50.);
+ vec4 v=vec4(0.);
+ float hillTop=uGround+.08+.045*sin(TAU*p.x*3.)+.03*noise(vec2(p.x*12.,3.),12.);
+ if(p.y<hillTop)v=vec4(shrineShade(mix(vec3(.24,.13,.32),vec3(.45,.27,.48),n)),1.);
+ // One colossal purple tree with spreading roots and multiple golden clusters.
+ float x=shrineX(p.x-.5),y=p.y-uGround;
+ vec2 z=vec2(x,y);
+ float trunkCenter=.018*sin(y*9.)-.012*sin(y*19.);
+ float halfW=.033+.058*exp(-max(0.,y)*11.);
+ float trunk=(1.-smoothstep(halfW*.88,halfW,abs(x-trunkCenter)))*smoothstep(-.015,.018,y)*(1.-smoothstep(.46,.60,y));
+ float branch=0.,root=0.;
+ for(int i=0;i<5;i++){
+  float k=float(i),sgn=mod(k,2.)<.5?-1.:1.;
+  float dx=sgn*(.09+.045*k);
+  branch=max(branch,shrineLine(z,vec2(trunkCenter,.23+.045*k),vec2(dx*.55,.44+.025*k),.020-.002*k));
+  branch=max(branch,shrineLine(z,vec2(dx*.55,.44+.025*k),vec2(dx,.55+.020*k),.011));
+  root=max(root,shrineLine(z,vec2(trunkCenter,.105),vec2(dx*.65,.025),.023-.002*k));
+  root=max(root,shrineLine(z,vec2(dx*.65,.025),vec2(dx,-.025),.012));
+ }
+ float wood=max(trunk,max(branch,root));
+ float grain=.5+.5*sin((x-trunkCenter)*220.+9.*noise(vec2(p.x*38.,y*22.),38.));
+ vec3 bark=mix(vec3(.16,.075,.25),vec3(.64,.39,.77),grain*.65+n*.35);
+ if(wood>.01)v=vec4(shrineShade(bark),wood);
+ float crown=0.;
+ for(int i=0;i<11;i++){
+  float k=float(i),a=(k/10.-.5)*2.;
+  vec2 center=vec2(a*.32,.59+.14*(1.-abs(a))+.025*sin(k*4.));
+  vec2 r=vec2(.085+.035*(1.-abs(a)),.105+.026*cell(vec2(k,31.),17.));
+  float d=length((z-center)/r);
+  float edge=1.+.18*noise(vec2(p.x*105.,p.y*78.),105.);
+  crown=max(crown,1.-smoothstep(edge-.12,edge,d));
+ }
+ float leaf=tex(vec2(p.x*115.,p.y*80.),115.);
+ vec3 gold=mix(vec3(.63,.25,.035),vec3(1.,.84,.29),smoothstep(.25,.83,leaf));
+ gold=mix(gold,vec3(1.,.94,.52),smoothstep(.72,.93,leaf)*.8);
+ if(crown>.01)v=vec4(shrineShade(gold),max(v.a,crown));
+ gl_FragColor=v;
+}`,
+ sky:shrineCommon+`
+void main(){
+ vec2 p=vUv;
+ vec3 c=mix(vec3(.82,.43,.25),vec3(.24,.13,.38),pow(p.y,.8));
+ if(uPeriod>.5)c=mix(vec3(.97,.43,.20),vec3(.26,.12,.38),pow(p.y,.8));
+ if(uPeriod>1.5)c=mix(vec3(.38,.22,.43),vec3(.065,.045,.19),p.y);
+ float haze=shrineRock(p,9.)*(1.-smoothstep(.15,.78,p.y));
+ c=mix(c,vec3(.84,.45,.37),haze*.12);
+ gl_FragColor=vec4(c,1.);
+}`},
+"sun-mountain":{
+ ground:shrineCommon+`
+void main(){
+ vec2 p=vUv;float y=p.y-uGround;
+ if(y>.004+.005*noise(vec2(p.x*100.,3.),100.)){gl_FragColor=vec4(0.);return;}
+ float n=shrineRock(p,58.);
+ vec3 c=shrineShade(mix(vec3(.19,.15,.13),vec3(.54,.43,.32),n));
+ float fissure=shrineCrack(p,23.);
+ c=mix(c,vec3(1.,.69,.12),fissure*.78);
+ c=mix(c,vec3(1.,.94,.53),fissure*fissure*.65);
+ gl_FragColor=vec4(c,1.);
+}`,
+ background:shrineCommon+`
+void main(){
+ vec2 p=vUv;vec4 v=vec4(0.);
+ for(int i=3;i>=0;i--){
+  float k=float(i),x=shrineX(p.x-.5-k*.09);
+  float tall=.69-.105*k;
+  float peak=pow(max(0.,1.-abs(x)/(.24+.05*k)),1.18);
+  float serration=.035*noise(vec2(p.x*30.,k+5.),30.);
+  float top=uGround*.6+.10+tall*peak+serration;
+  if(p.y<top){
+   float n=shrineRock(p,68.);
+   float face=step(0.,x);
+   vec3 c=shrineShade(mix(vec3(.22,.19,.18),vec3(.65,.55,.41),n*(.65+.35*face)));
+   float glow=shrineCrack(p+vec2(0.,k*.19),18.);
+   float seam=1.-smoothstep(.006,.026,abs(x-.07*sin(p.y*15.+k)))*smoothstep(.01,.08,top-p.y);
+   glow=max(glow,seam*.92);
+   c=mix(c,vec3(1.,.63,.055),glow*.9);
+   c=mix(c,vec3(1.,.94,.58),glow*glow*.8);
+   v=vec4(c,1.);
+  }
+ }
+ // Pale clouds lie in front of the mountains, leaving the radiant summit visible.
+ float cloudNoise=tex(vec2(p.x*13.,p.y*22.),13.);
+ float cloud=smoothstep(.56,.76,cloudNoise)*exp(-pow((p.y-.48-.035*sin(TAU*p.x*2.))/.055,2.))*uClouds*.8;
+ vec3 cloudCol=shrineShade(vec3(.91,.91,.85));
+ v=vec4(mix(v.rgb,cloudCol,cloud),max(v.a,cloud));
+ gl_FragColor=v;
+}`,
+ sky:shrineCommon+`
+void main(){
+ vec2 p=vUv;vec3 c=mix(vec3(.99,.77,.41),vec3(.31,.45,.65),p.y);
+ if(uPeriod>.5)c=mix(vec3(.95,.51,.17),vec3(.36,.23,.47),p.y);
+ if(uPeriod>1.5)c=mix(vec3(.34,.25,.39),vec3(.06,.08,.22),p.y);
+ float d=length(vec2(shrineX(p.x-.5)*uResolution.x/uResolution.y,p.y-.91));
+ float halo=exp(-d*8.5);
+ c=mix(c,vec3(1.,.80,.25),halo*.72);
+ c=mix(c,vec3(1.,.99,.80),1.-smoothstep(.025,.065,d));
+ gl_FragColor=vec4(c,1.);
+}`},
+"star-crater":{
+ ground:shrineCommon+`
+void main(){
+ vec2 p=vUv;float y=p.y-uGround;
+ if(y>.004+.008*noise(vec2(p.x*90.,4.),90.)){gl_FragColor=vec4(0.);return;}
+ float n=shrineRock(p,65.);
+ vec3 c=shrineShade(mix(vec3(.12,.13,.17),vec3(.45,.42,.43),n));
+ float fissure=shrineCrack(p,22.);
+ float side=smoothstep(-.08,.08,shrineX(p.x-.5));
+ vec3 heat=mix(vec3(1.,.26,.025),vec3(.12,.70,1.),side);
+ c=mix(c,heat,fissure*.94);
+ c=mix(c,mix(vec3(1.,.87,.33),vec3(.80,.95,1.),side),fissure*fissure*.72);
+ gl_FragColor=vec4(c,1.);
+}`,
+ background:shrineCommon+`
+void main(){
+ vec2 p=vUv;float x=shrineX(p.x-.5),y=p.y;
+ float rim=.43+.27*smoothstep(.095,.33,abs(x))+.085*noise(vec2(p.x*22.,4.),22.);
+ float inner=exp(-pow(x/.17,2.))*smoothstep(uGround,.58,y)*(1.-smoothstep(.58,.80,y));
+ vec4 v=vec4(0.);
+ if(y<rim){
+  float n=shrineRock(p,61.);
+  vec3 stone=shrineShade(mix(vec3(.12,.12,.17),vec3(.49,.46,.49),n));
+  float cut=smoothstep(.07,.24,abs(x));
+  vec3 lava=mix(vec3(.47,.035,.025),vec3(1.,.66,.075),inner);
+  vec3 c=mix(lava,stone,cut);
+  float vein=shrineCrack(p,15.)*(.65+.35*noise(vec2(p.x*12.,y*14.),12.));
+  float side=smoothstep(-.03,.08,x);
+  vec3 lightCol=mix(vec3(1.,.26,.025),vec3(.13,.69,1.),side);
+  c=mix(c,lightCol,vein*.95*cut);
+  c=mix(c,mix(vec3(1.,.86,.28),vec3(.81,.96,1.),side),vein*vein*.85*cut);
+  v=vec4(c,1.);
+ }
+ float heat=inner*exp(-pow((y-.40)/.26,2.))*.36;
+ v.rgb=mix(v.rgb,vec3(1.,.38,.075),heat);
+ gl_FragColor=v;
+}`,
+ sky:shrineCommon+`
+void main(){
+ vec2 p=vUv;vec3 c=mix(vec3(.36,.19,.22),vec3(.055,.075,.18),p.y);
+ float x=shrineX(p.x-.5);
+ float glow=exp(-pow(x/.27,2.))*(1.-smoothstep(.15,.91,p.y));
+ c+=vec3(.50,.13,.025)*glow*.55;
+ c+=vec3(.55,.72,.96)*shrineStar(p,155.)*.55;
+ gl_FragColor=vec4(c,1.);
+}`},
+"cosmic-sea":{
+ ground:shrineCommon+`
+void main(){
+ vec2 p=vUv;float y=p.y-uGround;
+ if(y>.003+.002*sin(TAU*p.x*12.)){gl_FragColor=vec4(0.);return;}
+ float x=shrineX(p.x-.5);
+ vec2 q=vec2(x*2.,y*5.+.45);
+ float r=length(q),a=atan(q.y,q.x);
+ float spiral=pow(.5+.5*sin(3.*a-r*12.),5.)*exp(-r*1.25)*(1.-smoothstep(.72,1.,r));
+ vec3 c=mix(vec3(.025,.035,.13),vec3(.13,.075,.34),shrineRock(p,24.));
+ c+=mix(vec3(.10,.32,1.),vec3(.63,.20,.96),.5+.5*sin(r*9.))*spiral*.64;
+ c+=vec3(.62,.84,1.)*shrineStar(p,125.);
+ gl_FragColor=vec4(c,1.);
+}`,
+ background:shrineCommon+`
+void main(){
+ vec2 p=vUv;vec4 v=vec4(0.);
+ float x=shrineX(p.x-.5);
+ // Dark rock islands flank the central nebula without covering the galaxy.
+ float sides=smoothstep(.19,.43,abs(x));
+ float peak=pow(abs(sin(TAU*(p.x*4.+.13))),1.8);
+ float top=uGround+.025+sides*(.08+.31*peak)+.02*noise(vec2(p.x*24.,2.),24.);
+ if(p.y<top){
+  float n=shrineRock(p,63.);
+  vec3 c=shrineShade(mix(vec3(.11,.14,.22),vec3(.55,.57,.56),n));
+  float rim=exp(-abs(p.y-top)*90.);
+  c=mix(c,vec3(.15,.55,1.),rim*.9);
+  v=vec4(c,1.);
+ }
+ gl_FragColor=v;
+}`,
+ sky:shrineCommon+`
+void main(){
+ vec2 p=vUv;float x=shrineX(p.x-.5);
+ vec2 q=vec2(x*2.7,(p.y-.53)*2.5);
+ float r=length(q),a=atan(q.y,q.x);
+ float arms=pow(.5+.5*sin(2.*a-r*12.5),5.);
+ float envelope=exp(-r*2.2)*(1.-smoothstep(.95,1.3,r));
+ float core=exp(-r*15.);
+ float nebula=shrineRock(p,12.);
+ vec3 c=mix(vec3(.012,.018,.065),vec3(.065,.035,.18),nebula*.68);
+ vec3 lightCol=mix(vec3(.12,.30,1.),vec3(.70,.19,.98),.5+.5*sin(r*7.));
+ c+=lightCol*arms*envelope*.92;
+ c+=vec3(.52,.67,1.)*core*.92;
+ c+=vec3(.70,.83,1.)*shrineStar(p,145.);
+ c+=vec3(.35,.45,1.)*shrineStar(p,71.)*.7;
+ gl_FragColor=vec4(c,1.);
+}`}
+};
+const themeSources=Object.fromEntries(Object.values(themes).map(t=>[t.id,t.id==="grassland"?sources:t.id==="underwater"?underwaterSources:shrineSources[t.id]||{ground:groundSource(t.ground),background:backgroundSource(t.background),sky:skySource(t.sky)}]));
 
 
 const groups={
@@ -169,7 +407,7 @@ if(id==="fumarole")return block("float n=8.,ix=floor(p.x*n),r=cell(vec2(ix,51.),
 return "";}
 const atmosphereColors={"acid-swamp":"vec3(.70,.79,.30)","poison-swamp":"vec3(.42,.55,.23)","fog-valley":"vec3(.86,.91,.93)",fumarole:"vec3(.79,.69,.48)","extreme-cold":"vec3(.77,.90,.99)",miasma:"vec3(.53,.60,.25)","death-fog":"vec3(.55,.52,.65)"};
 function atmosphere(id,k){const c=atmosphereColors[id];if(!c)return "";const density=id==="fog-valley"||id==="death-fog"||id==="miasma"?".63":".36";return block("float n=tex(vec2(p.x*12.,p.y*6.),12.);float f=(1.-smoothstep(uGround+.04,.87,p.y))*(.32+.68*n)*"+density+";v.rgb=mix(v.rgb,"+c+",f);"+(k==="background"?"float mist=(1.-smoothstep(uGround+.02,.72,p.y))*smoothstep(uGround-.04,uGround+.025,p.y)*n*"+density+"*.50;v=overlayOver(v,vec4("+c+",mist));":""));}
-function composedSource(s,k,split=false){let id=s.baseTerrain;if(s.landmark&&(k==="background"||k==="sky"))id=s.landmark;const src=themeSources[id][k];let additions="";const ids=[s.special,...s.extras,...s.environment].filter(Boolean);if(k==="ground")additions=ids.map(groundOverlay).join("");if(k==="background"&&!split)additions=ids.map(middleOverlay).join("");if(s.landmark&&k==="ground"&&s.landmark==="cosmic-sea")additions+=block("vec2 z=vec2(p.x*110.,p.y*46.);float m=step(.975,cell(floor(z),110.))*(1.-step(.20,length(fract(z)-.5)));v.rgb=mix(v.rgb,vec3(.65,.85,1.),m);");additions+=s.environment.map(id=>atmosphere(id,k)).join("");if(!additions)return src;return "vec4 terrainBaseColor;\n"+src.replace(/\bvoid main\s*\(\s*\)/,"void terrainBaseMain()").replace(/\bgl_FragColor\b/g,"terrainBaseColor")+"\nvec4 overlayOver(vec4 a,vec4 b){float alpha=b.a+a.a*(1.-b.a);return vec4((b.rgb*b.a+a.rgb*a.a*(1.-b.a))/max(alpha,.00001),alpha);}\nvoid main(){terrainBaseMain();vec4 v=terrainBaseColor;vec2 p=vUv;float y=p.y-uGround;"+additions+"gl_FragColor=v;}";}
+function composedSource(s,k,split=false){let id=s.baseTerrain;if(s.landmark&&(k==="background"||k==="sky"||(k==="ground"&&s.baseTerrain===presetBase[s.landmark])))id=s.landmark;const src=themeSources[id][k];let additions="";const ids=[s.special,...s.extras,...s.environment].filter(Boolean);if(k==="ground")additions=ids.map(groundOverlay).join("");if(k==="background"&&!split)additions=ids.map(middleOverlay).join("");if(s.landmark&&k==="ground"&&s.landmark==="cosmic-sea"&&id!=="cosmic-sea")additions+=block("vec2 z=vec2(p.x*110.,p.y*46.);float m=step(.975,cell(floor(z),110.))*(1.-step(.20,length(fract(z)-.5)));v.rgb=mix(v.rgb,vec3(.65,.85,1.),m);");additions+=s.environment.map(id=>atmosphere(id,k)).join("");if(!additions)return src;return "vec4 terrainBaseColor;\n"+src.replace(/\bvoid main\s*\(\s*\)/,"void terrainBaseMain()").replace(/\bgl_FragColor\b/g,"terrainBaseColor")+"\nvec4 overlayOver(vec4 a,vec4 b){float alpha=b.a+a.a*(1.-b.a);return vec4((b.rgb*b.a+a.rgb*a.a*(1.-b.a))/max(alpha,.00001),alpha);}\nvoid main(){terrainBaseMain();vec4 v=terrainBaseColor;vec2 p=vUv;float y=p.y-uGround;"+additions+"gl_FragColor=v;}";}
 function sceneSource(s,k){return s.code[k]||(s.mode==="legacy"?themeSources[s.theme][k]:composedSource(s,k));}
 function filename(s){return s.mode==="legacy"?s.theme:[s.baseTerrain,s.special,...s.extras,...s.environment,s.landmark].filter(Boolean).join("+");}
 

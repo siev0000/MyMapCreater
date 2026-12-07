@@ -99,3 +99,19 @@ assert.match(M.source(underwater,"ground"),/float sand=/);
 const aquaticJobs=M.allAssetPlan(underwater).filter(j=>j.id.startsWith("terrain/base/underwater/"));
 assert.equal(aquaticJobs.length,3);
 for(const j of aquaticJobs){assert.equal(M.assetLayout(j).prefix,"海域");assert.equal(M.assetFile("海域","background","webp"),"海域_背景.webp");}
+
+const shrineMarkers={
+ "twilight-tree":{ground:"float roots=",background:"float crown=",sky:"vec3 c=mix(vec3(.82,.43,.25)"},
+ "sun-mountain":{ground:"float fissure=",background:"float cloud=",sky:"float halo="},
+ "star-crater":{ground:"vec3 heat=",background:"float inner=",sky:"float glow="},
+ "cosmic-sea":{ground:"float spiral=",background:"float sides=",sky:"float arms="}
+};
+for(const [id,markers] of Object.entries(shrineMarkers)){
+ const s=M.editableScene(M.preset(id));
+ for(const [layer,marker] of Object.entries(markers))assert.ok(M.renderSource(s,layer).includes(marker));
+ assert.deepEqual(M.activeExportKeys(s),["background","ground"]);
+ assert.equal(M.allAssetPlan(s).filter(j=>j.id.startsWith("terrain/landmark/"+id+"/")).length,3);
+ // Explicitly selecting another base preserves that base's ground.
+ const other=M.editableScene({...s,baseTerrain:"desert"});
+ assert.ok(!M.source(other,"ground").includes(markers.ground));
+}
