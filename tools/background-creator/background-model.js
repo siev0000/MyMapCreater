@@ -315,8 +315,31 @@ if(id==="fumarole")return block("float n=8.,ix=floor(p.x*n),r=cell(vec2(ix,51.),
 return "";}
 const atmosphereColors={"acid-swamp":"vec3(.70,.79,.30)","poison-swamp":"vec3(.42,.55,.23)","fog-valley":"vec3(.86,.91,.93)",fumarole:"vec3(.79,.69,.48)","extreme-cold":"vec3(.77,.90,.99)",miasma:"vec3(.53,.60,.25)","death-fog":"vec3(.55,.52,.65)"};
 function atmosphere(id,k){const c=atmosphereColors[id];if(!c)return "";const density=id==="fog-valley"||id==="death-fog"||id==="miasma"?".63":".36";return block("float n=tex(vec2(p.x*12.,p.y*6.),12.);float f=(1.-smoothstep(uGround+.04,.87,p.y))*(.32+.68*n)*"+density+";v.rgb=mix(v.rgb,"+c+",f);"+(k==="background"?"float mist=(1.-smoothstep(uGround+.02,.72,p.y))*smoothstep(uGround-.04,uGround+.025,p.y)*n*"+density+"*.50;v=overlayOver(v,vec4("+c+",mist));":""));}
-function composedSource(s,k,split=false){const id=s.baseTerrain,src=themeSources[id][k];let additions="";const ids=[s.special,...s.extras,...s.environment].filter(Boolean);if(k==="ground")additions=ids.map(groundOverlay).join("");if(k==="background"&&!split)additions=ids.map(middleOverlay).join("");additions+=s.environment.map(id=>atmosphere(id,k)).join("");if(!additions)return src;return "vec4 terrainBaseColor;\n"+src.replace(/\bvoid main\s*\(\s*\)/,"void terrainBaseMain()").replace(/\bgl_FragColor\b/g,"terrainBaseColor")+"\nvec4 overlayOver(vec4 a,vec4 b){float alpha=b.a+a.a*(1.-b.a);return vec4((b.rgb*b.a+a.rgb*a.a*(1.-b.a))/max(alpha,.00001),alpha);}\nvoid main(){terrainBaseMain();vec4 v=terrainBaseColor;vec2 p=vUv;float y=p.y-uGround;"+additions+"gl_FragColor=v;}";}
-function sceneSource(s,k){return s.code[k]||(s.mode==="legacy"?themeSources[s.theme][k]:composedSource(s,k));}
+
+ // Original transparent artwork is an independent middle layer, not a replacement for the battle floor or sky.
+const shrineArtIds=["twilight-tree","sun-mountain","star-crater","cosmic-sea"];
+function shrineArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&shrineArtIds.includes(id)?id:null;}
+function shrineArtPlan(s){
+ const id=shrineArtId(s);
+ return id&&s.shrineArtMode!=="glsl"?{id,path:"shrine-art/"+id+".webp"}:null;
+}
+function shrineArtRect(s,iw,ih){
+ if(!(iw>0&&ih>0))throw Error("神域原画像の寸法が不正です");
+ const w=s.width,h=s.height,baseline=h*(1-s.groundHeight/100);
+ const scale=Math.min(w*.80/iw,baseline*.96/ih);
+ const dw=Math.max(1,Math.round(iw*scale)),dh=Math.max(1,Math.round(ih*scale));
+ return {x:Math.round((w-dw)/2),y:Math.round(baseline-dh),w:dw,h:dh};
+}
+function drawShrineArt(ctx,s,img){
+ const plan=shrineArtPlan(s);
+ if(!plan)return false;
+ const r=shrineArtRect(s,img.naturalWidth,img.naturalHeight);
+ ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,r.x,r.y,r.w,r.h);}finally{ctx.restore();}
+ return true;
+}
+const shrineArtTransparent=common+"\nvoid main(){gl_FragColor=vec4(0.);}\n";
+function composedSource(s,k,split=false){const id=s.baseTerrain,src=k==="background"&&shrineArtPlan(s)?shrineArtTransparent:themeSources[id][k];let additions="";const ids=[s.special,...s.extras,...s.environment].filter(Boolean);if(k==="ground")additions=ids.map(groundOverlay).join("");if(k==="background"&&!split)additions=ids.map(middleOverlay).join("");additions+=s.environment.map(id=>atmosphere(id,k)).join("");if(!additions)return src;return "vec4 terrainBaseColor;\n"+src.replace(/\bvoid main\s*\(\s*\)/,"void terrainBaseMain()").replace(/\bgl_FragColor\b/g,"terrainBaseColor")+"\nvec4 overlayOver(vec4 a,vec4 b){float alpha=b.a+a.a*(1.-b.a);return vec4((b.rgb*b.a+a.rgb*a.a*(1.-b.a))/max(alpha,.00001),alpha);}\nvoid main(){terrainBaseMain();vec4 v=terrainBaseColor;vec2 p=vUv;float y=p.y-uGround;"+additions+"gl_FragColor=v;}";}
+function sceneSource(s,k){return s.code[k]||(s.mode==="legacy"?(k==="background"&&shrineArtPlan(s)?shrineArtTransparent:themeSources[s.theme][k]):composedSource(s,k));}
 function filename(s){return s.mode==="legacy"?s.theme:[s.baseTerrain,s.special,...s.extras,...s.environment,s.landmark].filter(Boolean).join("+");}
 
 
@@ -332,14 +355,14 @@ function normalizeWeather(raw,s){s.weather=Object.prototype.hasOwnProperty.call(
 function editableScene(raw={}){const s=normalizeWeather(raw,normalizeScene(raw));return normalizeWeather(s,normalizeScene({...s,mode:"layers",theme:s.baseTerrain}));}
 
 const sceneryCatalog={"settlement":{"none":"なし","village":"村","town":"街","city":"都市","castle":"城","wall":"城壁","ruins":"廃墟","bridge":"橋","harbor":"港"},"interior":{"none":"屋外","house":"民家","tavern":"酒場","temple":"神殿","palace":"城内","dungeon":"地下牢","shop":"商店","library":"図書館","forge":"鍛冶場"},"season":{"normal":"標準","spring":"春","summer":"夏","autumn":"秋","winter":"冬"},"altitude":{"ground":"地上","highland":"高山","clouds":"雲上","sky":"天空"},"celestial":{"none":"なし","sun":"太陽","moon":"月","stars":"星空","twomoons":"二つの月"},"props":{"none":"なし","trees":"木","rocks":"岩","flowers":"花","crystals":"結晶"},"motion":{"none":"なし","wind":"草木の揺れ","water":"流水・波","lava":"溶岩","cloud":"雲の流れ","auto":"地形に合わせる"},"disaster":{"none":"なし","fire":"山火事","flood":"洪水","typhoon":"台風","eruption":"噴火"}};
-const sceneryDefaults={settlement:"none",interior:"none",season:"normal",altitude:"ground",celestial:"none",props:"none",motion:"none",disaster:"none",buildingDensity:60,propDensity:50,propSize:100,propOffset:0,tintGround:"#ffffff",tintBackground:"#ffffff",tintSky:"#ffffff",tintStrength:0};
+const sceneryDefaults={shrineArtMode:"original",settlement:"none",interior:"none",season:"normal",altitude:"ground",celestial:"none",props:"none",motion:"none",disaster:"none",buildingDensity:60,propDensity:50,propSize:100,propOffset:0,tintGround:"#ffffff",tintBackground:"#ffffff",tintSky:"#ffffff",tintStrength:0};
 
 const imageFormats=Object.freeze({png:Object.freeze({ext:"png",mime:"image/png",label:"PNG"}),webp:Object.freeze({ext:"webp",mime:"image/webp",label:"WebP"})});
 function normalizeImageOptions(raw,s){s.imageFormat=raw.imageFormat==="webp"?"webp":"png";s.webpQuality=raw.webpQuality!=null&&raw.webpQuality!==""&&Number.isFinite(Number(raw.webpQuality))?Math.round(Math.max(1,Math.min(100,Number(raw.webpQuality)))):100;return s;}
 function imageSpec(s){const opt=normalizeImageOptions(s||{},{}),format=imageFormats[opt.imageFormat];return {...format,quality:opt.imageFormat==="webp"?opt.webpQuality/100:undefined};}
 function encodeImage(canvas,spec){return new Promise((resolve,reject)=>{canvas.toBlob(blob=>{if(!blob){reject(Error(spec.label+"出力失敗"));return;}if(blob.type!==spec.mime){reject(Error(spec.label+"形式の出力にこのブラウザは対応していません。PNGを選択してください。"));return;}resolve(blob);},spec.mime,spec.quality);});}
 
-function normalizeScenery(raw,s){for(const [k,opts] of Object.entries(sceneryCatalog))s[k]=Object.prototype.hasOwnProperty.call(opts,raw[k])?raw[k]:sceneryDefaults[k];for(const [k,lo,hi] of [["buildingDensity",0,100],["propDensity",0,100],["propSize",30,200],["propOffset",0,100],["tintStrength",0,100]])s[k]=raw[k]!=null&&raw[k]!==""&&Number.isFinite(Number(raw[k]))?Math.round(Math.max(lo,Math.min(hi,Number(raw[k])))):sceneryDefaults[k];for(const k of ["tintGround","tintBackground","tintSky"])s[k]=/^#[0-9a-f]{6}$/i.test(raw[k]||"")?raw[k].toLowerCase():sceneryDefaults[k];return normalizeImageOptions(raw,s);}
+function normalizeScenery(raw,s){s.shrineArtMode=raw.shrineArtMode==="glsl"?"glsl":"original";for(const [k,opts] of Object.entries(sceneryCatalog))s[k]=Object.prototype.hasOwnProperty.call(opts,raw[k])?raw[k]:sceneryDefaults[k];for(const [k,lo,hi] of [["buildingDensity",0,100],["propDensity",0,100],["propSize",30,200],["propOffset",0,100],["tintStrength",0,100]])s[k]=raw[k]!=null&&raw[k]!==""&&Number.isFinite(Number(raw[k]))?Math.round(Math.max(lo,Math.min(hi,Number(raw[k])))):sceneryDefaults[k];for(const k of ["tintGround","tintBackground","tintSky"])s[k]=/^#[0-9a-f]{6}$/i.test(raw[k]||"")?raw[k].toLowerCase():sceneryDefaults[k];return normalizeImageOptions(raw,s);}
 const indoorPalette={house:["#63432d","#a67b50","#87684e"],tavern:["#4d3023","#8a5e39","#6e4b32"],temple:["#65717b","#b8bdba","#868e9a"],palace:["#625568","#b4a4a1","#806779"],dungeon:["#30343f","#656974","#454957"],shop:["#664b35","#af8a56","#8c7554"],library:["#543b2d","#997444","#6e5140"],forge:["#35363c","#777472","#544c47"]};
 function indoorSource(s,k){const [a,b,c]=indoorPalette[s.interior].map(color);let body="";
 if(k==="sky")body="float n=tex(vec2(p.x*40.,p.y*24.),40.);v=vec4(mix(A,C,n)*(.65+.35*p.y),1.);";
@@ -467,5 +490,5 @@ function renderSource(s,k){
  return src;
 }
 
-const api={propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+const api={shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);
