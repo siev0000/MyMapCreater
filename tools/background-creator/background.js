@@ -3,20 +3,19 @@ let state=M.editableScene(),programs={},tab="scene",distance=0,playing=false,las
 const status=s=>$("status").textContent=s;
 
 const shrineImages=new Map();
-const shrineArtReady=Promise.all(M.shrineArtIds.map(id=>new Promise(resolve=>{
+const shrineArtReady=Promise.all(M.shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]).map(path=>new Promise(resolve=>{
  const img=new Image(),entry={img,ready:false,failed:false};
- shrineImages.set(id,entry);
+ shrineImages.set(path,entry);
  img.onload=()=>{entry.ready=true;resolve();};
  img.onerror=()=>{entry.failed=true;resolve();};
- img.src="shrine-art/"+id+".webp";
+ img.src=path;
 })));
 function paintShrineArt(ctx,s,k){
- if(k!=="background")return;
- const plan=M.shrineArtPlan(s);
+ const plan=k==="background"?M.shrineArtPlan(s):k==="ground"?M.shrineGroundPlan(s):null;
  if(!plan)return;
- const entry=shrineImages.get(plan.id);
- if(!entry?.ready)throw Error(plan.path+(entry?.failed?" の読み込みに失敗しました。GLSL版に切り替え可能です。":" を読み込み中です"));
- M.drawShrineArt(ctx,s,entry.img);
+ const entry=shrineImages.get(plan.path);
+ if(!entry?.ready)throw Error(plan.path+(entry?.failed?" の読み込みに失敗しました。従来方式に切り替え可能です。":" を読み込み中です"));
+ if(k==="ground")M.drawShrineGround(ctx,s,entry.img);else M.drawShrineArt(ctx,s,entry.img);
 }
 
 function shader(type,src){const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(o);gl.deleteShader(o);throw Error(e);}return o;}
@@ -29,7 +28,7 @@ function paintWeather(ctx,t,force=false){if(!weatherRenderer||(!force&&!state.we
 function weatherCanvas(t){const c=document.createElement("canvas");c.width=state.width;c.height=state.height;paintWeather(c.getContext("2d"),t,true);return c;}
 function renderOne(s,p,c,time,k){const [w,h]=M.size(s);if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h;}gl.viewport(0,0,w,h);gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,buf);const loc=gl.getAttribLocation(p,"position");if(loc>=0){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);}const u=(n,v)=>gl.uniform1f(gl.getUniformLocation(p,n),v);gl.uniform2f(gl.getUniformLocation(p,"uResolution"),s.width,s.height);u("uSceneTime",M.scenePhase(time));u("uSeed",s.seed);u("uGrass",s.grass/100);u("uHills",s.hills/100);u("uTrees",s.trees/100);u("uClouds",s.clouds/100);u("uGround",s.groundHeight/100);u("uPeriod",["day","sunset","night"].indexOf(s.period));gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);const err=gl.getError();if(err!==gl.NO_ERROR)throw Error("WebGL描画エラー "+err);c.width=s.width;c.height=s.height;const t=c.getContext("2d");t.imageSmoothingEnabled=false;paintShrineArt(t,s,k);t.drawImage(surface,0,0,c.width,c.height);}
 function renderLayers(){for(const k of M.activeRenderKeys(state))renderOne(state,programs[k].p,buffers[k],sceneTime,k);valid=true;dirty=true;}
-function composite(target,x,view="all",seam=false,visibility=true){const c=target.getContext("2d"),w=state.width,h=state.height;c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;for(const k of ["sky","background","ground",...M.propPlan(state).map(g=>g.key)]){if(view!=="all"&&view!==k)continue;if(view==="all"&&visibility&&state.visible[k]===false)continue;const o=seam?Math.floor(w/2):Math.floor(M.offset(M.propKeys.includes(k)?"ground":k,x,w));c.drawImage(buffers[k],-o,0);if(o)c.drawImage(buffers[k],w-o,0);}if(view==="weather"||(view==="all"&&state.weatherVisible))paintWeather(c,weatherTime,view==="weather");if(seam){c.fillStyle="#fff8";c.fillRect(Math.floor(w/2),0,1,h);}}
+function composite(target,x,view="all",seam=false,visibility=true){const c=target.getContext("2d"),w=state.width,h=state.height;c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;for(const k of ["sky","background","ground",...M.propPlan(state).map(g=>g.key)]){if(view!=="all"&&view!==k)continue;if(view==="all"&&visibility&&state.visible[k]===false)continue;const o=seam?Math.floor(w/2):Math.floor(M.shrineLayerOffset(state,M.propKeys.includes(k)?"ground":k,x,w));c.drawImage(buffers[k],-o,0);if(o)c.drawImage(buffers[k],w-o,0);}if(view==="weather"||(view==="all"&&state.weatherVisible))paintWeather(c,weatherTime,view==="weather");if(seam){c.fillStyle="#fff8";c.fillRect(Math.floor(w/2),0,1,h);}}
 function draw(){if(!valid)return;if(canvas.width!==state.width||canvas.height!==state.height){canvas.width=state.width;canvas.height=state.height;}composite(canvas,distance,$("view").value,$("seam").checked);$("time").textContent=Math.round(distance)+" px";$("seek").value=Math.round((distance%state.width)/state.width*1000);dirty=false;}
 function tick(now){if(playing&&last){const dt=Math.min(.1,(now-last)/1000);distance=(distance+dt*state.speed)%(state.width*100);weatherTime+=dt*state.weatherSpeed;sceneTime=M.advanceScenePhase(sceneTime,dt);if(M.animated(state)&&now-lastSceneFrame>=100){renderLayers();lastSceneFrame=now;}dirty=true;}last=now;if(dirty&&valid){try{draw();}catch(e){playing=false;dirty=false;status("描画失敗： "+e.message);}}requestAnimationFrame(tick);}
 function sync(){$("shrineArtField").hidden=!M.shrineArtId(state);const props=M.propPlan(state),active=new Map(props.map(g=>[g.key,g.label]));for(const k of M.propKeys){const opt=$("view").querySelector(`option[value="${k}"]`),button=document.querySelector(`[data-export="${k}"]`);opt.hidden=button.hidden=!active.has(k);opt.disabled=button.disabled=!active.has(k);opt.textContent=M.exportLabels[k]+(active.has(k)?"（"+active.get(k)+"）":"");button.title=active.get(k)||"";}if(M.propKeys.includes($("view").value)&&!active.has($("view").value))$("view").value="all";$("propSummary").textContent=props.length?props.map(g=>M.exportLabels[g.key]+"："+g.label).join(" / "):"設置物なし（背景・地面のみ出力）";const format=M.imageSpec(state);$("webpQualityField").hidden=format.ext!=="webp";updateBatchCount();updateAllAssetCount();$("weatherVisible").checked=state.weatherVisible;const w=M.weather[state.weather];$("weatherSourceInfo").textContent=w.sourceId?"再利用元： "+w.sourceId:"天候なし";$("weatherSheet").disabled=!w.sourceId;$("layerSheet").disabled=!M.animated(state);$("compositionSummary").textContent=M.filename(state).split("+").map(id=>M.themes[id]?.name||id).join(" ＋ ");for(const el of document.querySelectorAll("[data-group]"))el.checked=state[el.dataset.group].includes(el.value);for(const el of document.querySelectorAll("[data-field]"))el.value=state[el.dataset.field];for(const el of document.querySelectorAll("[data-visible]"))el.checked=state.visible[el.dataset.visible];for(const el of document.querySelectorAll("[data-read]"))el.textContent=state[el.dataset.read]+"%";}

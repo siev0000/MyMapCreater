@@ -164,7 +164,7 @@ for(const [id,marker] of Object.entries({"twilight-tree":"float wood=0.","sun-mo
 }
 
 for(const id of M.shrineArtIds){
- const s=M.editableScene({baseTerrain:id});
+ const s=M.editableScene({baseTerrain:id,shrineArtMode:"original"});
  assert.deepEqual(M.shrineArtPlan(s),{id,path:"shrine-art/"+id+".webp"});
  assert.equal(s.shrineArtMode,"original");
  assert.match(M.renderSource(s,"background"),/gl_FragColor=vec4\(0\.\)/);
@@ -196,9 +196,44 @@ for(const id of M.shrineArtIds){
   assert.ok(contact.rise>0&&contact.base-contact.rise>=0&&contact.bottom>contact.base&&contact.bottom<=st.height);
  }
  const batch=M.batchPlan(pure,[id],["day"])[0];
- assert.equal(batch.state.shrineArtMode,"original");
+ assert.equal(batch.state.shrineArtMode,"generated");
  assert.equal(M.batchPlan(pure,[id],["day"],{keep:true})[0].state.shrineArtMode,"glsl");
 }
 for(const id of ["grassland","twilight-tree-top","twilight-tree-inner","sun-mountain-summit","sun-mountain-inner","star-crater-inner","cosmic-sea-inner"])
  assert.equal(M.shrineArtPlan(M.editableScene({baseTerrain:id})),null);
-for(const job of M.allAssetPlan(M.editableScene({shrineArtMode:"glsl"})))if(M.shrineArtId(job.state))assert.equal(job.state.shrineArtMode,"original");
+for(const job of M.allAssetPlan(M.editableScene({shrineArtMode:"glsl"})))if(M.shrineArtId(job.state))assert.equal(job.state.shrineArtMode,"generated");
+
+for(const id of M.shrineArtIds){
+ const st=M.editableScene({baseTerrain:id});
+ assert.equal(st.shrineArtMode,"generated");
+ assert.deepEqual(M.shrineGroundPlan(st),{id,path:"shrine-ground/"+id+".png"});
+ assert.match(M.renderSource(st,"ground"),/gl_FragColor=vec4\(0\.\)/);
+ assert.deepEqual(M.shrineGroundRect(st),{x:0,y:0,w:1024,h:384});
+ const calls=[],img={naturalWidth:2048,naturalHeight:768},icon={naturalWidth:200,naturalHeight:200};
+ const ctx={save(){calls.push("save");},restore(){calls.push("restore");},drawImage(...a){calls.push(a);}};
+ assert.equal(M.drawShrineGround(ctx,st,img),true);
+ assert.deepEqual(calls,["save",[img,0,0,1024,384],"restore"]);
+ const r=M.shrineGeneratedArtRect(st,200,200);
+ calls.length=0;
+ assert.equal(M.drawShrineArt(ctx,st,icon),true);
+ assert.deepEqual(calls,["save",[icon,r.x,r.y,r.w,r.h],"restore"]);
+ assert.equal(M.shrineLayerOffset(st,"background",100,1024),M.shrineLayerOffset(st,"ground",100,1024));
+ assert.equal(M.shrineLayerOffset(st,"sky",100,1024),8);
+ const old=M.editableScene({...st,shrineArtMode:"original"});
+ assert.equal(M.shrineGroundPlan(old),null);
+ assert.equal(M.shrineLayerOffset(old,"background",100,1024),35);
+ assert.notEqual(M.renderSource(st,"ground"),M.renderSource(old,"ground"));
+ assert.equal(M.renderSource(st,"sky"),M.renderSource(old,"sky"));
+ assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(st))),st);
+ for(const dims of [[256,1024],[2048,128],[1024,384]])for(const groundHeight of [10,20,40]){
+  const s=M.editableScene({...st,width:dims[0],height:dims[1],groundHeight});
+  const r=M.shrineGroundRect(s),c=M.shrineGeneratedArtRect(s,200,200),surface=M.shrineGroundSurface(s);
+  assert.equal(r.y+r.h,s.height);
+  assert.equal(r.w,s.width);
+  assert.ok(surface>0&&surface<s.height);
+  assert.ok(c.x>=0&&c.x+c.w<=s.width&&c.y>=0);
+  assert.equal(c.w,c.h);
+ }
+}
+for(const id of ["grassland","twilight-tree-top","twilight-tree-inner","sun-mountain-summit","sun-mountain-inner","star-crater-inner","cosmic-sea-inner"])
+ assert.equal(M.shrineGroundPlan(M.editableScene({baseTerrain:id})),null);
