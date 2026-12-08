@@ -101,12 +101,12 @@ assert.equal(aquaticJobs.length,3);
 for(const j of aquaticJobs){assert.equal(M.assetLayout(j).prefix,"海域");assert.equal(M.assetFile("海域","background","webp"),"海域_背景.webp");}
 
 const shrineMarkers={
- "twilight-tree":{ground:"float roots=",background:"float crown=",sky:"vec3 c=mix(vec3(.82,.43,.25)"},
+ "twilight-tree":{ground:"float roots=",background:"float trunkCenter=",sky:"vec3 c=mix(vec3(.82,.43,.25)"},
  "twilight-tree-top":{ground:"float thinVine=",background:"float bank=",sky:"vec3 horizon="},
- "sun-mountain":{ground:"float fissure=",background:"float cloud=",sky:"float halo="},
+ "sun-mountain":{ground:"float fissure=",background:"float seamX=",sky:"float halo="},
  "sun-mountain-summit":{ground:"float fissure=",background:"float cloud=",sky:"float distanceToLimb="},
- "star-crater":{ground:"vec3 heat=",background:"float inner=",sky:"float glow="},
- "cosmic-sea":{ground:"float spiral=",background:"float sides=",sky:"float arms="}
+ "star-crater":{ground:"vec3 heat=",background:"float bowl=",sky:"float glow="},
+ "cosmic-sea":{ground:"float spiral=",background:"float disk=",sky:"float arms="}
 };
 for(const [id,markers] of Object.entries(shrineMarkers)){
  const s=M.editableScene(M.preset(id));
@@ -154,4 +154,11 @@ for(const [oldId,id,base] of [["twilight-tree","twilight-tree-top","forest"],["s
  assert.equal(s.baseTerrain,id);assert.equal(s.landmark,"");
  assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(s))),s);
  assert.equal(M.editableScene({schema:1,theme:oldId}).baseTerrain,oldId);
+}
+
+for(const [id,marker] of Object.entries({"twilight-tree":"float wood=0.","sun-mountain":"float peak=","star-crater":"float bowl=","cosmic-sea":"float island="})){
+ const s=M.editableScene({baseTerrain:id});
+ assert.equal(s.baseTerrain,id);assert.equal(s.landmark,"");
+ assert.ok(M.renderSource(s,"background").includes(marker));
+ assert.match(M.renderSource(s,"background"),/exteriorOver/);
 }
