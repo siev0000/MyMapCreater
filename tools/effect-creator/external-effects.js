@@ -124,11 +124,11 @@ async function exportMagicBatch(kind){
  try{batch=MagicBatchExport.prepare({records:ShaderStudio.records,attribute:batchAttribute.value,settings:form(),kind,shader:ShaderStudio,engine:EffectEngine,exporter,normalize:M.normalize})}
  catch(e){message("一括出力失敗: "+e.message);return}
  const wasPlaying=playing;
- busy=true;batchRunning=true;batchCanceled=false;setPlay(false);buttons();message("一括出力を開始: "+batch.jobs.length+" 件");
+ busy=true;batchRunning=true;batchCanceled=false;setPlay(false);buttons();message("一括出力を開始: "+batch.jobs.length+" 件 / 予定ZIP "+batch.groups.length+" 個");
  try{
-  const manifest=await MagicBatchExport.run(batch,{shader:ShaderStudio,exporter,isCanceled:()=>batchCanceled,onProgress:(n,total,name,i,frames)=>message(n+"/"+total+" "+name+" "+i+"/"+frames+" コマ")});
+  const manifest=await MagicBatchExport.run(batch,{shader:ShaderStudio,exporter,isCanceled:()=>batchCanceled,onProgress:(n,total,name,i,frames,part)=>message("ZIP "+part+" / "+n+"/"+total+" "+name+" "+i+"/"+frames+" コマ"),onPart:(parts,done,total,name)=>message("ZIP "+parts+" 個出力済み / "+done+"/"+total+" 件: "+name)});
   const errors=manifest.items.filter(x=>x.error).length;
-  message("出力 "+manifest.exported+"/"+manifest.requested+" 件 / エラー "+errors+" 件"+(manifest.canceled?"（"+manifest.reason+"）":"")+(manifest.exported||manifest.items.length?"。ZIP内のmanifest.jsonを確認してください。":"。出力なし。"));
+  message("出力 "+manifest.exported+"/"+manifest.requested+" 件 / ZIP "+manifest.parts.length+" 個 / エラー "+errors+" 件"+(manifest.canceled?"（"+manifest.reason+"）":"")+(manifest.exported||manifest.items.length?"。ZIP内のmanifest.jsonを確認してください。":"。出力なし。"));
  }catch(e){message("一括出力失敗: "+e.message)}
  finally{batchRunning=false;busy=false;last=0;setPlay(wasPlaying);buttons()}
 }
