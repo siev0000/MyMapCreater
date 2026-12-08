@@ -101,7 +101,7 @@ assert.equal(aquaticJobs.length,3);
 for(const j of aquaticJobs){assert.equal(M.assetLayout(j).prefix,"海域");assert.equal(M.assetFile("海域","background","webp"),"海域_背景.webp");}
 
 const shrineMarkers={
- "twilight-tree":{ground:"float vines=",background:"float branches=",sky:"vec3 c=mix(vec3(.96,.72,.27)"},
+ "twilight-tree":{ground:"float thinVine=",background:"float bank=",sky:"vec3 horizon="},
  "sun-mountain":{ground:"float fissure=",background:"float cloud=",sky:"float distanceToLimb="},
  "star-crater":{ground:"vec3 heat=",background:"float inner=",sky:"float glow="},
  "cosmic-sea":{ground:"float spiral=",background:"float sides=",sky:"float arms="}
@@ -127,8 +127,12 @@ for(const id of ["cosmic-sea-inner","twilight-tree-inner","star-crater-inner","s
 
 const goldenTop=M.editableScene(M.preset("twilight-tree"));
 const goldenInner=M.editableScene({baseTerrain:"twilight-tree-inner"});
-assert.match(M.source(goldenTop,"ground"),/goldenFlower/);
-assert.match(M.source(goldenTop,"background"),/float branches=/);
+assert.match(M.source(goldenTop,"ground"),/crownLeaf/);
+assert.doesNotMatch(M.source(goldenTop,"ground"),/goldenFlower/);
+assert.match(M.source(goldenTop,"background"),/float vineX=/);
+assert.match(M.source(goldenTop,"background"),/float bank=/);
+assert.doesNotMatch(M.source(goldenTop,"background"),/goldenFlower/);
+assert.match(M.source(goldenTop,"sky"),/vec3 horizon=/);
 assert.match(M.source(goldenInner,"background"),/goldenWood/);
 assert.match(M.source(goldenInner,"sky"),/float shafts=/);
 const summitSky=M.source(M.editableScene(M.preset("sun-mountain")),"sky");
