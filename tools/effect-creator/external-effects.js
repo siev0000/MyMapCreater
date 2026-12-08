@@ -101,9 +101,43 @@ rangeScan.onclick=async()=>{
 const audio=EffectAudio.setup({synth:SoundCreator,external:ExternalSoundCatalog,host:$("effectAudioPanel"),getDuration:()=>p?.duration||Number(input("duration").value)||1,exporter,previewStatus:$("externalAudioStatus"),previewToggle:$("externalAudioToggle"),defaults:(key,duration)=>{const o=PhysicalCatalog.fromId(key.startsWith("shader:")?key.slice(7):"");if(o)return EffectAudioDefaults.modernize(EffectAudioDefaults.tracks(PhysicalCatalog.build(o),PhysicalCatalog,duration));const record=key.startsWith("shader:")?ShaderStudio.records.find(r=>r.id===key.slice(7)):null;return EffectAudioDefaults.modernize(EffectAudioDefaults.spritePilotTracks(record,EffectAudioDefaults.magicTracks(record,duration),duration))}});
 const audioKey=c=>c.engine+":"+(c.shaderPresetId||c.shape);
 const form=()=>M.normalize({...Object.fromEntries(keys.map(k=>[k,input(k).value])),...studio.read()});
+// Independent batch controls: never replace the currently edited preset or preview renderer.
+const batchAttribute=$("mainMagicBatchAttribute"),batchPng=$("mainMagicBatchPng"),batchWebp=$("mainMagicBatchWebp"),batchStop=$("mainMagicBatchStop");
+let batchRunning=false,batchCanceled=false,lastMagicAttribute="";
+for(const attribute of MagicBatchExport.attributes(ShaderStudio.records))batchAttribute.add(new Option(attribute,attribute));
+function batchButtons(){
+ const shaderMode=input("engine").value==="shader";
+ $("mainMagicBatch").hidden=!shaderMode;
+ const current=ShaderStudio.records.find(r=>r.id===studio.read().shaderPresetId)?.attribute;
+ if(current&&current!==lastMagicAttribute&&!batchRunning){lastMagicAttribute=current;batchAttribute.value=current}
+ const count=MagicBatchExport.select(ShaderStudio.records,batchAttribute.value).length;
+ $("mainMagicBatchCount").textContent=count+" 魔法素材（発動・持続・攻撃を含む）";
+ batchAttribute.disabled=busy||!shaderMode;batchPng.disabled=batchWebp.disabled=busy||!shaderMode||!count;
+ batchStop.disabled=!batchRunning;
+}
+batchAttribute.onchange=batchButtons;
+batchStop.onclick=()=>{if(batchRunning){batchCanceled=true;batchStop.disabled=true;$("mainMagicBatchStatus").textContent="中止中…"}};
+async function exportMagicBatch(kind){
+ if(busy||input("engine").value!=="shader")return;
+ const message=s=>$("mainMagicBatchStatus").textContent=s;
+ let batch;
+ try{batch=MagicBatchExport.prepare({records:ShaderStudio.records,attribute:batchAttribute.value,settings:form(),kind,shader:ShaderStudio,engine:EffectEngine,exporter,normalize:M.normalize})}
+ catch(e){message("一括出力失敗: "+e.message);return}
+ const wasPlaying=playing;
+ busy=true;batchRunning=true;batchCanceled=false;setPlay(false);buttons();message("一括出力を開始: "+batch.jobs.length+" 件");
+ try{
+  const manifest=await MagicBatchExport.run(batch,{shader:ShaderStudio,exporter,isCanceled:()=>batchCanceled,onProgress:(n,total,name,i,frames)=>message(n+"/"+total+" "+name+" "+i+"/"+frames+" コマ")});
+  const errors=manifest.items.filter(x=>x.error).length;
+  message("出力 "+manifest.exported+"/"+manifest.requested+" 件 / エラー "+errors+" 件"+(manifest.canceled?"（"+manifest.reason+"）":"")+(manifest.exported||manifest.items.length?"。ZIP内のmanifest.jsonを確認してください。":"。出力なし。"));
+ }catch(e){message("一括出力失敗: "+e.message)}
+ finally{batchRunning=false;busy=false;last=0;setPlay(wasPlaying);buttons()}
+}
+batchPng.onclick=()=>exportMagicBatch("png");
+batchWebp.onclick=()=>exportMagicBatch("webp");
+
 function showConfig(c){for(const k of keys)input(k).value=c[k];studio.write(c);info();dirty=true;buttons()}
 function info(){const isShader=input("engine").value==="shader";$("extEngineInfo").textContent=descriptions[input("engine").value];studio.show(isShader);input("auraMix").parentElement.hidden=!(isShader&&AuraPalette.isAura(studio.read().shaderPresetId));input("count").parentElement.hidden=isShader;input("shape").parentElement.hidden=isShader&&studio.read().shaderLayers.length>0;}
-function buttons(){if(active)resolution?.lock(busy);$("physicalExportSide").disabled=busy;audio.lock(busy);studio.lock(busy);header.disabled=busy;$("extSample").disabled=busy;$("extSampleLoad").disabled=busy;$("extComparePrevious").disabled=busy||!previous;const pending=input("engine").value==="shader"&&studio.read().shaderPresetId.startsWith("utility-pending-");let usable=!!adapter&&!busy&&!dirty&&!pending,previewUsable=!!adapter&&!busy&&(!dirty||fallbackPreview)&&!pending;for(const b of controls)b.disabled=!usable||(adapter?.live&&b.dataset.extExport!=="png");for(const id of ["externalRewind","externalPrev","externalNext","externalSeek"])$(id).disabled=!previewUsable||!!adapter?.live;$("externalPlay").disabled=!previewUsable;$("extApply").disabled=busy;$("extCopySize").disabled=busy;$("extLoad").disabled=busy;for(const k of keys)input(k).disabled=busy;rangeToggle.disabled=rangeScanActive;updateRange()}
+function buttons(){if(active)resolution?.lock(busy);$("physicalExportSide").disabled=busy;audio.lock(busy);studio.lock(busy);header.disabled=busy;$("extSample").disabled=busy;$("extSampleLoad").disabled=busy;$("extComparePrevious").disabled=busy||!previous;const pending=input("engine").value==="shader"&&studio.read().shaderPresetId.startsWith("utility-pending-");let usable=!!adapter&&!busy&&!dirty&&!pending,previewUsable=!!adapter&&!busy&&(!dirty||fallbackPreview)&&!pending;for(const b of controls)b.disabled=!usable||(adapter?.live&&b.dataset.extExport!=="png");for(const id of ["externalRewind","externalPrev","externalNext","externalSeek"])$(id).disabled=!previewUsable||!!adapter?.live;$("externalPlay").disabled=!previewUsable;$("extApply").disabled=busy;$("extCopySize").disabled=busy;$("extLoad").disabled=busy;for(const k of keys)input(k).disabled=busy;rangeToggle.disabled=rangeScanActive;updateRange();batchButtons()}
 function resize(){if(!p||!stage.clientWidth||!stage.clientHeight)return;let q=EffectLayout.fitSize(p.width,p.height,stage.clientWidth,stage.clientHeight,$("externalZoom").value);const frame=$("externalPreviewFrame");frame.style.width=preview.style.width=q.width+"px";frame.style.height=preview.style.height=q.height+"px"}
 function setPlay(v){if(!v)audio.stop();playing=v;$("externalPlay").textContent=v?"停止":"再生";if(adapter?.live){if(v&&active)adapter.play();else adapter.pause()}}
 function render(i){if(!adapter||!p)return;adapter.render(i/p.fps);if(!aura.compose(adapter,p,i/p.fps)&&!physicalUnit.compose(adapter,p,i/p.fps))copy(adapter.canvas,preview);shown=i;measureRange(i);$("externalSeek").value=i;$("externalTime").textContent=adapter.live?"リアルタイム":(i+1)+"/"+EffectEngine.plan(p).frames+" コマ"}
