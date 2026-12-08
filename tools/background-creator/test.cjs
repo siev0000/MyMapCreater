@@ -175,17 +175,25 @@ for(const id of M.shrineArtIds){
  assert.equal(M.shrineArtPlan(M.editableScene({...s,interior:"temple"})),null);
  assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(pure))),pure);
  const calls=[],img={naturalWidth:200,naturalHeight:200};
- const ctx={save(){calls.push("save");},restore(){calls.push("restore");},drawImage(...args){calls.push(args);}};
+ const ctx={save(){calls.push("save");},restore(){calls.push("restore");},fillRect(...args){calls.push(["terrain",...args]);},beginPath(){},ellipse(...args){calls.push(["shadow",...args]);},fill(){},drawImage(...args){calls.push(args);}};
  const r=M.shrineArtRect(s,200,200);
  assert.equal(M.drawShrineArt(ctx,s,img),true);
- assert.deepEqual(calls,["save",[img,r.x,r.y,r.w,r.h],"restore"]);
+ assert.equal(calls[0],"save");
+ assert.deepEqual(calls.slice(-2),[[img,r.x,r.y,r.w,r.h],"restore"]);
+ assert.ok(calls.some(c=>Array.isArray(c)&&c[0]==="terrain"));
+ assert.equal(calls.filter(c=>Array.isArray(c)&&c[0]==="shadow").length,3);
  assert.equal(ctx.imageSmoothingEnabled,false);
  assert.equal(M.drawShrineArt(ctx,pure,img),false);
  for(const dims of [[256,1024],[2048,128],[1024,384]])for(const groundHeight of [10,40]){
   const st=M.editableScene({...s,width:dims[0],height:dims[1],groundHeight});
   const q=M.shrineArtRect(st,200,200);
   assert.ok(q.x>=0&&q.y>=0&&q.x+q.w<=st.width&&q.y+q.h<=st.height);
-  assert.equal(q.w,q.h);assert.ok(Math.abs(q.y+q.h-st.height*(1-groundHeight/100))<=.5);
+  assert.equal(q.w,q.h);const baseline=st.height*(1-groundHeight/100);
+  assert.ok(q.y+q.h>baseline);
+  assert.ok(Math.abs(q.y+q.h-baseline-Math.min(Math.round(st.height-baseline),Math.max(1,Math.round(q.h*.075))))<=.5);
+  const contact=M.shrineContactPlan(st,q);
+  assert.ok(contact.cx-contact.half>=0&&contact.cx+contact.half<=st.width);
+  assert.ok(contact.rise>0&&contact.base-contact.rise>=0&&contact.bottom>contact.base&&contact.bottom<=st.height);
  }
  const batch=M.batchPlan(pure,[id],["day"])[0];
  assert.equal(batch.state.shrineArtMode,"original");

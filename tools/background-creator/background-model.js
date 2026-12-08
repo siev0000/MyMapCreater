@@ -328,13 +328,63 @@ function shrineArtRect(s,iw,ih){
  const w=s.width,h=s.height,baseline=h*(1-s.groundHeight/100);
  const scale=Math.min(w*.80/iw,baseline*.96/ih);
  const dw=Math.max(1,Math.round(iw*scale)),dh=Math.max(1,Math.round(ih*scale));
- return {x:Math.round((w-dw)/2),y:Math.round(baseline-dh),w:dw,h:dh};
+ // The transparent icon's box is not its contact edge. Sink its lower part behind the foreground.
+ const embed=Math.min(Math.round(h-baseline),Math.max(1,Math.round(dh*.075)));
+ return {x:Math.round((w-dw)/2),y:Math.round(baseline-dh)+embed,w:dw,h:dh};
+}
+const shrineContactPalette={
+ "twilight-tree":[[42,23,57],[83,49,105],[117,76,143]],
+ "sun-mountain":[[49,39,33],[88,70,50],[133,105,74]],
+ "star-crater":[[33,32,42],[66,59,64],[99,88,84]],
+ "cosmic-sea":[[14,16,45],[30,30,76],[53,45,111]]
+};
+function shrineContactPlan(s,r){
+ const id=shrineArtId(s);
+ if(!id)return null;
+ const base=s.height*(1-s.groundHeight/100),cx=r.x+r.w/2;
+ const half=Math.max(1,Math.min(r.w*.80,s.width*.48));
+ const rise=Math.max(2,Math.min(base*.14,r.h*.095));
+ const bottom=Math.min(s.height,Math.ceil(base+Math.max(2,r.h*.055)));
+ return {cx,base,half,rise,bottom,palette:shrineContactPalette[id]};
+}
+function shrineContactColor(s,palette,light){
+ const f=Math.max(0,Math.min(1,light))*2,i=Math.min(1,Math.floor(f)),t=f-i;
+ const shade=s.period==="night"?[.58,.65,.84]:s.period==="sunset"?[1,.87,.74]:[1,1,1];
+ return "rgb("+palette[i].map((c,k)=>Math.round((c+(palette[i+1][k]-c)*t)*shade[k])).join(",")+")";
+}
+function drawShrineContact(ctx,s,r){
+ const p=shrineContactPlan(s,r);if(!p)return;
+ const step=Math.max(1,Math.round(s.pixel)),left=Math.floor(p.cx-p.half),right=Math.ceil(p.cx+p.half);
+ // Low irregular mound follows the shrine art's parallax, including its contact shadow.
+ for(let x=left;x<right;x+=step){
+  const u=(x+step*.5-p.cx)/p.half,profile=Math.max(0,1-u*u);
+  const jitter=.88+.12*Math.sin(x*.19+s.seed*.11)+.07*Math.sin(x*.47);
+  const top=Math.round(p.base-p.rise*profile*profile*jitter);
+  if(top>=p.bottom)continue;
+  const light=.43+.14*Math.sin(x*.11+s.seed*.017)+.08*Math.sin(x*.59);
+  ctx.fillStyle=shrineContactColor(s,p.palette,light);
+  ctx.fillRect(x,top,Math.min(step,right-x),p.bottom-top);
+  ctx.fillStyle=shrineContactColor(s,p.palette,light+.24);
+  ctx.fillRect(x,top,Math.min(step,right-x),Math.min(step,p.bottom-top));
+  const detail=top+Math.max(step,Math.round((p.bottom-top)*(.36+.12*Math.sin(x*.08))));
+  if(detail<p.bottom){
+   ctx.fillStyle=shrineContactColor(s,p.palette,light-.12);
+   ctx.fillRect(x,detail,Math.min(step,right-x),Math.min(step,p.bottom-detail));
+  }
+ }
+ // Darken the narrow contact area, without touching the transparent source image itself.
+ for(let i=0;i<3;i++){
+  ctx.fillStyle="rgba(15,10,24,"+(.10+i*.045)+")";
+  ctx.beginPath();
+  ctx.ellipse(p.cx,p.base-p.rise*.22,p.half*(.65-i*.13),Math.max(1,p.rise*(.38-i*.07)),0,0,Math.PI*2);
+  ctx.fill();
+ }
 }
 function drawShrineArt(ctx,s,img){
  const plan=shrineArtPlan(s);
  if(!plan)return false;
  const r=shrineArtRect(s,img.naturalWidth,img.naturalHeight);
- ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,r.x,r.y,r.w,r.h);}finally{ctx.restore();}
+ ctx.save();try{ctx.imageSmoothingEnabled=false;drawShrineContact(ctx,s,r);ctx.drawImage(img,r.x,r.y,r.w,r.h);}finally{ctx.restore();}
  return true;
 }
 const shrineArtTransparent=common+"\nvoid main(){gl_FragColor=vec4(0.);}\n";
@@ -490,5 +540,5 @@ function renderSource(s,k){
  return src;
 }
 
-const api={shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+const api={shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);
