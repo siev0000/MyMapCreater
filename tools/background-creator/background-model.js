@@ -163,126 +163,8 @@ float shrineStar(vec2 p,float n){
 }
 `;
 const shrineSources={
-"twilight-tree":{
- ground:shrineCommon+`
-void main(){
- vec2 p=vUv;float y=p.y-uGround;
- float rim=.005+.006*noise(vec2(p.x*84.,4.),84.);
- if(y>rim){gl_FragColor=vec4(0.);return;}
- float n=shrineRock(p,64.);
- vec3 c=mix(vec3(.16,.085,.22),vec3(.40,.24,.48),n);
- float roots=0.;
- for(int i=0;i<5;i++){
-  float k=float(i),w=.013+.005*k;
-  float yy=-.012-.022*k+.017*sin(TAU*(p.x*(3.+k)+k*.17));
-  roots=max(roots,(1.-smoothstep(w*.25,w,abs(y-yy)))*(.65+.35*sin(TAU*p.x*4.+k)));
- }
- c=mix(c,vec3(.60,.38,.70),roots*.76);
- float leaf=step(.81,cell(floor(vec2(p.x*112.,p.y*80.)),112.))*smoothstep(-.025,.005,y);
- c=mix(c,vec3(.92,.65,.12),leaf*.92);
- gl_FragColor=vec4(shrineShade(c),1.);
-}`,
- background:shrineCommon+`
-void main(){
- vec2 p=vUv;float n=shrineRock(p,50.);
- vec4 v=vec4(0.);
- float hillTop=uGround+.08+.045*sin(TAU*p.x*3.)+.03*noise(vec2(p.x*12.,3.),12.);
- if(p.y<hillTop)v=vec4(shrineShade(mix(vec3(.24,.13,.32),vec3(.45,.27,.48),n)),1.);
- // One colossal purple tree with spreading roots and multiple golden clusters.
- float x=shrineX(p.x-.5),y=p.y-uGround;
- vec2 z=vec2(x,y);
- float trunkCenter=.018*sin(y*9.)-.012*sin(y*19.);
- float halfW=.033+.058*exp(-max(0.,y)*11.);
- float trunk=(1.-smoothstep(halfW*.88,halfW,abs(x-trunkCenter)))*smoothstep(-.015,.018,y)*(1.-smoothstep(.46,.60,y));
- float branch=0.,root=0.;
- for(int i=0;i<5;i++){
-  float k=float(i),sgn=mod(k,2.)<.5?-1.:1.;
-  float dx=sgn*(.09+.045*k);
-  branch=max(branch,shrineLine(z,vec2(trunkCenter,.23+.045*k),vec2(dx*.55,.44+.025*k),.020-.002*k));
-  branch=max(branch,shrineLine(z,vec2(dx*.55,.44+.025*k),vec2(dx,.55+.020*k),.011));
-  root=max(root,shrineLine(z,vec2(trunkCenter,.105),vec2(dx*.65,.025),.023-.002*k));
-  root=max(root,shrineLine(z,vec2(dx*.65,.025),vec2(dx,-.025),.012));
- }
- float wood=max(trunk,max(branch,root));
- float grain=.5+.5*sin((x-trunkCenter)*220.+9.*noise(vec2(p.x*38.,y*22.),38.));
- vec3 bark=mix(vec3(.16,.075,.25),vec3(.64,.39,.77),grain*.65+n*.35);
- if(wood>.01)v=vec4(shrineShade(bark),wood);
- float crown=0.;
- for(int i=0;i<11;i++){
-  float k=float(i),a=(k/10.-.5)*2.;
-  vec2 center=vec2(a*.32,.59+.14*(1.-abs(a))+.025*sin(k*4.));
-  vec2 r=vec2(.085+.035*(1.-abs(a)),.105+.026*cell(vec2(k,31.),17.));
-  float d=length((z-center)/r);
-  float edge=1.+.18*noise(vec2(p.x*105.,p.y*78.),105.);
-  crown=max(crown,1.-smoothstep(edge-.12,edge,d));
- }
- float leaf=tex(vec2(p.x*115.,p.y*80.),115.);
- vec3 gold=mix(vec3(.63,.25,.035),vec3(1.,.84,.29),smoothstep(.25,.83,leaf));
- gold=mix(gold,vec3(1.,.94,.52),smoothstep(.72,.93,leaf)*.8);
- if(crown>.01)v=vec4(shrineShade(gold),max(v.a,crown));
- gl_FragColor=v;
-}`,
- sky:shrineCommon+`
-void main(){
- vec2 p=vUv;
- vec3 c=mix(vec3(.82,.43,.25),vec3(.24,.13,.38),pow(p.y,.8));
- if(uPeriod>.5)c=mix(vec3(.97,.43,.20),vec3(.26,.12,.38),pow(p.y,.8));
- if(uPeriod>1.5)c=mix(vec3(.38,.22,.43),vec3(.065,.045,.19),p.y);
- float haze=shrineRock(p,9.)*(1.-smoothstep(.15,.78,p.y));
- c=mix(c,vec3(.84,.45,.37),haze*.12);
- gl_FragColor=vec4(c,1.);
-}`},
-"sun-mountain":{
- ground:shrineCommon+`
-void main(){
- vec2 p=vUv;float y=p.y-uGround;
- if(y>.004+.005*noise(vec2(p.x*100.,3.),100.)){gl_FragColor=vec4(0.);return;}
- float n=shrineRock(p,58.);
- vec3 c=shrineShade(mix(vec3(.19,.15,.13),vec3(.54,.43,.32),n));
- float fissure=shrineCrack(p,23.);
- c=mix(c,vec3(1.,.69,.12),fissure*.78);
- c=mix(c,vec3(1.,.94,.53),fissure*fissure*.65);
- gl_FragColor=vec4(c,1.);
-}`,
- background:shrineCommon+`
-void main(){
- vec2 p=vUv;vec4 v=vec4(0.);
- for(int i=3;i>=0;i--){
-  float k=float(i),x=shrineX(p.x-.5-k*.09);
-  float tall=.69-.105*k;
-  float peak=pow(max(0.,1.-abs(x)/(.24+.05*k)),1.18);
-  float serration=.035*noise(vec2(p.x*30.,k+5.),30.);
-  float top=uGround*.6+.10+tall*peak+serration;
-  if(p.y<top){
-   float n=shrineRock(p,68.);
-   float face=step(0.,x);
-   vec3 c=shrineShade(mix(vec3(.22,.19,.18),vec3(.65,.55,.41),n*(.65+.35*face)));
-   float glow=shrineCrack(p+vec2(0.,k*.19),18.);
-   float seam=1.-smoothstep(.006,.026,abs(x-.07*sin(p.y*15.+k)))*smoothstep(.01,.08,top-p.y);
-   glow=max(glow,seam*.92);
-   c=mix(c,vec3(1.,.63,.055),glow*.9);
-   c=mix(c,vec3(1.,.94,.58),glow*glow*.8);
-   v=vec4(c,1.);
-  }
- }
- // Pale clouds lie in front of the mountains, leaving the radiant summit visible.
- float cloudNoise=tex(vec2(p.x*13.,p.y*22.),13.);
- float cloud=smoothstep(.56,.76,cloudNoise)*exp(-pow((p.y-.48-.035*sin(TAU*p.x*2.))/.055,2.))*uClouds*.8;
- vec3 cloudCol=shrineShade(vec3(.91,.91,.85));
- v=vec4(mix(v.rgb,cloudCol,cloud),max(v.a,cloud));
- gl_FragColor=v;
-}`,
- sky:shrineCommon+`
-void main(){
- vec2 p=vUv;vec3 c=mix(vec3(.99,.77,.41),vec3(.31,.45,.65),p.y);
- if(uPeriod>.5)c=mix(vec3(.95,.51,.17),vec3(.36,.23,.47),p.y);
- if(uPeriod>1.5)c=mix(vec3(.34,.25,.39),vec3(.06,.08,.22),p.y);
- float d=length(vec2(shrineX(p.x-.5)*uResolution.x/uResolution.y,p.y-.91));
- float halo=exp(-d*8.5);
- c=mix(c,vec3(1.,.80,.25),halo*.72);
- c=mix(c,vec3(1.,.99,.80),1.-smoothstep(.025,.065,d));
- gl_FragColor=vec4(c,1.);
-}`},
+"twilight-tree":{ground:shrineCommon+"\nfloat goldenFlower(vec2 p,float nx,float ny,float density){\n vec2 q=p*vec2(nx,ny),id=floor(q),z=fract(q)-.5;\n float rnd=cell(id,nx),r=length(z),a=atan(z.y,z.x);\n float petal=.25+.10*cos(5.*a+rnd*TAU);\n return step(rnd,density)*(1.-smoothstep(petal-.045,petal,r));\n}\nvec3 goldenWood(float grain){return mix(vec3(.46,.24,.065),vec3(.98,.75,.24),clamp(grain,0.,1.));}\n\nvoid main(){\nvec2 p=vUv;float y=p.y-uGround;\nfloat surface=.006+.008*noise(vec2(p.x*72.,4.),72.);\nif(y>surface){gl_FragColor=vec4(0.);return;}\nfloat grain=.5+.5*sin(y*205.+8.*noise(vec2(p.x*21.,p.y*12.),21.));\nvec3 c=goldenWood(grain*.72+.28*shrineRock(p,60.));\nfloat vines=0.;\nfor(int i=0;i<4;i++){float k=float(i);float yy=-.018-.04*k+.013*sin(TAU*(p.x*(3.+k)+k*.17));\nvines=max(vines,1.-smoothstep(.006,.020,abs(y-yy)));}\nc=mix(c,vec3(1.,.81,.29),vines*.72);\nfloat flowers=goldenFlower(vec2(p.x,y+.025),100.,60.,.72)*smoothstep(-.05,-.007,y);\nc=mix(c,vec3(1.,.94,.30),flowers);\ngl_FragColor=vec4(mix(shrineShade(c),c,.45),1.);\n}\n",background:shrineCommon+"\nfloat goldenFlower(vec2 p,float nx,float ny,float density){\n vec2 q=p*vec2(nx,ny),id=floor(q),z=fract(q)-.5;\n float rnd=cell(id,nx),r=length(z),a=atan(z.y,z.x);\n float petal=.25+.10*cos(5.*a+rnd*TAU);\n return step(rnd,density)*(1.-smoothstep(petal-.045,petal,r));\n}\nvec3 goldenWood(float grain){return mix(vec3(.46,.24,.065),vec3(.98,.75,.24),clamp(grain,0.,1.));}\n\nvoid main(){\nvec2 p=vUv;vec4 v=vec4(0.);float y=p.y-uGround;\nfloat branches=0.,vines=0.;\nfor(int i=0;i<4;i++){\nfloat k=float(i);\nfloat yy=.07+.105*k+.050*sin(TAU*(p.x*(1.+k)+k*.22));\nbranches=max(branches,1.-smoothstep(.028+.005*k,.054+.005*k,abs(y-yy)));\nfloat vy=yy+.06*sin(TAU*(p.x*4.+k*.31));\nvines=max(vines,1.-smoothstep(.006,.016,abs(y-vy)));\n}\nfloat grain=.5+.5*sin(y*220.+8.*noise(vec2(p.x*20.,p.y*14.),20.));\nvec3 bark=goldenWood(grain*.75+.25*shrineRock(p,54.));\nfloat wood=max(branches,vines);\nv=vec4(mix(shrineShade(bark),bark,.42),wood);\nfloat banks=.105+.065*sin(TAU*p.x*4.)+.035*noise(vec2(p.x*20.,3.),20.);\nfloat blooms=(1.-smoothstep(banks,banks+.045,y))*smoothstep(-.04,.015,y);\nfloat topBloom=smoothstep(.60,.78,y+.07*sin(TAU*p.x*3.));\nfloat f=goldenFlower(p,47.,25.,.85)*max(blooms,topBloom);\nvec3 petals=mix(vec3(.90,.56,.05),vec3(1.,.96,.39),shrineRock(p,95.));\nfloat small=goldenFlower(p+vec2(.008,.02),71.,39.,.76)*max(blooms,topBloom);\nfloat a=max(f,small*.85);\nif(a>.01){float alpha=a+v.a*(1.-a);v=vec4((petals*a+v.rgb*v.a*(1.-a))/max(alpha,.0001),alpha);}\ngl_FragColor=v;\n}\n",sky:shrineCommon+"\nvoid main(){\nvec2 p=vUv;\nvec3 c=mix(vec3(.96,.72,.27),vec3(.60,.28,.19),pow(p.y,.85));\nif(uPeriod>.5)c=mix(vec3(.99,.60,.20),vec3(.51,.21,.25),p.y);\nif(uPeriod>1.5)c=mix(vec3(.65,.42,.19),vec3(.22,.12,.23),p.y);\nfloat glow=pow(.5+.5*cos(TAU*p.x*3.),7.)*smoothstep(.10,.86,p.y);\nc+=vec3(.32,.23,.065)*glow;\nc+=vec3(.28,.19,.045)*shrineStar(p,112.);\ngl_FragColor=vec4(clamp(c,0.,1.),1.);\n}\n"},
+"sun-mountain":{ground:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float y=p.y-uGround;\nif(y>.004+.005*noise(vec2(p.x*100.,3.),100.)){gl_FragColor=vec4(0.);return;}\nfloat n=shrineRock(p,58.);\nvec3 c=mix(vec3(.29,.21,.14),vec3(.72,.54,.30),n);\nfloat fissure=shrineCrack(p,23.);\nc=mix(c,vec3(1.,.76,.22),fissure*.82);\nc=mix(c,vec3(1.,.97,.65),fissure*fissure*.60);\nc=mix(c,vec3(1.,.84,.44),smoothstep(-.027,.002,y)*.42);\ngl_FragColor=vec4(c,1.);\n}\n",background:shrineCommon+"\nvoid main(){\nvec2 p=vUv;vec4 v=vec4(0.);\nfor(int i=2;i>=0;i--){\nfloat k=float(i);float r=pow(abs(sin(TAU*(p.x*(3.+k)+k*.19))),2.);\nfloat top=uGround-.04+k*.048+.09*r+.025*noise(vec2(p.x*25.,k+5.),25.);\nif(p.y<top){float n=shrineRock(p,58.);vec3 c=mix(vec3(.48,.36,.24),vec3(.86,.68,.39),n);\nfloat vein=shrineCrack(p+vec2(0.,k*.14),19.);\nc=mix(c,vec3(1.,.78,.29),vein*.75);v=vec4(c,1.);}}\nfloat cloudNoise=tex(vec2(p.x*13.,p.y*22.),13.);\nfloat dy=(p.y-uGround-.015-.025*sin(TAU*p.x*2.))/.052;\nfloat cloud=smoothstep(.43,.73,cloudNoise)*exp(-dy*dy)*uClouds;\nfloat a=cloud+v.a*(1.-cloud);\nv=vec4((vec3(1.,.94,.78)*cloud+v.rgb*v.a*(1.-cloud))/max(a,.0001),a);\ngl_FragColor=v;\n}\n",sky:shrineCommon+"\nvoid main(){\nvec2 p=vUv;\nfloat aspect=uResolution.x/max(uResolution.y,1.);\n // Giant circle centered above the frame; only its broad lower limb is visible.\nfloat radius=max(7.5,aspect*aspect*.75);\nfloat limb=.67;\nvec2 q=vec2((p.x-.5)*aspect,p.y-(limb+radius));\n// Rationalized distance avoids catastrophic cancellation for very large radii.\nfloat h=p.y-limb;\nfloat distanceToLimb=(q.x*q.x+h*h-2.*radius*h)/(length(q)+radius);\nfloat halo=exp(-max(distanceToLimb,0.)*9.);\nvec3 c=mix(vec3(.89,.60,.22),vec3(.99,.79,.42),p.y);\nif(uPeriod>.5)c=mix(vec3(.85,.47,.17),vec3(1.,.73,.34),p.y);\nif(uPeriod>1.5)c=mix(vec3(.44,.29,.24),vec3(.91,.61,.25),p.y);\nc=mix(c,vec3(1.,.85,.42),halo*.78);\nfloat disk=1.-smoothstep(-.007,.008,distanceToLimb);\nfloat surface=tex(vec2(p.x*25.,p.y*17.),25.);\nfloat depth=clamp(-distanceToLimb*5.,0.,1.);\nvec3 sun=mix(vec3(1.,.77,.24),vec3(1.,.97,.72),depth*.74+surface*.22);\nfloat filament=shrineCrack(p,31.);\nsun=mix(sun,vec3(1.,.86,.44),filament*.18);\nc=mix(c,sun,disk);\nfloat rim=exp(-abs(distanceToLimb)*95.);\nc=mix(c,vec3(1.,.99,.84),rim*.8);\ngl_FragColor=vec4(clamp(c,0.,1.),1.);\n}\n"},
 "star-crater":{
  ground:shrineCommon+`
 void main(){
@@ -382,7 +264,7 @@ void main(){
 // Independent battle interiors; preserve all exterior shader sources.
 const innerShrineSources={
 "cosmic-sea-inner":{ground:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float y=p.y-uGround;\nif(y>.004+.007*noise(vec2(p.x*46.,2.),46.)){gl_FragColor=vec4(0.);return;}\nfloat n=shrineRock(p,61.);vec3 c=mix(vec3(.075,.085,.17),vec3(.33,.36,.49),n);\nfloat facet=step(.55,noise(vec2(p.x*35.,p.y*42.),35.));c*=.75+.25*facet;\nfloat vein=shrineCrack(p,26.);c=mix(c,vec3(.18,.46,.93),vein*.73);\nc=mix(c,vec3(.51,.70,1.),smoothstep(-.018,.006,y)*.86);gl_FragColor=vec4(c,1.);\n}\n",background:shrineCommon+"\nvoid main(){\nvec2 p=vUv;vec4 v=vec4(0.);\nfor(int i=-1;i<=1;i++){float n=9.,ix=floor(p.x*n)+float(i),h=cell(vec2(ix,42.),n);\nfloat cx=(ix+.5)/n,cy=.31+.34*cell(vec2(ix,43.),n);\nvec2 q=vec2((p.x-cx)*n,p.y-cy);\nfloat top=.037+.06*h,bottom=.08+.10*h;\nfloat island=abs(q.x)/(.19+.13*h)+max(q.y/top,-q.y/bottom);\nif(h>.32&&island<1.){float grain=shrineRock(p,75.);\nvec3 c=mix(vec3(.10,.13,.24),vec3(.41,.44,.56),grain);\nc=mix(c,vec3(.19,.46,.97),smoothstep(.74,1.,island)*.75);v=vec4(c,1.);}}\ngl_FragColor=v;\n}\n",sky:shrineSources["cosmic-sea"].sky},
-"twilight-tree-inner":{ground:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float y=p.y-uGround;\nif(y>.004+.008*noise(vec2(p.x*65.,1.),65.)){gl_FragColor=vec4(0.);return;}\nfloat ring=.5+.5*sin(y*260.+10.*noise(vec2(p.x*18.,p.y*17.),18.));\nvec3 c=mix(vec3(.18,.075,.24),vec3(.53,.28,.61),ring*.68+.32*shrineRock(p,65.));\nfloat gold=shrineCrack(p,21.)*smoothstep(-.05,.003,y);\nc=mix(c,vec3(.91,.67,.18),gold*.55);gl_FragColor=vec4(shrineShade(c),1.);\n}\n",background:shrineCommon+"\nvoid main(){\nvec2 p=vUv;vec4 v=vec4(0.);float y=p.y-uGround;\nfor(int i=-1;i<=1;i++){float n=6.,ix=floor(p.x*n)+float(i),r=cell(vec2(ix,8.),n);\nvec2 z=vec2(p.x-(ix+.5)/n,y);float curve=.045*sin(y*7.+r*TAU);\nfloat w=.018+.025*exp(-max(y,0.)*7.);\nfloat rib=(1.-smoothstep(w*.8,w,abs(z.x-curve)))*smoothstep(-.02,.04,y);\nfloat root=max(shrineLine(z,vec2(curve,.18),vec2(-.075,.012),.020),shrineLine(z,vec2(curve,.18),vec2(.075,.005),.017));\nfloat grain=.5+.5*sin((z.x-curve)*240.+y*9.);float m=max(rib,root);\nif(m>.02)v=vec4(shrineShade(mix(vec3(.21,.085,.31),vec3(.59,.32,.72),grain)),m);}\ngl_FragColor=v;\n}\n",sky:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float n=shrineRock(p,45.);\nfloat grain=.5+.5*sin(TAU*p.x*13.+8.*noise(vec2(p.x*13.,p.y*7.),13.));\nvec3 c=mix(vec3(.08,.035,.13),vec3(.32,.14,.38),grain*.58+n*.42);\nfloat arch=pow(abs(sin(TAU*p.x*3.)),3.);\nfloat opening=exp(-pow((p.y-.68)/.23,2.))*pow(.5+.5*cos(TAU*p.x*3.),7.);\nc+=vec3(.78,.45,.09)*opening*.54;c+=vec3(.98,.69,.20)*shrineStar(p,91.)*.8;\nc*=.78+.22*arch;gl_FragColor=vec4(shrineShade(c),1.);\n}\n"},
+"twilight-tree-inner":{ground:shrineCommon+"\nfloat goldenFlower(vec2 p,float nx,float ny,float density){\n vec2 q=p*vec2(nx,ny),id=floor(q),z=fract(q)-.5;\n float rnd=cell(id,nx),r=length(z),a=atan(z.y,z.x);\n float petal=.25+.10*cos(5.*a+rnd*TAU);\n return step(rnd,density)*(1.-smoothstep(petal-.045,petal,r));\n}\nvec3 goldenWood(float grain){return mix(vec3(.46,.24,.065),vec3(.98,.75,.24),clamp(grain,0.,1.));}\n\nvoid main(){\nvec2 p=vUv;float y=p.y-uGround;\nif(y>.004+.008*noise(vec2(p.x*65.,1.),65.)){gl_FragColor=vec4(0.);return;}\nfloat ring=.5+.5*sin(y*230.+9.*noise(vec2(p.x*18.,p.y*17.),18.));\nvec3 c=goldenWood(ring*.70+.30*shrineRock(p,64.));\nfloat rim=smoothstep(-.025,.004,y);\nc=mix(c,vec3(1.,.90,.45),rim*.72);\ngl_FragColor=vec4(c,1.);\n}\n",background:shrineCommon+"\nfloat goldenFlower(vec2 p,float nx,float ny,float density){\n vec2 q=p*vec2(nx,ny),id=floor(q),z=fract(q)-.5;\n float rnd=cell(id,nx),r=length(z),a=atan(z.y,z.x);\n float petal=.25+.10*cos(5.*a+rnd*TAU);\n return step(rnd,density)*(1.-smoothstep(petal-.045,petal,r));\n}\nvec3 goldenWood(float grain){return mix(vec3(.46,.24,.065),vec3(.98,.75,.24),clamp(grain,0.,1.));}\n\nvoid main(){\nvec2 p=vUv;vec4 v=vec4(0.);float y=p.y-uGround;\nfor(int i=-1;i<=1;i++){\nfloat n=5.,ix=floor(p.x*n)+float(i),r=cell(vec2(ix,8.),n);\nvec2 z=vec2(p.x-(ix+.5)/n,y);float curve=.050*sin(y*6.+r*TAU);\nfloat w=.030+.028*exp(-max(y,0.)*6.);\nfloat trunk=(1.-smoothstep(w*.80,w,abs(z.x-curve)))*smoothstep(-.02,.035,y);\nfloat b=max(shrineLine(z,vec2(curve,.18),vec2(-.097,.05),.025),shrineLine(z,vec2(curve,.22),vec2(.10,.04),.020));\nb=max(b,shrineLine(z,vec2(curve,.35),vec2(.09,.65),.022));\nfloat vine=1.-smoothstep(.007,.017,abs(z.x-curve-.045*sin(y*14.+r*TAU)));\nvine*=smoothstep(.01,.08,y);\nfloat grain=.5+.5*sin((z.x-curve)*240.+y*9.);\nfloat m=max(trunk,max(b,vine));\nvec3 bark=goldenWood(grain*.67+.33*shrineRock(p,49.));\nbark=mix(bark,vec3(1.,.91,.46),vine*.65);\nif(m>.02)v=vec4(bark,m);}\ngl_FragColor=v;\n}\n",sky:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float n=shrineRock(p,47.);\nfloat grain=.5+.5*sin(TAU*p.x*11.+8.*noise(vec2(p.x*11.,p.y*7.),11.));\nvec3 c=mix(vec3(.42,.25,.08),vec3(.88,.64,.21),grain*.58+n*.42);\nfloat shafts=pow(.5+.5*cos(TAU*(p.x*5.+.10*p.y)),9.)*smoothstep(.05,.85,p.y);\nfloat glow=exp(-abs(p.y-.76)*2.3)*(.48+.52*shrineRock(p,9.));\nc=mix(c,vec3(1.,.92,.54),glow*.64);\nc+=vec3(.48,.39,.17)*shafts*.46;\nc+=vec3(.30,.24,.08)*shrineStar(p,102.);\ngl_FragColor=vec4(clamp(c,0.,1.),1.);\n}\n"},
 "star-crater-inner":{ground:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float y=p.y-uGround;\nif(y>.003+.005*noise(vec2(p.x*80.,4.),80.)){gl_FragColor=vec4(0.);return;}\nfloat n=shrineRock(p,64.);vec3 c=mix(vec3(.12,.105,.14),vec3(.37,.29,.29),n);\nfloat fissure=shrineCrack(p,28.);\nvec3 heat=mix(vec3(1.,.25,.035),vec3(.18,.70,1.),step(.68,noise(vec2(p.x*9.,2.),9.)));\nc=mix(c,heat,fissure*.84);gl_FragColor=vec4(c,1.);\n}\n",background:shrineCommon+"\nvoid main(){\nvec2 p=vUv;vec4 v=vec4(0.);float x=p.x;\nfloat shelf=uGround+.045+.065*noise(vec2(x*12.,4.),12.);\nif(p.y<shelf){float n=shrineRock(p,64.);v=vec4(mix(vec3(.19,.09,.11),vec3(.43,.25,.22),n),1.);}\nfloat dy=(p.y-uGround-.025)/.014;float lavaBand=exp(-dy*dy);\nfloat lavaNoise=.65+.35*sin(TAU*x*18.+5.*noise(vec2(x*18.,4.),18.));\nv.rgb=mix(v.rgb,vec3(1.,.35,.035),lavaBand*lavaNoise);v.a=max(v.a,lavaBand*.95);gl_FragColor=v;\n}\n",sky:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float n=shrineRock(p,49.);\nfloat ridges=.5+.5*cos(TAU*p.x*12.+.8*sin(p.y*15.));\nvec3 c=mix(vec3(.09,.065,.09),vec3(.32,.25,.28),n*.6+ridges*.4);\nfloat fissure=shrineCrack(p,17.);float col=step(.54,noise(vec2(p.x*7.,2.),7.));\nvec3 hot=mix(vec3(1.,.16,.018),vec3(.10,.65,1.),col);\nc=mix(c,hot,fissure*.78);c+=vec3(.54,.095,.012)*exp(-max(0.,p.y-uGround)*5.5);gl_FragColor=vec4(c,1.);\n}\n"},
 "sun-mountain-inner":{ground:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float y=p.y-uGround;\nif(y>.004+.007*noise(vec2(p.x*75.,2.),75.)){gl_FragColor=vec4(0.);return;}\nvec3 c=mix(vec3(.18,.145,.10),vec3(.49,.39,.23),shrineRock(p,70.));\nfloat ore=shrineCrack(p,30.);c=mix(c,vec3(1.,.75,.19),ore*.85);gl_FragColor=vec4(shrineShade(c),1.);\n}\n",background:shrineCommon+"\nvoid main(){\nvec2 p=vUv;vec4 v=vec4(0.);float y=p.y-uGround;\nfor(int i=-1;i<=1;i++){float n=9.,ix=floor(p.x*n)+float(i),r=cell(vec2(ix,8.),n);\nvec2 q=vec2((p.x-(ix+.5)/n)*n,y);float height=.13+.42*r,w=.13+.16*r;\nfloat facet=abs(q.x+.08*q.y)/w+max(0.,y)/height;\nif(r>.28&&y>0.&&facet<1.){float grain=shrineRock(p,80.);vec3 c=mix(vec3(.20,.15,.11),vec3(.63,.48,.26),grain);\nfloat gold=shrineCrack(p,21.);c=mix(c,vec3(1.,.83,.28),gold*.9);v=vec4(shrineShade(c),1.);}}\ngl_FragColor=v;\n}\n",sky:shrineCommon+"\nvoid main(){\nvec2 p=vUv;float n=shrineRock(p,50.);\nfloat strata=.5+.5*sin(TAU*(p.y*14.+p.x*3.)+5.*noise(vec2(p.x*12.,p.y*8.),12.));\nvec3 c=mix(vec3(.105,.08,.075),vec3(.34,.26,.16),n*.7+strata*.3);\nfloat ore=shrineCrack(p,14.);\nfloat shafts=pow(.5+.5*cos(TAU*(p.x*4.+p.y*.16)),10.)*smoothstep(.20,.93,p.y);\nc=mix(c,vec3(1.,.68,.10),ore*.82);c+=vec3(.75,.49,.12)*shafts*.42;gl_FragColor=vec4(shrineShade(c),1.);\n}\n"}
 };

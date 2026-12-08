@@ -101,8 +101,8 @@ assert.equal(aquaticJobs.length,3);
 for(const j of aquaticJobs){assert.equal(M.assetLayout(j).prefix,"海域");assert.equal(M.assetFile("海域","background","webp"),"海域_背景.webp");}
 
 const shrineMarkers={
- "twilight-tree":{ground:"float roots=",background:"float crown=",sky:"vec3 c=mix(vec3(.82,.43,.25)"},
- "sun-mountain":{ground:"float fissure=",background:"float cloud=",sky:"float halo="},
+ "twilight-tree":{ground:"float vines=",background:"float branches=",sky:"vec3 c=mix(vec3(.96,.72,.27)"},
+ "sun-mountain":{ground:"float fissure=",background:"float cloud=",sky:"float distanceToLimb="},
  "star-crater":{ground:"vec3 heat=",background:"float inner=",sky:"float glow="},
  "cosmic-sea":{ground:"float spiral=",background:"float sides=",sky:"float arms="}
 };
@@ -123,4 +123,19 @@ for(const id of ["cosmic-sea-inner","twilight-tree-inner","star-crater-inner","s
  assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(s))),s);
  assert.notEqual(M.source(s,"ground"),M.source(M.editableScene(M.preset(id.replace(/-inner$/,""))),"ground"));
  assert.equal(M.allAssetPlan(s).filter(j=>j.id.startsWith("terrain/base/"+id+"/")).length,3);
+}
+
+const goldenTop=M.editableScene(M.preset("twilight-tree"));
+const goldenInner=M.editableScene({baseTerrain:"twilight-tree-inner"});
+assert.match(M.source(goldenTop,"ground"),/goldenFlower/);
+assert.match(M.source(goldenTop,"background"),/float branches=/);
+assert.match(M.source(goldenInner,"background"),/goldenWood/);
+assert.match(M.source(goldenInner,"sky"),/float shafts=/);
+const summitSky=M.source(M.editableScene(M.preset("sun-mountain")),"sky");
+assert.match(summitSky,/float radius=max\(7\.5,aspect\*aspect\*\.75\)/);
+for(const aspect of [.25,1,8/3,16]){
+ const radius=Math.max(7.5,aspect*aspect*.75),limb=.67;
+ const edge=limb+radius-Math.sqrt(radius*radius-(aspect*.5)**2);
+ assert.ok(edge>=limb&&edge<1);
+ assert.ok(limb+radius>1);
 }
