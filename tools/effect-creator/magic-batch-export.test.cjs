@@ -46,6 +46,18 @@ async function main(){
  assert.equal(result4.exported,7);assert.equal(result4.parts.length,1);assert.equal(result4.canceled,true);
  const invalid=await run(prepare(B.ALL,"png",{...settings,width:16384}));assert.equal(invalid.exported,0);assert.equal(invalid.items.length,4);assert.ok(invalid.items.every(i=>i.error));
  const oversized=await run(prepare("太陽"),()=>false,{maxBytes:2});assert.equal(oversized.exported,0);assert.ok(oversized.items[0].error);
+ // Delivery can preserve every generated archive without relying on automatic browser downloads.
+ const retained=[],requestCount=downloads.length;
+ const held=await run(prepare("月"),()=>false,{maxBytes:3,deliver:(blob,name,info)=>retained.push({blob,name,info})});
+ assert.equal(held.exported,2);assert.equal(held.parts.length,2);assert.equal(downloads.length,requestCount);
+ assert.equal(retained.length,2);
+ assert.equal(retained[0].info.exported,1);assert.equal(retained[1].info.exported,1);
+ assert.deepEqual(retained.map(r=>r.name),held.parts.map(r=>r.filename));
+ assert.deepEqual(retained.flatMap(r=>r.blob.filter(f=>f.name!=="manifest.json").map(f=>f.name)),["sheets/月狂（発動）.png","sheets/月狂（持続）.png"]);
+ const renderBeforeSave=rendered;
+ exporter.download(retained[1].blob,retained[1].name);
+ assert.equal(rendered,renderBeforeSave);assert.equal(downloads.at(-1),held.parts[1].filename);
+ // Simulated blocked automatic request: archive stays in list and a manual retry delivers original bytes.
  assert.equal(JSON.stringify(settings),original);
 }
 main().catch(e=>{throw e});

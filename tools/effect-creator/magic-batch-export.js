@@ -33,7 +33,7 @@ const MagicBatchExport=(()=>{
   if(group.length)groups.push(group);
   return {jobs,groups,settings:shared,kind,attribute};
  }
- async function run(batch,{shader,exporter,createCanvas=()=>document.createElement("canvas"),yieldNow=()=>new Promise(r=>setTimeout(r,0)),isCanceled=()=>false,onProgress=()=>{},onPart=()=>{},maxBytes=MAX_BYTES}){
+ async function run(batch,{shader,exporter,createCanvas=()=>document.createElement("canvas"),yieldNow=()=>new Promise(r=>setTimeout(r,0)),isCanceled=()=>false,onProgress=()=>{},onPart=()=>{},deliver=(archive,filename)=>exporter.download(archive,filename),maxBytes=MAX_BYTES}){
   const {jobs,kind,settings,attribute}=batch,mime=kind==="webp"?"image/webp":"image/png";
   const encode=(c)=>new Promise((resolve,reject)=>c.toBlob(b=>b&&b.type===mime?resolve(b):reject(Error("画像生成失敗、または"+kind.toUpperCase()+"非対応")),mime,.9));
   if(kind==="webp"){const probe=createCanvas();probe.width=probe.height=1;try{await encode(probe)}finally{probe.width=probe.height=0}}
@@ -48,8 +48,10 @@ const MagicBatchExport=(()=>{
    const filename="魔法一括-"+exporter.safeName(label)+"-"+kind+(split?"-part"+String(part).padStart(3,"0"):"")+(stopped?"-partial":"")+".zip";
    const manifest={...meta,part,plannedParts:groups.length,more,canceled:stopped,reason,exported:count,totalExported:exported,items:partItems};
    const archive=[...files,{name:"manifest.json",bytes:new TextEncoder().encode(JSON.stringify(manifest,null,2))}];
-   exporter.download(exporter.zip(archive),filename);
-   parts.push({part,filename,exported:count});
+   const blob=exporter.zip(archive);
+   const info={part,filename,exported:count};
+   deliver(blob,filename,info);
+   parts.push(info);
    files=[];partItems=[];bytes=0;
    onPart(parts.length,exported,jobs.length,filename);
   }

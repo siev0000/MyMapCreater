@@ -104,6 +104,25 @@ const form=()=>M.normalize({...Object.fromEntries(keys.map(k=>[k,input(k).value]
 // Independent batch controls: never replace the currently edited preset or preview renderer.
 const batchAttribute=$("mainMagicBatchAttribute"),batchPng=$("mainMagicBatchPng"),batchWebp=$("mainMagicBatchWebp"),batchStop=$("mainMagicBatchStop");
 let batchRunning=false,batchCanceled=false,lastMagicAttribute="";
+// Keep generated ZIPs available until the next confirmed batch, explicit clear, or page reload.
+const batchResults=$("mainMagicBatchResults"),batchResultList=$("mainMagicBatchResultList"),batchClear=$("mainMagicBatchClear");
+const generatedArchives=[];
+function clearBatchResults(){generatedArchives.length=0;batchResultList.replaceChildren();batchResults.hidden=true;}
+function saveBatchArchive(entry){try{exporter.download(entry.blob,entry.filename);entry.status.textContent="保存を要求済み（ダウンロード一覧で確認）";}catch(e){entry.status.textContent="保存要求失敗: "+e.message;}}
+function deliverBatchArchive(blob,filename,info){
+ const row=document.createElement("div");row.className="magic-note";
+ const label=document.createElement("div");label.textContent=filename+" / "+info.exported+" 件 / "+(blob.size/1048576).toFixed(1)+" MiB";label.style.overflowWrap="anywhere";
+ const button=document.createElement("button");button.type="button";button.textContent="ZIPを保存";
+ const result=document.createElement("p");result.className="hint";result.textContent="生成済み・保存未確認";
+ const entry={blob,filename,status:result};
+ button.onclick=()=>saveBatchArchive(entry);
+ generatedArchives.push(entry);
+ row.append(label,button,result);batchResultList.append(row);batchResults.hidden=false;
+ // Attempt automatic download, but retain the archive even when browser blocks it silently.
+ saveBatchArchive(entry);
+}
+batchClear.onclick=()=>{if(!batchRunning&&confirm("生成済みZIPの再保存用データを破棄しますか？"))clearBatchResults()};
+
 for(const attribute of MagicBatchExport.attributes(ShaderStudio.records))batchAttribute.add(new Option(attribute,attribute));
 function batchButtons(){
  const shaderMode=input("engine").value==="shader";
@@ -113,7 +132,7 @@ function batchButtons(){
  const count=MagicBatchExport.select(ShaderStudio.records,batchAttribute.value).length;
  $("mainMagicBatchCount").textContent=count+" 魔法素材（発動・持続・攻撃を含む）";
  batchAttribute.disabled=busy||!shaderMode;batchPng.disabled=batchWebp.disabled=busy||!shaderMode||!count;
- batchStop.disabled=!batchRunning;
+ batchStop.disabled=!batchRunning;batchClear.disabled=batchRunning;
 }
 batchAttribute.onchange=batchButtons;
 batchStop.onclick=()=>{if(batchRunning){batchCanceled=true;batchStop.disabled=true;$("mainMagicBatchStatus").textContent="中止中…"}};
@@ -123,12 +142,14 @@ async function exportMagicBatch(kind){
  let batch;
  try{batch=MagicBatchExport.prepare({records:ShaderStudio.records,attribute:batchAttribute.value,settings:form(),kind,shader:ShaderStudio,engine:EffectEngine,exporter,normalize:M.normalize})}
  catch(e){message("一括出力失敗: "+e.message);return}
+ if(generatedArchives.length&&!confirm("前回生成したZIPの再保存用データを破棄して、新しい一括出力を開始しますか？"))return;
+ clearBatchResults();
  const wasPlaying=playing;
  busy=true;batchRunning=true;batchCanceled=false;setPlay(false);buttons();message("一括出力を開始: "+batch.jobs.length+" 件 / 予定ZIP "+batch.groups.length+" 個");
  try{
-  const manifest=await MagicBatchExport.run(batch,{shader:ShaderStudio,exporter,isCanceled:()=>batchCanceled,onProgress:(n,total,name,i,frames,part)=>message("ZIP "+part+" / "+n+"/"+total+" "+name+" "+i+"/"+frames+" コマ"),onPart:(parts,done,total,name)=>message("ZIP "+parts+" 個出力済み / "+done+"/"+total+" 件: "+name)});
+  const manifest=await MagicBatchExport.run(batch,{shader:ShaderStudio,exporter,isCanceled:()=>batchCanceled,deliver:deliverBatchArchive,onProgress:(n,total,name,i,frames,part)=>message("ZIP "+part+" / "+n+"/"+total+" "+name+" "+i+"/"+frames+" コマ"),onPart:(parts,done,total,name)=>message("ZIP "+parts+" 個生成済み / "+done+"/"+total+" 件: "+name)});
   const errors=manifest.items.filter(x=>x.error).length;
-  message("出力 "+manifest.exported+"/"+manifest.requested+" 件 / ZIP "+manifest.parts.length+" 個 / エラー "+errors+" 件"+(manifest.canceled?"（"+manifest.reason+"）":"")+(manifest.exported||manifest.items.length?"。ZIP内のmanifest.jsonを確認してください。":"。出力なし。"));
+  message("生成 "+manifest.exported+"/"+manifest.requested+" 件 / ZIP "+manifest.parts.length+" 個 / エラー "+errors+" 件"+(manifest.canceled?"（"+manifest.reason+"）":"")+(manifest.parts.length?"。実際の保存は下のZIP一覧とブラウザーのダウンロード一覧で確認してください。":"。生成なし。"));
  }catch(e){message("一括出力失敗: "+e.message)}
  finally{batchRunning=false;busy=false;last=0;setPlay(wasPlaying);buttons()}
 }
