@@ -1,5 +1,16 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-09 四大神域・生成済み原画像5枚の保存（最新追記）
+- 対象 main、開始HEAD 489595799f3044deda44f9c13e5d0ad4bb4eca16。ユーザーの追加指示により、前節で未登録だった原PNG5枚を無加工で保存。5枚すべて2048×768 RGBA、alpha 0〜254（完全不透明画素なし）。Base64転送で生成元とGit blob SHA全件一致。保存先は tools/background-creator/ 配下：
+  - shrine-art/sun-mountain-summit.png — cd9bedccba26647c9bcd42d00a5acf5e8f1be55d
+  - shrine-art/star-crater-interior.png — 63cc24733e73691694774fc2e264652cdd55f2e2
+  - shrine-ground/star-crater-interior.png — 267e1989f8aba0f4e8424f1dcf912844b05b8138
+  - shrine-art/cosmic-sea-interior.png — c2c23cae9cdcd159b43b1cda065839e74f658424
+  - shrine-ground/cosmic-sea-interior.png — 2726bb5e686111c83ec6464e76c6b3680f897b1b
+- 今回の範囲は原画像保存と本引き継ぎのみ。描画コード・設定・既存素材・ゲーム本体・シートは変更しない。画像がGitHubに存在することと、背景制作画面に組み込み済みであることは別。新規画像の描画設定への反映、合成・接地・継ぎ目・出力・Pages実描画は未実施。前節の未登録記述は履歴であり本節を優先。
+- 成功したバイナリ転送手順：コンテナで原PNGを読み込み、git blob SHAを計算。Base64を4096文字ごとに改行してテキスト化。Filesのライブラリに転送用テキストをアップロードし、files.readで100行ずつ読み出して改行除去・連結、元バイト数に対応するBase64長を検証。GitHub create_blob（encoding=base64）でSHAを照合し、create_treeに各blob SHAを指定して一括コミット。操作数上限で中断した場合は残りの画像を個別処理し、HEADを再確認する。元画像は加工しない。
+- 次の画像生成は前節の承認済み黄昏の樹・外観周辺背景。神域本体と背景は分離。新規5枚はGitHubから取得可能なので再生成不要。太陽の山・頂上足場は内部共用。宇宙の海外観は維持。内部背景の実表示修正は別途実施。
+
 ## 2026-12-09 四大神域・追加素材制作と外観レイヤー分離（最新再開地点）
 - 最終更新日：2026-12-09 JST。対象 siev0000/MyMapCreater / main、開始HEAD aef498df2c15b7b907a74a0069ed80c42f56c918。今回の引き継ぎ更新以外、以下の新規画像・コード・設定はGitHub未反映。Codexローカル未push・Pages実描画は未確認。
 - 確定：既存GLSL空・洞窟最背面を維持。太陽の山・頂上の足場は内部の既存 shrine-ground/sun-mountain-interior.png を共用（専用足場は生成しない）。黄昏の樹の内部/上部も既存共用方式を維持。宇宙の海・内部は水中かつ重力方向が不規則な異常空間（上下左右・斜めの岩盤/結晶、気泡、水の屈折、青紫・白銀の光）。歩行面は平坦な別足場。世界観のNotion正式反映は未確認。
