@@ -386,3 +386,26 @@ for(const period of ["day","sunset","night"]){
   assert.deepEqual(M.activeExportKeys(s),["background","ground"]);
   assert.notEqual(src,M.renderSource(M.editableScene({...s,baseTerrain:"star-crater"}),"sky"));
  }
+
+
+// Preview restore preserves applied settings and selected view, but never resumes playback.
+{
+ const data=new Map(),store={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const st=M.editableScene({baseTerrain:"twilight-tree",period:"night",weather:"rain",weatherOpacity:37,groundHeight:24,code:{sky:"void main(){}"},visible:{ground:false,background:true,sky:true}});
+ const raw={version:1,state:st,tab:"sky",view:"prop1",seam:true,distance:133,weatherTime:1.2,sceneTime:2.1,playing:true};
+ assert.equal(M.readPreview(store),null);
+ assert.equal(M.writePreview(store,raw),true);
+ const back=M.readPreview(store);
+ assert.deepEqual(back.state,st);
+ assert.equal(back.tab,"sky");assert.equal(back.view,"prop1");assert.equal(back.seam,true);
+ assert.equal(back.distance,133);assert.equal(back.weatherTime,1.2);assert.equal(back.sceneTime,M.scenePhase(2.1));
+ assert.equal(Object.hasOwn(back,"playing"),false);
+ assert.equal(M.normalizePreview({...raw,tab:"bad",view:"bad",distance:-5,sceneTime:Infinity}).view,"all");
+ assert.equal(M.normalizePreview({...raw,tab:"bad"}).tab,"scene");
+ assert.equal(M.normalizePreview({...raw,distance:-5}).distance,0);
+ assert.equal(M.normalizePreview({...raw,state:null}),null);
+ assert.equal(M.normalizePreview({...raw,version:99}),null);
+ data.set(M.previewStorageKey,"{");assert.equal(M.readPreview(store),null);
+ const broken={getItem(){throw Error("denied");},setItem(){throw Error("quota");}};
+ assert.equal(M.readPreview(broken),null);assert.equal(M.writePreview(broken,raw),false);
+}

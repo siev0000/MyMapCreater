@@ -659,5 +659,20 @@ function renderSource(s,k){
  return src;
 }
 
-const api={shrineSurroundingsPlan,shrineSurroundingsRect,drawShrineSurroundings,shrineGroundVariants,shrineSceneArtId,shrineSceneArtRect,shrineImagePaths,shrineGroundPlan,shrineGroundRect,shrineGroundSurface,shrineGeneratedArtRect,drawShrineGround,shrineLayerOffset,shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+// Browser-local last applied scene. A corrupt or inaccessible store must not prevent startup.
+const previewStorageKey="mymapcreater.background.preview.v1";
+const previewTabs=["scene","ground","background","sky","weather","output"];
+function normalizePreview(raw){
+ if(!raw||raw.version!==1||!raw.state||typeof raw.state!=="object"||Array.isArray(raw.state))return null;
+ const state=normalizeScenery(raw.state,editableScene(raw.state));
+ const tab=previewTabs.includes(raw.tab)?raw.tab:"scene";
+ const views=["all","ground","background","sky","weather",...propPlan(state).map(g=>g.key)];
+ const number=(v,max)=>typeof v==="number"&&Number.isFinite(v)?Math.min(max,Math.max(0,v)):0;
+ return {version:1,state,tab,view:views.includes(raw.view)?raw.view:"all",seam:raw.seam===true,
+  distance:number(raw.distance,state.width*100),weatherTime:number(raw.weatherTime,1e9),sceneTime:scenePhase(number(raw.sceneTime,1e9))};
+}
+function readPreview(storage){try{return normalizePreview(JSON.parse(storage.getItem(previewStorageKey)));}catch{return null;}}
+function writePreview(storage,raw){try{const value=normalizePreview(raw);if(!value)return false;storage.setItem(previewStorageKey,JSON.stringify(value));return true;}catch{return false;}}
+
+const api={previewStorageKey,normalizePreview,readPreview,writePreview,shrineSurroundingsPlan,shrineSurroundingsRect,drawShrineSurroundings,shrineGroundVariants,shrineSceneArtId,shrineSceneArtRect,shrineImagePaths,shrineGroundPlan,shrineGroundRect,shrineGroundSurface,shrineGeneratedArtRect,drawShrineGround,shrineLayerOffset,shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);
