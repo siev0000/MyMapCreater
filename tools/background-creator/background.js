@@ -17,7 +17,11 @@ function paintShrineArt(ctx,s,k){
  if(!plan)return;
  const entry=shrineImages.get(plan.path);
  if(!entry?.ready)throw Error(plan.path+(entry?.failed?" の読み込みに失敗しました。従来方式に切り替え可能です。":" を読み込み中です"));
- if(k==="ground")M.drawShrineGround(ctx,s,entry.img);else if(surroundings)M.drawShrineSurroundings(ctx,s,entry.img);else M.drawShrineArt(ctx,s,entry.img);
+ if(k==="ground")M.drawShrineGround(ctx,s,entry.img);else if(surroundings)M.drawShrineSurroundings(ctx,s,entry.img);else if(landmark){
+  const ground=M.shrineGroundPlan(s),foreground=ground&&shrineImages.get(ground.path);
+  if(!foreground?.ready)throw Error((ground?.path||"神域足場")+(foreground?.failed?" の読み込みに失敗しました。":" を読み込み中です"));
+  M.drawShrineArt(ctx,s,entry.img,foreground.img);
+ }else M.drawShrineArt(ctx,s,entry.img);
 }
 
 function shader(type,src){const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(o);gl.deleteShader(o);throw Error(e);}return o;}

@@ -231,7 +231,14 @@ for(const id of M.shrineArtIds){
   assert.equal(r.y+r.h,s.height);
   assert.equal(r.w,s.width);
   assert.ok(surface>0&&surface<s.height);
-  assert.ok(c.x>=0&&c.x+c.w<=s.width&&c.y>=0);
+  assert.ok(c.x>=0&&c.x+c.w<=s.width);
+  if(id==="cosmic-sea")assert.ok(c.y>=0);
+  else {
+   const top={"twilight-tree":8/200,"sun-mountain":12/768,"star-crater":135/768}[id];
+   const bottom={"twilight-tree":197/200,"sun-mountain":760/768,"star-crater":701/768}[id];
+   assert.ok(c.y+c.h*top>=-1);
+   assert.ok(Math.abs(c.y+c.h*bottom-(surface+Math.min(s.height-surface,Math.max(2,s.height*.015))))<=1);
+  }
   assert.equal(c.w,c.h);
  }
 }
@@ -256,8 +263,8 @@ for(const period of ["day","sunset","night"]){
  assert.equal(M.drawShrineArt(ctx,pure,img),false);
  assert.equal(M.batchPlan(s,["twilight-tree-inner"],[period])[0].state.shrineArtMode,"generated");
 }
-assert.equal(M.shrineImagePaths.length,22);
-assert.equal(new Set(M.shrineImagePaths).size,22);
+assert.equal(M.shrineImagePaths.length,24);
+assert.equal(new Set(M.shrineImagePaths).size,24);
 
 for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-interior","twilight-tree-top":"twilight-tree-top","sun-mountain-inner":"sun-mountain-interior","sun-mountain-summit":"sun-mountain-summit","star-crater-inner":"star-crater-interior","cosmic-sea-inner":"cosmic-sea-interior"}))for(const period of ["day","sunset","night"]){
  const s=M.editableScene({baseTerrain:id,period}),old=M.editableScene({...s,shrineArtMode:"original"}),pure=M.editableScene({...s,shrineArtMode:"glsl"});
@@ -283,6 +290,25 @@ for(const id of M.shrineArtIds)for(const period of ["day","sunset","night"]){
  const s=M.editableScene({baseTerrain:id,period}),split=id!=="cosmic-sea";
  assert.equal(!!M.shrineSurroundingsPlan(s),split);
  assert.deepEqual(M.activeExportKeys(s),split?["background","ground","prop1"]:["background","ground"]);
- if(split){assert.equal(M.propPlan(s)[0].label,"神域本体");assert.equal(M.shrineSurroundingsPlan(s).path,"shrine-art/"+id+"-surroundings.png");}
+ if(split){assert.equal(M.propPlan(s)[0].label,"神域本体");assert.equal(M.shrineSurroundingsPlan(s).path,"shrine-art/"+id+"-surroundings-medium.png");}
  for(const mode of ["original","glsl"]){const old=M.editableScene({...s,shrineArtMode:mode});assert.equal(M.shrineSurroundingsPlan(old),null);assert.deepEqual(M.activeExportKeys(old),["background","ground"]);}
 }
+
+ // Medium exteriors: asset modes, visible silhouette fit, foreground mask and background ridge.
+ for(const [id,top,bottom,ridge] of [["twilight-tree",8/200,197/200,607/768],["sun-mountain",12/768,760/768,628/768],["star-crater",135/768,701/768,603/768]]){
+  const iw=id==="twilight-tree"?200:2048,ih=id==="twilight-tree"?200:768;
+  for(const period of ["day","sunset","night"])for(const [width,height] of [[1024,384],[256,1024],[2048,128]])for(const groundHeight of [10,20,40]){
+   const st=M.editableScene({baseTerrain:id,period,width,height,groundHeight}),g=M.shrineGroundSurface(st),r=M.shrineGeneratedArtRect(st,iw,ih),b=M.shrineSurroundingsRect(st,2048,768);
+   assert.equal(M.shrineArtPlan(st).path,"shrine-art/"+id+(id==="twilight-tree"?".webp":"-object-medium.png"));
+   assert.equal(M.shrineArtPlan({...st,shrineArtMode:"original"}).path,"shrine-art/"+id+".webp");
+   assert.ok(r.x>=0&&r.x+r.w<=st.width&&r.y+r.h*top>=-1);
+   assert.ok(Math.abs(r.y+r.h*bottom-(g+Math.min(st.height-g,Math.max(2,st.height*.015))))<=1);
+   assert.ok(Math.abs(b.y+b.h*ridge-(g-st.height*.045))<=1);
+   assert.ok(b.w>=st.width&&b.y+b.h>=g-1);
+   const obj={naturalWidth:iw,naturalHeight:ih},ground={naturalWidth:2048,naturalHeight:768},calls=[];
+   const ctx={globalCompositeOperation:"source-over",save(){},restore(){this.globalCompositeOperation="source-over";},drawImage(...a){calls.push([this.globalCompositeOperation,...a]);}};
+   assert.ok(M.drawShrineArt(ctx,st,obj,ground));
+   assert.deepEqual(calls,[["source-over",obj,r.x,r.y,r.w,r.h],["destination-out",ground,...Object.values(M.shrineGroundRect(st))]]);
+   assert.equal(ctx.globalCompositeOperation,"source-over");
+  }
+ }
