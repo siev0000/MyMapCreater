@@ -64,7 +64,7 @@ await assert.rejects(M.encodeImage({toBlob(cb){cb(null);}},M.imageSpec(webpScene
 
 const allAssetBase=M.editableScene({baseTerrain:"forest",interior:"temple",imageFormat:"webp",webpQuality:82,seed:123,weather:"rain",extras:["road-2"],code:{ground:"void main(){}"}});
 const allAssetSnapshot=JSON.stringify(allAssetBase),allAssets=M.allAssetPlan(allAssetBase);
-assert.deepEqual(M.allAssetSummary(allAssetBase),{staticSets:169,animatedSets:9,weatherSets:16,total:194,images:442});
+assert.deepEqual(M.allAssetSummary(allAssetBase),{staticSets:169,animatedSets:9,weatherSets:16,total:194,images:451});
 assert.equal(new Set(allAssets.map(j=>j.id)).size,194);assert.equal(JSON.stringify(allAssetBase),allAssetSnapshot);
 for(const j of allAssets){const s=j.state;assert.equal(s.imageFormat,"webp");assert.equal(s.webpQuality,82);assert.equal(s.seed,123);assert.deepEqual(s.code,{});if(j.kind==="animated")assert.ok(M.animated(s));if(j.kind==="weather")assert.ok(M.weatherSettings(s,studio));for(const k of M.layers){const src=M.source(s,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
 
@@ -78,7 +78,7 @@ assert.doesNotMatch(M.renderSource(splitScene,"background"),/float wall=/);
 assert.match(M.renderSource(M.editableScene({baseTerrain:"mountain"}),"sky"),/smoothstep\(\.62,\.76,p.y\)/);
 const assetPaths=new Set();
 for(const job of M.allAssetPlan(allAssetBase)){const l=M.assetLayout(job);for(const k of job.kind==="weather"?["still","sheet"]:M.activeExportKeys(job.state)){const f=job.kind==="weather"?l.prefix+(k==="sheet"?"_シート":"")+".webp":M.assetFile(l.prefix,k,"webp",job.kind==="animated");const path=l.dir+"/"+f;assert.ok(!assetPaths.has(path));assetPaths.add(path);}for(const k of M.renderKeys){const src=M.renderSource(job.state,k);assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);assert.ok(!src.includes("undefined"));}}
-assert.equal(assetPaths.size,442);
+assert.equal(assetPaths.size,451);
 
 assert.deepEqual(M.activeExportKeys(M.editableScene()),["background","ground"]);
 assert.deepEqual(M.activeExportKeys(M.editableScene({props:"flowers"})),["background","ground","prop1"]);
@@ -199,7 +199,7 @@ for(const id of M.shrineArtIds){
  assert.equal(batch.state.shrineArtMode,"generated");
  assert.equal(M.batchPlan(pure,[id],["day"],{keep:true})[0].state.shrineArtMode,"glsl");
 }
-for(const id of ["grassland","sun-mountain-summit","star-crater-inner","cosmic-sea-inner"])
+for(const id of ["grassland"])
  assert.equal(M.shrineArtPlan(M.editableScene({baseTerrain:id})),null);
 for(const job of M.allAssetPlan(M.editableScene({shrineArtMode:"glsl"})))if(M.shrineArtId(job.state))assert.equal(job.state.shrineArtMode,"generated");
 
@@ -217,7 +217,7 @@ for(const id of M.shrineArtIds){
  calls.length=0;
  assert.equal(M.drawShrineArt(ctx,st,icon),true);
  assert.deepEqual(calls,["save",[icon,r.x,r.y,r.w,r.h],"restore"]);
- assert.equal(M.shrineLayerOffset(st,"background",100,1024),M.shrineLayerOffset(st,"ground",100,1024));
+ assert.equal(M.shrineLayerOffset(st,"background",100,1024),id==="cosmic-sea"?100:35);
  assert.equal(M.shrineLayerOffset(st,"sky",100,1024),8);
  const old=M.editableScene({...st,shrineArtMode:"original"});
  assert.equal(M.shrineGroundPlan(old),null);
@@ -235,7 +235,7 @@ for(const id of M.shrineArtIds){
   assert.equal(c.w,c.h);
  }
 }
-for(const id of ["grassland","sun-mountain-summit","star-crater-inner","cosmic-sea-inner"])
+for(const id of ["grassland"])
  assert.equal(M.shrineGroundPlan(M.editableScene({baseTerrain:id})),null);
 
 for(const period of ["day","sunset","night"]){
@@ -256,10 +256,10 @@ for(const period of ["day","sunset","night"]){
  assert.equal(M.drawShrineArt(ctx,pure,img),false);
  assert.equal(M.batchPlan(s,["twilight-tree-inner"],[period])[0].state.shrineArtMode,"generated");
 }
-assert.equal(M.shrineImagePaths.length,14);
-assert.equal(new Set(M.shrineImagePaths).size,14);
+assert.equal(M.shrineImagePaths.length,22);
+assert.equal(new Set(M.shrineImagePaths).size,22);
 
-for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-interior","twilight-tree-top":"twilight-tree-top","sun-mountain-inner":"sun-mountain-interior"}))for(const period of ["day","sunset","night"]){
+for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-interior","twilight-tree-top":"twilight-tree-top","sun-mountain-inner":"sun-mountain-interior","sun-mountain-summit":"sun-mountain-summit","star-crater-inner":"star-crater-interior","cosmic-sea-inner":"cosmic-sea-interior"}))for(const period of ["day","sunset","night"]){
  const s=M.editableScene({baseTerrain:id,period}),old=M.editableScene({...s,shrineArtMode:"original"}),pure=M.editableScene({...s,shrineArtMode:"glsl"});
  assert.deepEqual(M.shrineArtPlan(s),{id,path:"shrine-art/"+art+".png"});
  assert.deepEqual(M.shrineArtPlan(old),M.shrineArtPlan(s));assert.equal(M.shrineGroundPlan(old),null);assert.equal(M.shrineArtPlan(pure),null);assert.equal(M.shrineGroundPlan(pure),null);
@@ -268,7 +268,7 @@ for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-inter
  assert.match(M.renderSource(s,"background"),/gl_FragColor=vec4\(0\.\)/);
  const alt=M.editableScene({...s,shrineGroundVariant:"roots"}),isTree=id.startsWith("twilight-tree");
  assert.deepEqual(M.shrineGroundVariants(s),isTree?["flat","roots"]:[]);
- assert.equal(M.shrineGroundPlan(s).path,isTree?"shrine-ground/twilight-tree-interior-flat.png":"shrine-ground/sun-mountain-interior.png");
+ assert.equal(M.shrineGroundPlan(s).path,isTree?"shrine-ground/twilight-tree-interior-flat.png":"shrine-ground/"+(id==="sun-mountain-summit"?"sun-mountain-interior":art)+".png");
  assert.equal(M.shrineGroundPlan(alt).path,isTree?"shrine-ground/twilight-tree-interior-roots.png":M.shrineGroundPlan(s).path);
  assert.equal(M.assetName(alt),M.assetName(s)+(isTree?"+根の足場":""));
  assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(alt))),alt);
@@ -278,3 +278,11 @@ for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-inter
  for(const st of [s,alt]){const calls=[],img={naturalWidth:2048,naturalHeight:768},ctx={save(){},restore(){},drawImage(...a){calls.push(a);}};assert.ok(M.drawShrineGround(ctx,st,img));assert.deepEqual(calls,[[img,0,0,1024,384]]);assert.ok(M.shrineGroundSurface(st)>0&&M.shrineGroundSurface(st)<st.height);}
 }
 assert.equal(M.editableScene({shrineGroundVariant:"invalid"}).shrineGroundVariant,"flat");
+
+for(const id of M.shrineArtIds)for(const period of ["day","sunset","night"]){
+ const s=M.editableScene({baseTerrain:id,period}),split=id!=="cosmic-sea";
+ assert.equal(!!M.shrineSurroundingsPlan(s),split);
+ assert.deepEqual(M.activeExportKeys(s),split?["background","ground","prop1"]:["background","ground"]);
+ if(split){assert.equal(M.propPlan(s)[0].label,"神域本体");assert.equal(M.shrineSurroundingsPlan(s).path,"shrine-art/"+id+"-surroundings.png");}
+ for(const mode of ["original","glsl"]){const old=M.editableScene({...s,shrineArtMode:mode});assert.equal(M.shrineSurroundingsPlan(old),null);assert.deepEqual(M.activeExportKeys(old),["background","ground"]);}
+}

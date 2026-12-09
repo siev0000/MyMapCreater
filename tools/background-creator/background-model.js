@@ -320,11 +320,13 @@ function atmosphere(id,k){const c=atmosphereColors[id];if(!c)return "";const den
 const shrineArtIds=["twilight-tree","sun-mountain","star-crater","cosmic-sea"];
 function shrineArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&shrineArtIds.includes(id)?id:null;}
 // Scene-wide generated backgrounds are independent of the four exterior icon/ground pairs.
-const shrineSceneArtPaths={"twilight-tree-inner":"shrine-art/twilight-tree-interior.png","twilight-tree-top":"shrine-art/twilight-tree-top.png","sun-mountain-inner":"shrine-art/sun-mountain-interior.png"};
+const shrineSceneArtPaths={"twilight-tree-inner":"shrine-art/twilight-tree-interior.png","twilight-tree-top":"shrine-art/twilight-tree-top.png","sun-mountain-inner":"shrine-art/sun-mountain-interior.png","sun-mountain-summit":"shrine-art/sun-mountain-summit.png","star-crater-inner":"shrine-art/star-crater-interior.png","cosmic-sea-inner":"shrine-art/cosmic-sea-interior.png"};
 const shrineTreeGroundPaths={flat:"shrine-ground/twilight-tree-interior-flat.png",roots:"shrine-ground/twilight-tree-interior-roots.png"};
-const shrineSceneGroundPaths={"twilight-tree-inner":shrineTreeGroundPaths,"twilight-tree-top":shrineTreeGroundPaths,"sun-mountain-inner":{flat:"shrine-ground/sun-mountain-interior.png"}};
+const shrineSceneGroundPaths={"twilight-tree-inner":shrineTreeGroundPaths,"twilight-tree-top":shrineTreeGroundPaths,"sun-mountain-inner":{flat:"shrine-ground/sun-mountain-interior.png"},"sun-mountain-summit":{flat:"shrine-ground/sun-mountain-interior.png"},"star-crater-inner":{flat:"shrine-ground/star-crater-interior.png"},"cosmic-sea-inner":{flat:"shrine-ground/cosmic-sea-interior.png"}};
 function shrineGroundVariants(s){const id=shrineSceneArtId(s);return id&&shrineSceneGroundPaths[id]===shrineTreeGroundPaths?["flat","roots"]:[];}
-const shrineImagePaths=[...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths),...new Set(Object.values(shrineSceneGroundPaths).flatMap(Object.values))];
+const shrineSurroundingsPaths=Object.fromEntries(["twilight-tree","sun-mountain","star-crater"].map(id=>[id,"shrine-art/"+id+"-surroundings.png"]));
+function shrineSurroundingsPlan(s){const id=shrineArtId(s);return s.shrineArtMode==="generated"&&id&&shrineSurroundingsPaths[id]?{id,path:shrineSurroundingsPaths[id]}:null;}
+const shrineImagePaths=[...Object.values(shrineSurroundingsPaths),...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths),...new Set(Object.values(shrineSceneGroundPaths).flatMap(Object.values))];
 function shrineSceneArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&Object.prototype.hasOwnProperty.call(shrineSceneArtPaths,id)?id:null;}
 function shrineArtPlan(s){
  if(s.shrineArtMode==="glsl")return null;
@@ -353,7 +355,7 @@ function shrineGroundPlan(s){
  const id=shrineArtId(s);
  return id?{id,path:"shrine-ground/"+id+".png"}:null;
 }
-const shrineSceneGroundSurfaces={"shrine-ground/twilight-tree-interior-flat.png":520,"shrine-ground/twilight-tree-interior-roots.png":520,"shrine-ground/sun-mountain-interior.png":540};
+const shrineSceneGroundSurfaces={"shrine-ground/twilight-tree-interior-flat.png":520,"shrine-ground/twilight-tree-interior-roots.png":520,"shrine-ground/sun-mountain-interior.png":540,"shrine-ground/star-crater-interior.png":540,"shrine-ground/cosmic-sea-interior.png":540};
 function shrineGroundRect(s){
  const h=Math.max(1,Math.round(s.height*s.groundHeight/20));
  return {x:0,y:s.height-h,w:s.width,h};
@@ -370,7 +372,7 @@ function shrineGeneratedArtRect(s,iw,ih){
  if(!p)return shrineArtRect(s,iw,ih);
  const scale=Math.min(s.width*.80/iw,Math.max(1,surface*.96)/ih);
  const w=Math.max(1,Math.round(iw*scale)),h=Math.max(1,Math.round(ih*scale));
- const bottom=shrineGroundAnchors[p.id].iconBottom/200;
+ const bottom=(shrineGroundAnchors[p.id]?.iconBottom??200)/200;
  return {x:Math.round((s.width-w)/2),y:Math.max(0,Math.round(surface-h*bottom+h*.025)),w,h};
 }
 function drawShrineGround(ctx,s,img){
@@ -380,7 +382,7 @@ function drawShrineGround(ctx,s,img){
  return true;
 }
 function shrineLayerOffset(s,k,x,w){
- return ((x*(k==="sky"?.08:k==="background"&&!(shrineArtId(s)&&shrineGroundPlan(s))?.35:1)%w)+w)%w;
+ return ((x*(k==="sky"?.08:k==="background"&&(shrineSurroundingsPlan(s)||!(shrineArtId(s)&&shrineGroundPlan(s)))?.35:1)%w)+w)%w;
 }
 
 function shrineArtRect(s,iw,ih){
@@ -439,6 +441,12 @@ function drawShrineContact(ctx,s,r){
   ctx.ellipse(p.cx,p.base-p.rise*.22,p.half*(.65-i*.13),Math.max(1,p.rise*(.38-i*.07)),0,0,Math.PI*2);
   ctx.fill();
  }
+}
+function drawShrineSurroundings(ctx,s,img){
+ if(!shrineSurroundingsPlan(s))return false;
+ const r=shrineSceneArtRect(s,img.naturalWidth,img.naturalHeight);
+ ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,r.x,r.y,r.w,r.h);}finally{ctx.restore();}
+ return true;
 }
 function drawShrineArt(ctx,s,img){
  const plan=shrineArtPlan(s);
@@ -565,7 +573,8 @@ const exportKeys=["background","ground",...propKeys];
 const exportLabels={background:"背景",ground:"地面",...Object.fromEntries(propKeys.map((k,i)=>[k,"設置物"+(i+1)]))};
 const exportStack={background:["sky","background"],ground:["ground"],...Object.fromEntries(propKeys.map(k=>[k,[k]]))};
 function propPlan(s){
- if(s.interior!=="none"||(s.code.background&&!s.code.background.includes("// separated-background-v1")))return [];
+ if(s.interior!=="none")return [];
+ if(s.code.background&&!s.code.background.includes("// separated-background-v1"))return shrineSurroundingsPlan(s)?[{label:"神域本体",code:"",shrine:true,key:"prop1"}]:[];
  const ids=[s.special,...s.extras,...s.environment].filter(Boolean);
  const selected=(list)=>ids.filter(id=>list.includes(id)).map(middleOverlay).join("");
  const explicit=s.props!=="none"&&s.propDensity>0?sceneProps(s,"background"):"";
@@ -576,7 +585,13 @@ function propPlan(s){
   {label:"草花・湿地植生",code:selected(["swamp","wetland","herbs","spring"])+(s.props==="flowers"?explicit:"")},
   {label:"噴気",code:selected(["fumarole"])}
  ];
- return groups.filter(g=>g.code).map((g,i)=>({...g,key:propKeys[i]}));
+ const active=groups.filter(g=>g.code);
+ if(shrineSurroundingsPlan(s)){
+  // Keep the landmark independent, reserving a slot within the existing five-prop limit.
+  if(active.length===propKeys.length){const last=active.pop();active[active.length-1]={label:active[active.length-1].label+"・"+last.label,code:active[active.length-1].code+last.code};}
+  active.unshift({label:"神域本体",code:"",shrine:true});
+ }
+ return active.map((g,i)=>({...g,key:propKeys[i]}));
 }
 function activeExportKeys(s){return ["background","ground",...propPlan(s).map(g=>g.key)];}
 function activeRenderKeys(s){return ["ground","background","sky",...propPlan(s).map(g=>g.key)];}
@@ -605,5 +620,5 @@ function renderSource(s,k){
  return src;
 }
 
-const api={shrineGroundVariants,shrineSceneArtId,shrineSceneArtRect,shrineImagePaths,shrineGroundPlan,shrineGroundRect,shrineGroundSurface,shrineGeneratedArtRect,drawShrineGround,shrineLayerOffset,shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+const api={shrineSurroundingsPlan,drawShrineSurroundings,shrineGroundVariants,shrineSceneArtId,shrineSceneArtRect,shrineImagePaths,shrineGroundPlan,shrineGroundRect,shrineGroundSurface,shrineGeneratedArtRect,drawShrineGround,shrineLayerOffset,shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);
