@@ -13,7 +13,7 @@ const MagicBatchExport=(()=>{
     const useLegacy=physicalVersion==="legacy"&&previewSettings.isMelee(a)&&legacy.attacks.some(x=>x.id===a.id);
     const split=!useLegacy&&physical.depthMode(a.id)==="both";
     const sides=split?["back","front",...(o.hit!=="none"?["hit"]:[])]:["combined"];
-    return sides.map(side=>({id:physical.idFor(o),name:a.name,attribute:physicalGroup,
+    return sides.map(side=>({id:physical.idFor(o),name:a.name,attribute:physicalGroup,side,attackCount:a.elemental?null:o.count,hit:o.hit,physicalVersion:useLegacy?"legacy":"current",
      resolve(){const r=side==="combined"?buildPhysical(raw):physical.build(raw,side);
       return {...r,attribute:physicalGroup,physicalVersion:useLegacy?"legacy":"current",
        ...(side==="combined"?{}:{side,variant:side,name:r.name+"（"+({back:"背面",front:"前面",hit:"ヒット"})[side]+"）"})};}}));
@@ -40,6 +40,61 @@ const MagicBatchExport=(()=>{
   return {key:"magic:"+current,category:"magic",defaultValue:current,label:scope=>scope===ALL?"すべて":scope,
    options:[...attrs.map(a=>[a,a===current?a+"（現在の属性）":a]),[ALL,"全魔法属性"]],list:scope=>select(magicRecords,scope)};
  }
+ // Lightweight selection rows; compile only selected records.
+ function selectionCatalog(input){
+  const rows=[],keys=new Set(),{magicRecords,magicAttribute,physical,utility,category,physicalGroup,auraType,wind}=input;
+  function add(record,cat,group,groupLabel,label,initial){
+   const key=[cat,record.id,record.side||"",record.physicalVersion||""].join("|");
+   if(keys.has(key))return;keys.add(key);
+   rows.push({key,category:cat,group,groupLabel,label,initial,record:{...record,batchCategory:cat}});
+  }
+  const phase={activation:"発動",sustain:"持続",attack:"攻撃"};
+  for(const r of magicRecords){
+   const suffix=phase[r.variant],label=r.name+(suffix&&!r.name.endsWith("（"+suffix+"）")?"（"+suffix+"）":"");
+   add(r,"magic","magic:"+r.attribute,"魔法 / "+r.attribute,label,category==="magic"&&r.attribute===magicAttribute);
+  }
+  for(const group of new Set(physical.allAttacks.map(a=>a.category))){
+   const attacks=physical.allAttacks.filter(a=>a.category===group);
+   const combos=group==="ヒット"?physical.hits.filter(h=>h.id!=="none").map(h=>({count:1,hit:h.id})):[1,2,3,4].map(count=>({count}));
+   for(const combo of combos){
+    const ctx=context({...input,category:"physical",physicalGroup:group,physicalAttack:attacks[0].id,physicalOptions:attack=>({...input.physicalOptions(attack),...combo})});
+    for(const r of ctx.list("list")){
+     const hit=physical.hits.find(h=>h.id===r.hit)?.name;
+     const sideLabel=({back:"背面",front:"前面",hit:"ヒット"})[r.side];
+     const countLabel=r.attackCount==null?"":" / "+r.attackCount+"回";
+     const label=r.name+countLabel+(hit&&r.hit!=="none"?" / "+hit:"")+(sideLabel?" / "+sideLabel:"");
+     const resolve=r.resolve;
+     const record={...r,resolve(){
+      const result=resolve();
+      return {...result,name:result.name+(r.attackCount===1?"（1回）":""),attackCount:r.attackCount,hit:r.hit};
+     }};
+     add(record,"physical","physical:"+group,"物理攻撃 / "+group,label,category==="physical"&&group===physicalGroup);
+    }
+   }
+  }
+  for(const g of utility.categories){
+   const ctx=context({...input,category:g.id});
+   for(const r of ctx.list(g.id==="aura"?"all":"list")){
+    let label=r.name+" / "+r.id;
+    try{const preset=utility.preset(r.id,wind);if(preset?.name)label=preset.name;}catch{}
+    add(r,g.id,"utility:"+g.id,g.name,label,category===g.id&&(g.id!=="aura"||input.auraTypeFor(r.id)===auraType));
+   }
+  }
+  const initialFilter=category==="magic"?"magic:"+magicAttribute:category==="physical"?"physical:"+physicalGroup:"utility:"+category;
+  return {rows,initialFilter:rows.some(r=>r.group===initialFilter)?initialFilter:"all",selectedKeys:rows.filter(r=>r.initial).map(r=>r.key)};
+ }
+ function filterSelection(rows,filter="all",query=""){
+  const q=String(query).trim().toLowerCase();
+  return rows.filter(r=>(filter==="all"||filter==="magic"&&r.category==="magic"||filter==="other"&&r.category!=="magic"||r.group===filter)
+   &&(!q||[r.label,r.groupLabel,r.record.id].some(v=>String(v).toLowerCase().includes(q))));
+ }
+ function selectionInfo(rows,keys){
+  const selected=rows.filter(r=>keys.has(r.key)),categories=[...new Set(selected.map(r=>r.category))];
+  const category=categories.length===1?categories[0]:"mixed";
+  const groups=[...new Set(selected.map(r=>r.groupLabel))];
+  const label=groups.length===1?(category==="magic"?selected[0].record.attribute:groups[0].replace("物理攻撃 / ","")):"選択素材";
+  return {records:selected.map(r=>r.record),category,label};
+ }
  function prepare({records,attribute,settings,kind,shader,engine,exporter,normalize,category="magic",label}){
   if(!["png","webp"].includes(kind))throw Error("画像形式が不正です");
   const selected=select(records,attribute);
@@ -58,11 +113,11 @@ const MagicBatchExport=(()=>{
     project=normalize({...shared,duration:1,engine:"shader",shaderLayers:[]});
    }
    const a=engine.plan(project);
-   const base=exporter.safeName((category==="magic"?exporter.magicName(r):r.name)||r.id);
+   const base=exporter.safeName(((entry.batchCategory||category)==="magic"?exporter.magicName(r):r.name)||r.id);
    let name=base,n=1;
    while(used.has(name.toLowerCase()))name=base+"-"+(++n);
    used.add(name.toLowerCase());
-   return {r,source,project,a,file:"sheets/"+name+"."+kind,...(error?{error}:{})};
+   return {r:{...r,...(entry.batchCategory?{batchCategory:entry.batchCategory}:{}),...(entry.attackCount!=null?{attackCount:entry.attackCount}:{}),...(entry.hit?{hit:entry.hit}:{})},source,project,a,file:"sheets/"+name+"."+kind,...(error?{error}:{})};
   });
   const groups=[];
   let group=[],pixels=0;
@@ -103,7 +158,7 @@ const MagicBatchExport=(()=>{
   for(let g=0;g<groups.length;g++){
   for(const {r,source,project,a,file,error} of groups[g]){
    if(isCanceled()){stopped=true;reason="中止";break}
-   const item={id:r.id,name:r.name,attribute:r.attribute,variant:r.variant||"single",...(r.side?{side:r.side}:{}),...(r.physicalVersion?{physicalVersion:r.physicalVersion}:{}),outputMode:"catalog",duration:project.duration,loop:!!r.loop,width:project.width,height:project.height,fps:project.fps,columns:a.cols,rows:a.rows,frames:a.frames,color:project.color,core:project.core};
+   const item={id:r.id,name:r.name,attribute:r.attribute,variant:r.variant||"single",...(r.batchCategory?{category:r.batchCategory}:{}),...(r.attackCount!=null?{attackCount:r.attackCount}:{}),...(r.hit?{hit:r.hit}:{}),...(r.side?{side:r.side}:{}),...(r.physicalVersion?{physicalVersion:r.physicalVersion}:{}),outputMode:"catalog",duration:project.duration,loop:!!r.loop,width:project.width,height:project.height,fps:project.fps,columns:a.cols,rows:a.rows,frames:a.frames,color:project.color,core:project.core};
    let renderer=null,sheet=null;
    try{
     if(error)throw Error(error);
@@ -134,6 +189,6 @@ const MagicBatchExport=(()=>{
   }
   return {...meta,exported,canceled:stopped,reason,items,parts,plannedParts:groups.length};
  }
- return {ALL,attributes,select,context,prepare,run};
+ return {ALL,attributes,select,context,selectionCatalog,filterSelection,selectionInfo,prepare,run};
 })();
 if(typeof module!=="undefined")module.exports=MagicBatchExport;

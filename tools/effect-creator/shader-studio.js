@@ -220,9 +220,9 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  $("shaderCode").addEventListener("input",()=>{if(current()&&!locked){current().code=$("shaderCode").value;onChange("code")}});
  $("shaderApplyCode").onclick=()=>{if(!locked)onApply()};
  $("shaderCopy").onclick=async()=>{if(!current())return;try{await navigator.clipboard.writeText(current().code)}catch{$("shaderCode").focus();$("shaderCode").select()}};
- function batchContext(){
+ function batchContext(selection=false){
   const entry=utility?.entryFor(presetId),category=byId(presetId)?"magic":entry?entry.category:physical?.fromId(presetId)?"physical":EffectViewState.get().shaderCategory;
-  return MagicBatchExport.context({category,magicRecords:records,magicAttribute:attribute.value,physical,
+  const input={category,magicRecords:records,magicAttribute:attribute.value,physical,
    physicalGroup:$("physicalGroup").value,physicalAttack:$("physicalAttack").value,physicalVersion,legacy:PhysicalCatalogLegacy,previewSettings:EffectPreviewSettings,
    physicalOptions(attack){
     const raw=physicalOptions(attack),a=physical.allAttacks.find(x=>x.id===attack);
@@ -233,7 +233,8 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
      else if(!a.blastShapes.includes(raw.blastShape))raw.blastShape=a.blastShapes[0];
     }
     return raw;
-   },buildPhysical:physicalBuild,utility,utilityItem:$("utilityItem").value,auraType,auraTypeFor:id=>UtilityAura.get(id).type,wind});
+   },buildPhysical:physicalBuild,utility,utilityItem:$("utilityItem").value,auraType,auraTypeFor:id=>UtilityAura.get(id).type,wind};
+  return selection?MagicBatchExport.selectionCatalog(input):MagicBatchExport.context(input);
  }
  return {batchContext,activatePresetTab(tab){if(locked)return false;if(utility?.categories.some(c=>c.id===tab)){const old=utility.entryFor(lastUtility);const target=old?.category===tab?lastUtility:"";utilityFill(tab,target);const r=utilityRecord($("utilityVariant").value);if(!r)return false;if(r.id===presetId)return true;if(hasEdits()&&!confirm("現在の編集内容を置き換えますか？")){utilityChoose(lastUtility);return false;}return installUtility(r);}const id=tab==="physical"?EffectViewState.get().shaderPhysical|| (physical&&lastPhysical?physical.idFor(lastPhysical):""):tab==="magic"?lastChoice:"";if(!id||id===presetId)return true;const pr=tab==="physical"?physicalRecord(id):null,r=pr||byId(id);if(!r)return false;if(hasEdits()&&!confirm("現在の編集内容を置き換えますか？"))return false;layers=[pr?physicalLayer(pr):preset(r)];selected=0;presetId=r.id;if(pr){lastPhysical=pr.options;physicalChoose(lastPhysical);$("physicalNote").textContent=physicalVersionNote(r);EffectViewState.patch({shaderPhysical:r.id,shaderLoaded:r.id});}else{choose(r.id);lastChoice=r.id;note(true);EffectViewState.patch({shaderLoaded:r.id});}render();onPreset(r);return true;},restorePreset(id){const ur=utilityRecord(id);if(ur){layers=[physicalLayer(ur)];selected=0;presetId=ur.id;lastUtility=ur.id;utilityChoose(ur.id);render();return ur;}const pr=physicalRecord(id);if(pr){layers=[physicalLayer(pr)];selected=0;presetId=pr.id;lastPhysical=pr.options;EffectViewState.patch({shaderPhysical:pr.id});physicalChoose(pr.options);$("physicalNote").textContent=physicalVersionNote(pr);render();return pr;}const r=records.find(r=>r.id===id);if(!r)return null;layers=[preset(r)];selected=0;presetId=r.id;choose(id);lastChoice=id;note(true);render();return r},read:()=>({shaderLayers:normalize(layers),shaderPresetId:presetId}),write(c){layers=normalize(c.shaderLayers);presetId=c.shaderPresetId||"";if(presetId&&byId(presetId)){choose(presetId);lastChoice=presetId;note(true)}else if(utilityRecord(presetId)) {lastUtility=presetId;utilityChoose(presetId);}else if(physical?.fromId(presetId)&&$("physicalGroup")){lastPhysical=physical.fromId(presetId);EffectViewState.patch({shaderPhysical:presetId});physicalChoose(lastPhysical);}selected=0;render()},lock(v){if(locked===v)return;locked=v;syncPhysicalVersion();for(const el of $("shaderStudio").querySelectorAll("button,input,select,textarea"))el.disabled=v;if(!v){render();if(physical&&$("physicalGroup"))physicalUpdate();if(utility&&$("utilityItem")?.value)utilityVariants($("utilityVariant").value);}},show(v){$("shaderStudio").hidden=!v;},reset(){layers=[];selected=0;presetId="";render()}};
 }

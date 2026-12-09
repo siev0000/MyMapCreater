@@ -46,7 +46,7 @@ const MagicBatchViewer=(()=>{
   const q=query.trim().toLowerCase();
   return sources.flatMap(source=>source.manifest.items.map(item=>({source,item}))).filter(({source,item})=>{
    const status=item.error?"error":imageAvailable(source,item)?"image":"missing";
-   return (!attribute||item.attribute===attribute)&&(!state||state===status)&&(!q||[item.name,item.id,item.file,item.attribute,source.name].some(v=>String(v||"").toLowerCase().includes(q)));
+   return (!attribute||item.attribute===attribute)&&(!state||state===status)&&(!q||[item.name,item.id,item.file,item.attribute,item.category,item.attackCount,source.name].some(v=>String(v||"").toLowerCase().includes(q)));
   });
  }
  function imageAvailable(source,item){return !!(source.entries?.has(item.file)&&typeof item.file==="string"&&/\.(png|webp)$/i.test(item.file))}
@@ -78,7 +78,7 @@ const MagicBatchViewer=(()=>{
    if(!row){text("magicItemsTitle","素材を選択してください");text("magicItemsMeta","");text("magicItemsImageStatus","");return}
    const {source,item}=row;
    text("magicItemsTitle",item.name);
-   const fields=[["ID",item.id],["属性",item.attribute],["区分",({activation:"発動",sustain:"持続",attack:"攻撃",single:"単発",back:"背面",front:"前面",hit:"ヒット"})[item.variant]||item.variant],["ZIP / ファイル",source.name+" / "+(item.file||"なし")],["再生時間",item.duration==null?null:item.duration+" 秒"],["FPS",item.fps],["コマ数",item.frames],["1コマ",item.width+" × "+item.height+" px"],["シート",item.columns+" 列 × "+item.rows+" 行"],["ループ",item.loop==null?null:item.loop?"あり":"なし"],["色 / 芯色",[item.color,item.core].filter(Boolean).join(" / ")],["出力方式",item.outputMode],["エラー",item.error]];
+   const fields=[["ID",item.id],["分類",item.category],["攻撃回数",item.attackCount],["属性・系統",item.attribute],["区分",({activation:"発動",sustain:"持続",attack:"攻撃",single:"単発",back:"背面",front:"前面",hit:"ヒット"})[item.variant]||item.variant],["ZIP / ファイル",source.name+" / "+(item.file||"なし")],["再生時間",item.duration==null?null:item.duration+" 秒"],["FPS",item.fps],["コマ数",item.frames],["1コマ",item.width+" × "+item.height+" px"],["シート",item.columns+" 列 × "+item.rows+" 行"],["ループ",item.loop==null?null:item.loop?"あり":"なし"],["色 / 芯色",[item.color,item.core].filter(Boolean).join(" / ")],["出力方式",item.outputMode],["エラー",item.error]];
    text("magicItemsMeta",fields.filter(([,v])=>v!=null&&v!=="").map(([k,v])=>k+"： "+v).join("\n"));
    const blob=imageBlob(source,item);
    if(!blob){text("magicItemsImageStatus",item.error?"生成エラー":source.entries?"ZIP内に画像なし":"manifestのみ（画像は対応するZIPを読み込んでください）");return}

@@ -102,8 +102,8 @@ const audio=EffectAudio.setup({synth:SoundCreator,external:ExternalSoundCatalog,
 const audioKey=c=>c.engine+":"+(c.shaderPresetId||c.shape);
 const form=()=>M.normalize({...Object.fromEntries(keys.map(k=>[k,input(k).value])),...studio.read()});
 // Independent batch controls: never replace the currently edited preset or preview renderer.
-const batchAttribute=$("mainMagicBatchAttribute"),batchPng=$("mainMagicBatchPng"),batchWebp=$("mainMagicBatchWebp"),batchStop=$("mainMagicBatchStop");
-let batchRunning=false,batchCanceled=false,lastBatchScope="";
+const batchOpen=$("mainMagicBatchOpen"),batchStop=$("mainMagicBatchStop");
+let batchRunning=false,batchCanceled=false;
 // Keep generated ZIPs available until the next confirmed batch, explicit clear, or page reload.
 const batchResults=$("mainMagicBatchResults"),batchResultList=$("mainMagicBatchResultList"),batchClear=$("mainMagicBatchClear");
 const generatedArchives=[];
@@ -124,34 +124,25 @@ function deliverBatchArchive(blob,filename,info){
 }
 batchClear.onclick=()=>{if(!batchRunning&&confirm("生成済みZIPの再保存用データを破棄しますか？"))clearBatchResults()};
 
+const batchSelection=BatchSelectionDialog.setup({onExport:exportMagicBatch});
+batchOpen.onclick=()=>{
+ if(busy||input("engine").value!=="shader")return;
+ try{batchSelection.open(studio.batchContext(true));}
+ catch(e){$("mainMagicBatchStatus").textContent="対象取得失敗: "+e.message;}
+};
 function batchButtons(){
  const shaderMode=input("engine").value==="shader";
  $("mainMagicBatch").hidden=!shaderMode;
- let count=0;
- if(shaderMode){
-  try{
-   const context=studio.batchContext(),key=context.key,old=batchAttribute.value;
-   const changed=key!==lastBatchScope;
-   batchAttribute.replaceChildren(...context.options.map(([value,label])=>new Option(label,value)));
-   batchAttribute.value=!changed&&context.options.some(([v])=>v===old)?old:context.defaultValue;
-   lastBatchScope=key;
-   count=context.list(batchAttribute.value).length;
-   $("mainMagicBatchCount").textContent=count+" 画像素材";
-  }catch(e){$("mainMagicBatchCount").textContent="対象取得失敗: "+e.message;}
- }
- batchAttribute.disabled=busy||!shaderMode;batchPng.disabled=batchWebp.disabled=busy||!shaderMode||!count;
+ batchOpen.disabled=busy||!shaderMode;
  batchStop.disabled=!batchRunning;batchClear.disabled=batchRunning;
 }
-batchAttribute.onchange=batchButtons;
 batchStop.onclick=()=>{if(batchRunning){batchCanceled=true;batchStop.disabled=true;$("mainMagicBatchStatus").textContent="中止中…"}};
-async function exportMagicBatch(kind){
+async function exportMagicBatch(kind,selection){
  if(busy||input("engine").value!=="shader")return;
  const message=s=>$("mainMagicBatchStatus").textContent=s;
  let batch;
- try{const context=studio.batchContext(),scope=batchAttribute.value;
-  batch=MagicBatchExport.prepare({records:context.list(scope),attribute:MagicBatchExport.ALL,category:context.category,label:context.label(scope),settings:form(),kind,shader:ShaderStudio,engine:EffectEngine,exporter,normalize:M.normalize});
-  // Preserve the magic manifest's selected attribute semantics.
-  if(context.category==="magic")batch.attribute=scope;
+ try{
+  batch=MagicBatchExport.prepare({records:selection.records,attribute:MagicBatchExport.ALL,category:selection.category,label:selection.label,settings:form(),kind,shader:ShaderStudio,engine:EffectEngine,exporter,normalize:M.normalize});
  }
  catch(e){message("一括出力失敗: "+e.message);return}
  if(generatedArchives.length&&!confirm("前回生成したZIPの再保存用データを破棄して、新しい一括出力を開始しますか？"))return;
@@ -165,8 +156,6 @@ async function exportMagicBatch(kind){
  }catch(e){message("一括出力失敗: "+e.message)}
  finally{batchRunning=false;busy=false;last=0;setPlay(wasPlaying);buttons()}
 }
-batchPng.onclick=()=>exportMagicBatch("png");
-batchWebp.onclick=()=>exportMagicBatch("webp");
 
 function showConfig(c){for(const k of keys)input(k).value=c[k];studio.write(c);info();dirty=true;buttons()}
 function info(){const isShader=input("engine").value==="shader";$("extEngineInfo").textContent=descriptions[input("engine").value];studio.show(isShader);input("auraMix").parentElement.hidden=!(isShader&&AuraPalette.isAura(studio.read().shaderPresetId));input("count").parentElement.hidden=isShader;input("shape").parentElement.hidden=isShader&&studio.read().shaderLayers.length>0;}
