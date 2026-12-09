@@ -107,7 +107,8 @@ let batchRunning=false,batchCanceled=false,lastMagicAttribute="";
 // Keep generated ZIPs available until the next confirmed batch, explicit clear, or page reload.
 const batchResults=$("mainMagicBatchResults"),batchResultList=$("mainMagicBatchResultList"),batchClear=$("mainMagicBatchClear");
 const generatedArchives=[];
-function clearBatchResults(){generatedArchives.length=0;batchResultList.replaceChildren();batchResults.hidden=true;}
+const batchViewer=MagicBatchViewer.setup({getArchives:()=>generatedArchives.slice(),exporter});
+function clearBatchResults(){generatedArchives.length=0;batchViewer.clearGenerated();batchResultList.replaceChildren();batchResults.hidden=true;}
 function saveBatchArchive(entry){try{exporter.download(entry.blob,entry.filename);entry.status.textContent="保存を要求済み（ダウンロード一覧で確認）";}catch(e){entry.status.textContent="保存要求失敗: "+e.message;}}
 function deliverBatchArchive(blob,filename,info){
  const row=document.createElement("div");row.className="magic-note";

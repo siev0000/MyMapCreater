@@ -1,0 +1,30 @@
+"use strict";
+const assert=require("node:assert/strict");
+const V=require("./magic-batch-viewer.js"),E=require("./effect-export.js");
+const item={id:"moon",name:"月狂",attribute:"月",variant:"activation",file:"sheets/月狂.png",duration:1,fps:3,width:16,height:16,columns:2,rows:2,frames:3};
+const error={id:"bad",name:"失敗",attribute:"月",error:"描画失敗"};
+const manifest={format:"effect-magic-sheet-batch",version:1,part:1,requested:536,exported:1,items:[item,error]};
+const enc=new TextEncoder(),bytes=new Uint8Array([137,80,78,71,1,2,3]);
+async function main(){
+ const zip=E.zip([{name:item.file,bytes},{name:"manifest.json",bytes:enc.encode(JSON.stringify(manifest))}]);
+ const s=await V.readSource(zip,"part001.zip");
+ assert.deepEqual(s.manifest,manifest);assert.equal(s.entries.size,2);
+ assert.equal(V.imageAvailable(s,item),true);assert.equal(V.imageAvailable(s,error),false);
+ const image=V.imageBlob(s,item);assert.equal(image.type,"image/png");assert.deepEqual(new Uint8Array(await image.arrayBuffer()),bytes);
+ assert.equal(V.imageBlob(s,error),null);
+ const only=await V.readSource(new Blob([JSON.stringify(manifest)]),"manifest.json");
+ assert.equal(V.imageAvailable(only,item),false);assert.equal(V.imageBlob(only,item),null);
+ assert.equal(V.rows([s,only]).length,4);assert.equal(V.rows([s,only],"月狂","月","image").length,1);assert.equal(V.rows([s,only],"moon","","missing").length,1);assert.equal(V.rows([s,only],"","","error").length,2);
+ assert.equal(V.rows([s],"part001").length,2);assert.equal(V.rows([s],"","太陽").length,0);
+ const g=V.geometry(item,{naturalWidth:32,naturalHeight:32});
+ assert.deepEqual(V.frameRect(g,2),{x:0,y:16,width:16,height:16,index:2});
+ assert.equal(V.frameRect(g,99).index,2);assert.equal(V.frameRect(g,-1).index,0);
+ assert.throws(()=>V.geometry(item,{naturalWidth:16,naturalHeight:32}),/寸法/);
+ assert.throws(()=>V.geometry({...item,frames:5},{naturalWidth:32,naturalHeight:32}),/寸法/);
+ assert.throws(()=>V.parseManifest('{"format":"other"}'),/manifest/);
+ await assert.rejects(()=>V.readSource(zip.slice(0,20),"cut.zip"),/ZIP/);
+ const compressed=new Uint8Array(await zip.arrayBuffer());compressed[8]=8;
+ await assert.rejects(()=>V.readSource(new Blob([compressed]),"compressed.zip"),/未圧縮ZIP/);
+ const missing=E.zip([{name:"other.png",bytes}]);await assert.rejects(()=>V.readSource(missing,"missing.zip"),/manifest/);
+}
+main().catch(e=>{throw e});
