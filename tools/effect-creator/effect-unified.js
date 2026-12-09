@@ -15,7 +15,7 @@ const EffectUnified=(()=>{
   }
   async function mount(){
    if(controller)return controller;
-   const response=await fetch("component-studio.html?v=unified-1");
+   const response=await fetch("component-studio.html?v=reuse-transform-1");
    if(!response.ok)throw Error("部品画面の読込失敗 ("+response.status+")");
    const doc=new DOMParser().parseFromString(await response.text(),"text/html");
    const layout=doc.querySelector(".layout"),original=doc.querySelector("style");

@@ -1057,7 +1057,9 @@ function validate(c){
   if(!p.params||typeof p.params!=="object"||Array.isArray(p.params))throw Error("パラメータが不正");
   const params={};for(const k of Object.keys(p.params))if(!d.params.some(a=>a.id===k))throw Error("未定義パラメータ: "+k);
   for(const a of d.params)params[a.id]=parameterValue(a,p.params[a.id]);
-  return {uid,partId:d.id,version:d.version,start,end,x:n("x",-2,2),y:n("y",-2,2),endX:n("endX",-2,2),endY:n("endY",-2,2),arc:n("arc",-2,2),scale:n("scale",.05,4),rotation:n("rotation",-360,360),opacity:n("opacity",0,1),speed:n("speed",.05,10),timeMode:p.timeMode,tint:hex(p.tint),tintMix:n("tintMix",0,1),enabled:p.enabled,params};
+  for(const k of ["flipX","flipY"])if(p[k]!==undefined&&typeof p[k]!=="boolean")throw Error(k+" は真偽値で指定");
+  const arcX=p.arcX===undefined?0:n("arcX",-2,2);
+  return {uid,partId:d.id,version:d.version,start,end,x:n("x",-2,2),y:n("y",-2,2),endX:n("endX",-2,2),endY:n("endY",-2,2),arc:n("arc",-2,2),scale:n("scale",.05,4),rotation:n("rotation",-360,360),opacity:n("opacity",0,1),speed:n("speed",.05,10),timeMode:p.timeMode,tint:hex(p.tint),tintMix:n("tintMix",0,1),enabled:p.enabled,params,...(p.flipX?{flipX:true}:{}),...(p.flipY?{flipY:true}:{}),...(arcX?{arcX}: {})};
  });
  return {schema:SCHEMA,name:str(c.name,"構成名"),duration,view,loop:c.loop,seed:Math.round(number(c.seed,0,2147483647,"シード")),parts};
 }
@@ -1100,13 +1102,27 @@ function compositeDefinition(raw,meta){
  return deepFreeze({...meta,kind:"composite",composition:c,bindings,params,dependencies:[]});
 }
 function makeComposite(c,meta,bindings=[]){const x=validate(c);return normalizeDefinition({...meta,view:x.view,duration:x.duration,kind:"composite",composition:x,bindings})}
+// Coordinates are +X right, +Y up. Rotate path around composition center; mirror geometry in its local axes.
+function rotatePlacement(input,uid,degrees){
+ const c=validate(input),p=c.parts.find(p=>p.uid===uid);if(!p)throw Error("対象部品がありません");
+ number(degrees,-360,360,"回転角");
+ const a=degrees*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+ const round=v=>Math.round(v*1e8)/1e8;
+ const rotate=(x,y)=>[round(x*co-y*si),round(x*si+y*co)];
+ [p.x,p.y]=rotate(p.x,p.y);[p.endX,p.endY]=rotate(p.endX,p.endY);
+ [p.arcX,p.arc]=rotate(p.arcX||0,p.arc);
+ p.rotation=((p.rotation+degrees+180)%360+360)%360-180;
+ return validate(c);
+}
+function arcExpression(p){return p.arcX?"vec2("+f(p.arcX)+","+f(p.arc)+")*4.*local*(1.-local)":"vec2(0.,"+f(p.arc)+"*4.*local*(1.-local))";}
+function mirrorExpression(p){return p.flipX||p.flipY?"pt*=vec2("+(p.flipX?"-1.":"1.")+","+(p.flipY?"-1.":"1.")+");":"";}
 function compositeBody(d,symbol){
  const c=d.composition;
  const calls=c.parts.filter(p=>p.enabled).map((p,i)=>{
   const child=get(p.partId,p.version),start=f(p.start),end=f(p.end),duration=f(p.end-p.start),a=f(p.rotation*Math.PI/180);
   const time=p.timeMode==="scene"?"t*"+f(p.speed):"local*t/max(q,.000001)*"+f(p.speed);
   const args=child.params.map(k=>{const b=d.bindings.find(b=>b.uid===p.uid&&b.paramId===k.id);return b?", "+b.id:","+glslValue(k,p.params[k.id])}).join("");
-  return "{if(seconds>="+start+"&&seconds<="+end+"){float local=clamp((seconds-"+start+")/"+duration+",0.,1.);vec2 center=mix("+vec(p.x,p.y)+","+vec(p.endX,p.endY)+",local)+vec2(0.,"+f(p.arc)+"*4.*local*(1.-local));vec2 pt=(p-center)/"+f(p.scale)+";float angle="+a+";pt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*pt;vec4 a"+i+"="+symbol(child)+"(pt,"+time+",local"+args+");a"+i+".rgb=mix(a"+i+".rgb,a"+i+".rgb*"+rgb(p.tint)+","+f(p.tintMix)+");a"+i+".a=clamp(a"+i+".a*"+f(p.opacity)+",0.,1.);result=over(result,a"+i+");}}";
+  return "{if(seconds>="+start+"&&seconds<="+end+"){float local=clamp((seconds-"+start+")/"+duration+",0.,1.);vec2 center=mix("+vec(p.x,p.y)+","+vec(p.endX,p.endY)+",local)+"+arcExpression(p)+";vec2 pt=(p-center)/"+f(p.scale)+";float angle="+a+";pt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*pt;"+mirrorExpression(p)+"vec4 a"+i+"="+symbol(child)+"(pt,"+time+",local"+args+");a"+i+".rgb=mix(a"+i+".rgb,a"+i+".rgb*"+rgb(p.tint)+","+f(p.tintMix)+");a"+i+".a=clamp(a"+i+".a*"+f(p.opacity)+",0.,1.);result=over(result,a"+i+");}}";
  }).join("\n");
  return "float seconds=q*"+f(c.duration)+";vec4 result=vec4(0.);"+(c.loop?"":"if(q<=0.||q>=1.)return result;")+"\n"+calls+"\nreturn result;";
 }
@@ -1115,7 +1131,7 @@ function compile(input){
  const c=validate(input),active=c.parts.filter(p=>p.enabled),unique=(compositeGraph(c.parts),compositeGraph(active,true));
  const fgExact=forceGravityExact(c);
  if(fgExact){const source=shared+"\n"+forceGravityDependencies[fgExact.dependency]+"\nvoid main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);gl_FragColor="+fgExact.fn+"(p,uTime,uProgress,-1);}";if(source.length>MAX_SOURCE)throw Error("生成GLSLが "+MAX_SOURCE+" 文字を超えました");return {composition:c,source};}
- const thunderFused=thunderModule?.fused(c);
+ const thunderFused=c.parts.some(p=>p.flipX||p.flipY||p.arcX)?null:thunderModule?.fused(c);
  if(thunderFused){
   const source=shared+"\n"+thunderModule.sourceFor([thunderFused.dependency])+"\nvoid main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);vec4 result="+thunderFused.expression+";gl_FragColor=result;}";
   if(source.length>MAX_SOURCE)throw Error("生成GLSLが "+MAX_SOURCE+" 文字を超えました。部品数を減らしてください");
@@ -1124,7 +1140,7 @@ function compile(input){
  const symbol=d=>"part_"+d.id.replace(/-/g,"_")+"_v"+d.version;
  const code=unique.map(d=>"vec4 "+symbol(d)+"(vec2 p,float t,float q"+d.params.map(a=>","+glslType(a)+" "+a.id).join("")+"){\n"+(isComposite(d)?compositeBody(d,symbol):d.body)+"\n}").join("\n");
  const calls=active.map((p,i)=>{const d=get(p.partId,p.version),start=f(p.start),end=f(p.end),duration=f(p.end-p.start),a=f(p.rotation*Math.PI/180),time=p.timeMode==="scene"?"uTime*"+f(p.speed):"local*uTime/max(uProgress,.000001)*"+f(p.speed);
- return "{if(seconds>="+start+"&&seconds<="+end+"){float local=clamp((seconds-"+start+")/"+duration+",0.,1.);vec2 center=mix("+vec(p.x,p.y)+","+vec(p.endX,p.endY)+",local)+vec2(0.,"+f(p.arc)+"*4.*local*(1.-local));vec2 pt=(p-center)/"+f(p.scale)+";float angle="+a+";pt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*pt;vec4 a"+i+"="+symbol(d)+"(pt,"+time+",local"+d.params.map(k=>","+glslValue(k,p.params[k.id])).join("")+");a"+i+".rgb=mix(a"+i+".rgb,a"+i+".rgb*"+rgb(p.tint)+","+f(p.tintMix)+");a"+i+".a=clamp(a"+i+".a*"+f(p.opacity)+",0.,1.);result=over(result,a"+i+");}}";
+ return "{if(seconds>="+start+"&&seconds<="+end+"){float local=clamp((seconds-"+start+")/"+duration+",0.,1.);vec2 center=mix("+vec(p.x,p.y)+","+vec(p.endX,p.endY)+",local)+"+arcExpression(p)+";vec2 pt=(p-center)/"+f(p.scale)+";float angle="+a+";pt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*pt;"+mirrorExpression(p)+"vec4 a"+i+"="+symbol(d)+"(pt,"+time+",local"+d.params.map(k=>","+glslValue(k,p.params[k.id])).join("")+");a"+i+".rgb=mix(a"+i+".rgb,a"+i+".rgb*"+rgb(p.tint)+","+f(p.tintMix)+");a"+i+".a=clamp(a"+i+".a*"+f(p.opacity)+",0.,1.);result=over(result,a"+i+");}}";
  }).join("\n");
  const source=shared+([...new Set(unique.flatMap(d=>d.dependencies))].filter(hasForceGravityDependency).map(d=>"\n"+forceGravityDependencies[d]).join(""))+(unique.some(d=>d.dependencies.includes("guard-common@1"))?"\n"+guardCommon:"")+(unique.some(d=>d.dependencies.includes("current-magic-common@1"))?"\n"+currentMagicCommon:"")+(unique.some(d=>d.dependencies.includes("napalm-roll@1"))?napalm:"")+(unique.some(d=>d.dependencies.includes("electric-common@1"))?"\n"+electricCommon:"")+(unique.some(d=>d.dependencies.includes("ice-common@1"))?"\n"+iceCommon:"")+(unique.some(d=>d.dependencies.some(x=>thunderModule?.hasDependency(x)))?"\n"+thunderModule.sourceFor(unique.flatMap(d=>d.dependencies)):"")+(unique.some(d=>d.dependencies.includes("wind-turbulence-approved@1"))?"\n"+windTurbulenceApprovedCommon:"")+"\n"+code+"\nvoid main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);float seconds=uProgress*"+f(c.duration)+";vec4 result=vec4(0.);"+(c.loop?"":"if(uProgress<=0.||uProgress>=1.){gl_FragColor=result;return;}")+"\n"+calls+"\ngl_FragColor=result;}";
  if(source.length>MAX_SOURCE)throw Error("生成GLSLが "+MAX_SOURCE+" 文字を超えました。部品数を減らしてください");
@@ -1320,5 +1336,5 @@ function changeTiming(input,uid,start,end){
  p.start=start;p.end=end;return validate(c);
 }
 
-return {windDiskBuiltins,windDiskSample,library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,breathGameProfiles,breathGameInfo,breathGameLabel,breathGameSample,breathEdgeSeries,breathEdgeSample,breathFlowSample,breathLineSample,breathWideSample,breathElementFlowSample,breathSpiralLineSeries,breathSpiralLineSample,breathRingLineSample,breathAttributeV29Target,breathAttributeV29Sample,burstV30Sample,attachBurstV30,burstV31Shapes,breathWindVortexSample,breathWindDiskSample,breathWindStackSample,breathWindAxisSample,breathWindTurbulenceSample,breathWindDrillSample,breathWindDenseDrillSample,breathWindVortexDrillSample,breathWindRapidDrillSample,breathWindPulseDrillSample,breathWindDistinctDrillSample,breathWindRaggedDrillSample,breathLightningSample,breathSpellLightningSample,breathGiganticLightningSample,breathPeripheralLightningSample,breathScaledLightningSample,breathTipLightningSample,breathEdgeInfo,breathEdgeLabel,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
+return {windDiskBuiltins,windDiskSample,library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,breathGameProfiles,breathGameInfo,breathGameLabel,breathGameSample,breathEdgeSeries,breathEdgeSample,breathFlowSample,breathLineSample,breathWideSample,breathElementFlowSample,breathSpiralLineSeries,breathSpiralLineSample,breathRingLineSample,breathAttributeV29Target,breathAttributeV29Sample,burstV30Sample,attachBurstV30,burstV31Shapes,breathWindVortexSample,breathWindDiskSample,breathWindStackSample,breathWindAxisSample,breathWindTurbulenceSample,breathWindDrillSample,breathWindDenseDrillSample,breathWindVortexDrillSample,breathWindRapidDrillSample,breathWindPulseDrillSample,breathWindDistinctDrillSample,breathWindRaggedDrillSample,breathLightningSample,breathSpellLightningSample,breathGiganticLightningSample,breathPeripheralLightningSample,breathScaledLightningSample,breathTipLightningSample,breathEdgeInfo,breathEdgeLabel,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,rotatePlacement,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
 });

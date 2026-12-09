@@ -17,6 +17,7 @@
 
 - README.md と docs/HANDOFF.md を読み、最新HEADと対象ブランチを確認する。
 - [docs/TASKS.md](docs/TASKS.md) から対象機能のタスク・参照先へ進む。
+- エフェクトの新規/修正は [共通仕様の部品再利用ルール](docs/specs/12-effect-creator.md) を先に確認。既存部品の変換・複製を優先し、方向・倍率・配置だけの差で定義を増やさない。
 - エフェクト作業は [docs/EFFECT_TASKS.md](docs/EFFECT_TASKS.md) の分類別ルーターを先に確認し、対象仕様・実装・テストを絞る。共通仕様 docs/specs/12-effect-creator.md と詳細タスク docs/EFFECT_COMPONENT_TASKS.md を参照する。
 - **ブレスに関係する作業（新規、修正、色、サイズ、GLSL、部品、プリセット、UI選択、検証）では必ず先に [docs/BREATH_CREATION_RULES.md](docs/BREATH_CREATION_RULES.md) を読む。** 個別指示だけで作業を開始しない。
 - エフェクトのゲーム用出力は透過画像と再生・ユニット動作設定JSONを分離する確定方針に従う。具体スキーマと実装状況は [共通仕様](docs/specs/12-effect-creator.md) と EFX-UTILITY-RUNTIME-JSON を確認する。ユニット・背景をエフェクト画像に焼き込まない。

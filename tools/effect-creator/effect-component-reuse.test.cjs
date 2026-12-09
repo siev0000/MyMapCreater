@@ -1,0 +1,18 @@
+"use strict";
+const assert=require("node:assert/strict"),C=require("./effect-components.js");
+const x=C.create(1,"SIDE");x.parts=[{...C.instance("fire-burst","p",0,1),x:-.65,endX:.65,arc:.2}];
+const r=C.rotatePlacement(x,"p",-90),p=r.parts[0];
+assert.deepEqual([p.x,p.y,p.endX,p.endY,p.arcX,p.arc,p.rotation],[0,.65,0,-.65,.2,0,-90]);
+assert.deepEqual(C.rotatePlacement(r,"p",90),C.validate(x));
+assert.ok(C.compile(r).source.includes("vec2(0.2,0.0)*4.*local*(1.-local)"));
+const m={...x,parts:[{...x.parts[0],flipX:true,flipY:true}]};
+assert.ok(C.compile(m).source.includes("pt*=vec2(-1.,-1.);"));
+assert.deepEqual(C.validate(JSON.parse(JSON.stringify(m))),C.validate(m));
+const identity={...x,parts:[{...x.parts[0],flipX:false,flipY:false,arcX:0}]};
+assert.deepEqual(C.compile(identity),C.compile(x));
+for(const [k,v] of [["flipX","true"],["flipY",1],["arcX",3]])assert.throws(()=>C.validate({...x,parts:[{...x.parts[0],[k]:v}]}));
+const multi=C.create(1,"SIDE");multi.parts=[{...C.instance("fire-burst","p",0,.7),x:-.35,endX:-.35,scale:.5},{...C.instance("fire-burst","q",.2,1),x:.35,endX:.35,scale:1.2,flipX:true}];
+const src=C.compile(multi).source;
+assert.equal((src.match(/vec4 part_fire_burst_v1\(/g)||[]).length,1);
+assert.equal((src.match(/vec4 a\d+=part_fire_burst_v1\(/g)||[]).length,2);
+console.log("component transform reuse passed");
