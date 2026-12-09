@@ -103,7 +103,7 @@ const audioKey=c=>c.engine+":"+(c.shaderPresetId||c.shape);
 const form=()=>M.normalize({...Object.fromEntries(keys.map(k=>[k,input(k).value])),...studio.read()});
 // Independent batch controls: never replace the currently edited preset or preview renderer.
 const batchAttribute=$("mainMagicBatchAttribute"),batchPng=$("mainMagicBatchPng"),batchWebp=$("mainMagicBatchWebp"),batchStop=$("mainMagicBatchStop");
-let batchRunning=false,batchCanceled=false,lastMagicAttribute="";
+let batchRunning=false,batchCanceled=false,lastBatchScope="";
 // Keep generated ZIPs available until the next confirmed batch, explicit clear, or page reload.
 const batchResults=$("mainMagicBatchResults"),batchResultList=$("mainMagicBatchResultList"),batchClear=$("mainMagicBatchClear");
 const generatedArchives=[];
@@ -124,14 +124,21 @@ function deliverBatchArchive(blob,filename,info){
 }
 batchClear.onclick=()=>{if(!batchRunning&&confirm("生成済みZIPの再保存用データを破棄しますか？"))clearBatchResults()};
 
-for(const attribute of MagicBatchExport.attributes(ShaderStudio.records))batchAttribute.add(new Option(attribute,attribute));
 function batchButtons(){
  const shaderMode=input("engine").value==="shader";
  $("mainMagicBatch").hidden=!shaderMode;
- const current=ShaderStudio.records.find(r=>r.id===studio.read().shaderPresetId)?.attribute;
- if(current&&current!==lastMagicAttribute&&!batchRunning){lastMagicAttribute=current;batchAttribute.value=current}
- const count=MagicBatchExport.select(ShaderStudio.records,batchAttribute.value).length;
- $("mainMagicBatchCount").textContent=count+" 魔法素材（発動・持続・攻撃を含む）";
+ let count=0;
+ if(shaderMode){
+  try{
+   const context=studio.batchContext(),key=context.key,old=batchAttribute.value;
+   const changed=key!==lastBatchScope;
+   batchAttribute.replaceChildren(...context.options.map(([value,label])=>new Option(label,value)));
+   batchAttribute.value=!changed&&context.options.some(([v])=>v===old)?old:context.defaultValue;
+   lastBatchScope=key;
+   count=context.list(batchAttribute.value).length;
+   $("mainMagicBatchCount").textContent=count+" 画像素材";
+  }catch(e){$("mainMagicBatchCount").textContent="対象取得失敗: "+e.message;}
+ }
  batchAttribute.disabled=busy||!shaderMode;batchPng.disabled=batchWebp.disabled=busy||!shaderMode||!count;
  batchStop.disabled=!batchRunning;batchClear.disabled=batchRunning;
 }
@@ -141,7 +148,11 @@ async function exportMagicBatch(kind){
  if(busy||input("engine").value!=="shader")return;
  const message=s=>$("mainMagicBatchStatus").textContent=s;
  let batch;
- try{batch=MagicBatchExport.prepare({records:ShaderStudio.records,attribute:batchAttribute.value,settings:form(),kind,shader:ShaderStudio,engine:EffectEngine,exporter,normalize:M.normalize})}
+ try{const context=studio.batchContext(),scope=batchAttribute.value;
+  batch=MagicBatchExport.prepare({records:context.list(scope),attribute:MagicBatchExport.ALL,category:context.category,label:context.label(scope),settings:form(),kind,shader:ShaderStudio,engine:EffectEngine,exporter,normalize:M.normalize});
+  // Preserve the magic manifest's selected attribute semantics.
+  if(context.category==="magic")batch.attribute=scope;
+ }
  catch(e){message("一括出力失敗: "+e.message);return}
  if(generatedArchives.length&&!confirm("前回生成したZIPの再保存用データを破棄して、新しい一括出力を開始しますか？"))return;
  clearBatchResults();
@@ -203,7 +214,7 @@ $("extCopyDiagnostic").onclick=async()=>{const s=diagnostics.join("\n");try{awai
 $("extApply").onclick=()=>start({preservePosition:true});$("extCopySize").onclick=()=>{const b=getProject();showConfig(M.normalize({...form(),width:b.width,height:b.height,fps:b.fps,duration:b.duration,columns:b.columns}));status("設定をコピーしました。反映してください。")};
 $("externalPlay").onclick=async()=>{if(busy||!p)return;if(playing&&(p.engine!=="shader"||audio.unlocked||!audio.enabled)){setPlay(false);return}const current=p;setPlay(false);if(p.engine==="shader"&&audio.enabled){busy=true;buttons();try{$("externalAudioStatus").textContent="音声準備中…";const ok=await audio.unlock();if(!ok)throw Error("音声再生を許可してください");await audio.ready(current.duration)}catch(e){$("externalAudioStatus").textContent="音声準備失敗: "+e.message}finally{busy=false;buttons()}}if(p!==current)return;if(pos>=EffectEngine.plan(p).frames-1||current.engine==="shader")pos=0;setPlay(true)};$("externalRewind").onclick=()=>seek(0);$("externalZoom").onchange=resize;$("externalBackground").onchange=()=>stage.className="preview-stage checker "+$("externalBackground").value;function seek(i){setPlay(false);pos=Math.max(0,Math.min(EffectEngine.plan(p).frames-1,i));try{render(pos)}catch(e){status(e.message)}}$("externalPrev").onclick=()=>seek(Math.floor(pos)-1);$("externalNext").onclick=()=>seek(Math.floor(pos)+1);$("externalSeek").oninput=()=>seek(Number($("externalSeek").value));
 document.addEventListener("effect-preset-tab-request",e=>{if(currentEngine==="shader"&&!studio.activatePresetTab(e.detail))e.preventDefault()});
-document.addEventListener("effect-tab-change",e=>{active=e.detail==="external";if(!active)audio.stop();if(adapter?.live){if(active&&playing)adapter.play();else adapter.pause()}if(active)resize()});if(typeof ResizeObserver==="function")new ResizeObserver(resize).observe(stage);else window.addEventListener("resize",resize);
+document.addEventListener("effect-tab-change",e=>{active=e.detail==="external";if(!active)audio.stop();if(adapter?.live){if(active&&playing)adapter.play();else adapter.pause()}if(active){resize();batchButtons()}});if(typeof ResizeObserver==="function")new ResizeObserver(resize).observe(stage);else window.addEventListener("resize",resize);
 for(const b of controls)b.onclick=async()=>{if(busy||dirty||!adapter||studio.read().shaderPresetId.startsWith("utility-pending-"))return;busy=true;setPlay(false);buttons();try{const split=physicalUnit.exportProject(p),project={...(split?.project||p),notes:form().notes},name=exporter.magicName(ShaderStudio.records.find(r=>r.id===p.shaderPresetId)),i=Math.floor(pos),provider=async(q,j,c)=>{if(split){split.render(j/q.fps);return copy(split.canvas,c)}adapter.render(j/q.fps);return copy(adapter.canvas,c)},progress=(n,total)=>status("出力 "+n+"/"+total);if(b.dataset.extExport==="package"){status("合成音声を準備中…");const wav=await audio.wavBytes(project.duration);await exporter.package(project,progress,provider,wav,{version:1,...project,audioTracks:audio.read()},audio.sources(),name);}else await exporter.run(project,b.dataset.extExport,i,progress,provider,name);status("出力完了。ダウンロード先を確認してください。")}catch(e){status("出力失敗: "+e.message)}finally{busy=false;shown=-1;buttons()}};
 $("extSave").onclick=()=>exporter.download(new Blob([JSON.stringify({version:1,...form(),audioTracks:audio.read()},null,2)],{type:"application/json"}),"external-effect.json");$("extLoad").onchange=async()=>{try{let f=$("extLoad").files[0];if(!f)return;let raw=JSON.parse(await f.text());if(!M.modes.includes(raw.engine))throw Error("外部エフェクトのJSONではありません");const imported=M.normalize(raw);audio.select(audioKey(imported),raw.audioTracks||[]);if(imported.engine!==currentEngine){onResolution?.({width:imported.width,height:imported.height});drafts.set(imported.engine,imported);header.value=imported.engine;header.dispatchEvent(new Event("change"))}else{showConfig(imported);$("extSample").value=imported.shape;start()}}catch(e){status(e.message)}finally{$("extLoad").value=""}};function applyPresetSettings(r){for(const [key,value] of Object.entries(ShaderStudio.presetDefaults(r)))input(key).value=value;info()}const studio=ShaderStudio.setup({defaultSource:frag,getConfig:form,onApply:start,onChange(kind){dirty=true;info();if(kind==="code"){fallbackPreview=!!adapter&&p?.engine==="shader";status("GLSL編集中。「コードを反映して再生」で更新してください。");buttons();return}start({preservePosition:true})},onPreset(r){audio.unlock();applyPresetSettings(r);start()}});info();buttons();requestAnimationFrame(tick);return {changeResolution(n){if(!currentEngine||busy)return;input("width").value=n.width;input("height").value=n.height;dirty=true;if(active)start({preservePosition:true});}}}
 return {setup};

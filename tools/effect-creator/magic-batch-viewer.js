@@ -20,8 +20,8 @@ const MagicBatchViewer=(()=>{
  }
  function parseManifest(raw){
   const m=JSON.parse(raw);
-  if(m?.format!=="effect-magic-sheet-batch"||m.version!==1||!Array.isArray(m.items)||m.items.length>MAX_ITEMS)throw Error("魔法一括出力のmanifest.jsonではありません");
-  if(m.items.some(i=>!i||typeof i.id!=="string"||typeof i.name!=="string"))throw Error("魔法素材の情報が不正です");
+  if(!["effect-magic-sheet-batch","effect-sheet-batch"].includes(m?.format)||m.version!==1||!Array.isArray(m.items)||m.items.length>MAX_ITEMS)throw Error("エフェクト一括出力のmanifest.jsonではありません");
+  if(m.items.some(i=>!i||typeof i.id!=="string"||typeof i.name!=="string"))throw Error("エフェクト素材の情報が不正です");
   return m;
  }
  async function readSource(blob,name){
@@ -78,7 +78,7 @@ const MagicBatchViewer=(()=>{
    if(!row){text("magicItemsTitle","素材を選択してください");text("magicItemsMeta","");text("magicItemsImageStatus","");return}
    const {source,item}=row;
    text("magicItemsTitle",item.name);
-   const fields=[["ID",item.id],["属性",item.attribute],["区分",({activation:"発動",sustain:"持続",attack:"攻撃",single:"単発"})[item.variant]||item.variant],["ZIP / ファイル",source.name+" / "+(item.file||"なし")],["再生時間",item.duration==null?null:item.duration+" 秒"],["FPS",item.fps],["コマ数",item.frames],["1コマ",item.width+" × "+item.height+" px"],["シート",item.columns+" 列 × "+item.rows+" 行"],["ループ",item.loop==null?null:item.loop?"あり":"なし"],["色 / 芯色",[item.color,item.core].filter(Boolean).join(" / ")],["出力方式",item.outputMode],["エラー",item.error]];
+   const fields=[["ID",item.id],["属性",item.attribute],["区分",({activation:"発動",sustain:"持続",attack:"攻撃",single:"単発",back:"背面",front:"前面",hit:"ヒット"})[item.variant]||item.variant],["ZIP / ファイル",source.name+" / "+(item.file||"なし")],["再生時間",item.duration==null?null:item.duration+" 秒"],["FPS",item.fps],["コマ数",item.frames],["1コマ",item.width+" × "+item.height+" px"],["シート",item.columns+" 列 × "+item.rows+" 行"],["ループ",item.loop==null?null:item.loop?"あり":"なし"],["色 / 芯色",[item.color,item.core].filter(Boolean).join(" / ")],["出力方式",item.outputMode],["エラー",item.error]];
    text("magicItemsMeta",fields.filter(([,v])=>v!=null&&v!=="").map(([k,v])=>k+"： "+v).join("\n"));
    const blob=imageBlob(source,item);
    if(!blob){text("magicItemsImageStatus",item.error?"生成エラー":source.entries?"ZIP内に画像なし":"manifestのみ（画像は対応するZIPを読み込んでください）");return}
