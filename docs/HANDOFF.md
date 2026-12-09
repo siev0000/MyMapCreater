@@ -1,5 +1,18 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-09 夜 JST 四大神域・中精細外観再制作（登録前）
+- ユーザー承認：黄昏の樹は山岳規模、既存WebP本体を維持し倍率・周辺森林縮尺・接地を調整。太陽の山は雲をまとった周辺岩峰と突出した黄金主峰、星の火口は横長巨大陥没地形と赤橙/青白亀裂。新周辺背景3枚と太陽/星の本体2枚を採用。宇宙の海外観・既存足場・GLSL空・旧素材維持。内部6景観は後日点検。
+- 新規保存先 tools/background-creator/shrine-art/ 以下。旧素材維持のため -medium.png を付ける制作判断。5枚全て2048×768 RGBA alpha 0〜254、無加工PNG。原ファイル名 / 添付ID / 期待Git blob SHA / byte数。**本引き継ぎ時点では画像未登録**。
+  - twilight-tree-surroundings-medium.png ← a_wide_horizontal_pixel_art_background_no_sky_t.png / file_000000002c248211a73fe7015cdc62c8 / 4aa99d1abbbb08080f094ac6092a4d64a7619767 / 1229676
+  - sun-mountain-surroundings-medium.png ← a_wide_pixel_art_rpg_style_background_asset_with_t.png / file_000000009de482118b6044d83989eddd / b8583222b4e5e0b15c1af376dc6297c2499fc27e / 1282667
+  - sun-mountain-object-medium.png ← 黄金の輝きに包まれた聖なる山々.png / file_00000000a8308209b6221ea881311fad / 69c192f63d40cff51f546b74f3b90b95185b327d / 1865794
+  - star-crater-surroundings-medium.png ← a_wide_pixel_art_game_background_with_transparent.png / file_000000001ccc8211b8a7e329b5e8b9a3 / a4025c37b886a8f71d9d572abd4e2ec51dc1e855 / 1346839
+  - star-crater-object-medium.png ← a_detailed_pixel_art_game_sprite_illustration_of_a.png / file_0000000029b4821194957f480a53c645 / 5ae47dd2c312cb7a9b9358bc04e4206ee9fd4648 / 1666328
+- 黄昏の初回背景、合成一体画像2枚、新規巨大樹単体は不採用。既存黄昏WebP使用。再生成不要。
+- [ゲーム画像制作 v0.1.0](https://chatgpt.com/plugins/plugins_6b19403347d08191be28c898ea0ef300) 作成、12スキル登録照合済み。旧プラグイン重複解消・参考画像移管・自動呼び出し未検証。背景仕様冒頭の中精細ルール優先、個別生成前承認維持。
+- 再開：最新mainのAGENTS/README/HANDOFF/TASKS/背景仕様を読む。開始HEAD c68701af85f41d89c6d51dcc3efa1d50d96a04ed。5パスの存在/SHA確認後、未登録分のみ development-support/github-image-upload のBase64 4096文字幅→Filesライブラリ→100行ずつ復元→create_blob→SHA照合→コミット→HEAD確認。転送用txt名は保存先の拡張子を .b64.txt に置換。添付取得不能なら再添付依頼、再生成しない。登録後に別作業で生成モードのパス切替、縦横比・接地行実測、黄昏の倍率/遠近感、足場遮蔽、視差・繰返し、合成/個別/ZIPを修正し実合成を目視。旧モード・非対象・ゲーム本体・シート維持。寸法/alpha/SHA測定済み、合成・継ぎ目・実WebGL・Pages・Codex未push未確認。
+
+
 ## 2026-12-09 部品の変換・再利用
 - ユーザー確定：同じ部品を回転・反転・位置・サイズ変更で流用。正式制作方針は [共通仕様](specs/12-effect-creator.md) の再利用節。既存回転/倍率/位置/複製を活用し、左右上下反転と配置ごとの90°/180°回転、弧のX成分を追加。通常部品と複合部品で同一GLSL変換。旧構成・既定のシェーダーを維持。雷の特別融合は追加変換がある場合通常合成へ切替（画質の実確認が必要）。素材個別GLSLの一括移行は未実施。
 - モデル/GLSL文字列比較25項目、JS構文検査。実WebGL・ブラウザー操作・Pages・Codex未push未確認。ゲーム制作プラグインの更新は別途実行・確認。
