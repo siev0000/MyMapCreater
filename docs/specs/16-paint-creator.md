@@ -1,0 +1,9 @@
+# 2D画像制作（Paint Creator）試作 v1
+
+独立ツール tools/paint-creator/。既存背景・ユニット・エフェクト・ゲーム本体を変更しない。Canvas 2Dで手動とAI命令を同じレイヤー/命令データとして管理する。
+
+- 初期寸法1024×384、最大4096辺・8388608画素・16層・総層画素33554432。透過表示、ブラシ、消しゴム、直線、矩形、楕円、同色塗りつぶし、レイヤー追加/削除/順序/表示/名前/不透明度、30段階Undo、Redo、JSON保存/読込、合成/単層PNG。制限値は試作判断。
+- JSON schema version:1, width, height, layers（後ろ→前）。各層 id,name,visible,opacity,commands。命令 type,color（#RRGGBB）,size（1〜512）,opacity（0〜1）,points（座標配列）。stroke/erase/line/rect/ellipse/polygon/curve/fill/gradient。curveは始点・制御点2・終点。gradientは2点とendColor。rect/ellipseは塗り。polygon/curve/gradientはJSON専用初版。fillは同一RGBAの連結領域。
+- 差分 version:1, operations: [{type:'append',layerId:'layer-1',commands:[...]}]。addLayer(layer), replaceCommands(layerId,commands), updateLayer(layerId,name/visible/opacity) に対応。全体を検証してから適用し、不正データで部分更新しない。直接JSを実行しない。作品全体置換は確認あり。
+- GitHub Pages静的サイト。ChatGPTとの初期連携はJSON交換。直接MCP・任意画像読込・選択/移動・テクスチャ・自然物専用ブラシ・ドットモード・背景ツール連携・自動保存は未実装。ブラウザー実描画・Pages確認は別途。
+- テスト: node tools/paint-creator/test.cjs。画素、操作、ブラウザー保存は実機確認が必要。

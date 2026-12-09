@@ -7,6 +7,7 @@
 [ツール選択画面](./index.html) からマップ・名前生成・図形カタログ・エフェクト作成へ移動できます。
 各ツールのヘッダー左端に共通ホームアイコンがあります。押すと未保存の内容が失われる可能性を確認し、OK時のみ選択画面へ戻ります。新規ツールはヘッダーに `data-tool-home` を付け、`shared/tool-home.js` と `shared/tool-home.css` を読み込んで共通化します。検証: `node shared/tool-home.test.cjs`。
 
+- [2D画像制作（試作）](./tools/paint-creator/index.html) — Canvas手動描画・レイヤー・AI描画JSON・PNG出力。[仕様](./docs/specs/16-paint-creator.md)。
 - [効果音制作（試作）](./tools/sound-creator/index.html) — 波形プレビュー、DSP合成、56種（物理攻撃27、魔法28、UI1）プリセット、CC0外部素材296件・切り出し等の加工、試聴、WAV・設定JSON入出力。[仕様](./docs/specs/14-sound-creator.md)。
 - [効果音素材の取得先タスク](./docs/SOUND_ASSET_TASKS.md) — 素材集・調査状況・取得保留・登録済み件数の管理。収集前に確認。
 - [背景制作](./tools/background-creator/index.html) — 横スクロール用の46地形（既存39＋ガチャ探索用海域＋四大神域内部4＋樹上・山頂2）の足場・背景・空のGLSL生成、合成プレビュー、個別PNG/WebP・複数地形・全素材ZIP出力。[仕様](./docs/specs/13-background-creator.md)。

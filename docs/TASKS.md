@@ -10,4 +10,6 @@
 | 背景制作 | [仕様](specs/13-background-creator.md) | [background-creator](../tools/background-creator/) |
 | ユニット制作 | [仕様](specs/15-unit-creator.md) | [unit-creator](../tools/unit-creator/) |
 
+| 2D画像制作 | [仕様](specs/16-paint-creator.md) | [paint-creator](../tools/paint-creator/) |
+
 エフェクト以外の個別進捗は既存の仕様・タスク・引き継ぎで管理する。新規タスク文書が必要になった場合はここからリンクする。

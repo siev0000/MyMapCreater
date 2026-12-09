@@ -1,5 +1,9 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-09 独立2D画像制作ツール初版
+- ユーザー承認：背景制作とは別機能。tools/paint-creator/ を追加しポータルの未実装画像編集枠を置換。手動描画・レイヤー・履歴・JSON全体/差分入出力・PNG。試作上限と仕様は docs/specs/16-paint-creator.md。既存背景等・ゲーム本体・シートは変更なし。
+- JS構文とモデル差分の簡易検証実施。Node全テスト、実ブラウザー操作・画素・PNG保存・Pages配信・Codex未push未確認。直接MCP、画像取込、選択移動、自然物ブラシは次段階。開始HEAD 285f5e2cd1d26e6f19f14b5ef4416db07ece9d7d。
+
 ## 2026-12-09 四大神域・生成済み原画像5枚の保存（最新追記）
 - 対象 main、開始HEAD 489595799f3044deda44f9c13e5d0ad4bb4eca16。ユーザーの追加指示により、前節で未登録だった原PNG5枚を無加工で保存。5枚すべて2048×768 RGBA、alpha 0〜254（完全不透明画素なし）。Base64転送で生成元とGit blob SHA全件一致。保存先は tools/background-creator/ 配下：
   - shrine-art/sun-mountain-summit.png — cd9bedccba26647c9bcd42d00a5acf5e8f1be55d
