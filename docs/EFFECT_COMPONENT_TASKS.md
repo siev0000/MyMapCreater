@@ -1,5 +1,35 @@
 # GLSL部品制作 開発タスク
 
+## EFX-REUSE-AUDIT 部品棚卸し 第1段階（2026-12-09 JST）
+
+- 調査基準 main / `5022363cde7f95df31065f7f2dd6ef3bc8aee770`。effect-components.js、thunder-components.js、wind-disk-components.js の実モジュールを読み込み、組み込み760定義・655種類のIDを確認。ブラウザー独自登録、未読込構成、未分解の個別GLSLは集計対象外。
+- 再現用の読み取り専用 [component-reuse-audit.cjs](../tools/effect-creator/component-reuse-audit.cjs) を追加。実行: `node tools/effect-creator/component-reuse-audit.cjs`。本文・依存順・視点・標準尺・パラメータスキーマ/初期値を比較し、別IDの完全一致と初期値違いを分ける。版の保持が必要な同一IDの異版だけは重複扱いしない。比較対象は単体の組み込みGLSL本文（意味的類似、複合部品、依存関数内の共通化は別調査）。候補の自動置換・登録・削除はしない。
+
+### 完全一致候補（5組）
+
+| 共通化候補（新規使用時の代表案） | 対応する別ID・版 | 現行参照 |
+| --- | --- | --- |
+| breath-earth-gravel-burst@1 | breath-earth-cluster-burst@1 | elementalBreathSample / breathGameSample |
+| breath-plant-branch-burst@1 | breath-plant-nut-burst@1 | elementalBreathSample |
+| breath-plant-branch-burst@2 | breath-plant-nut-burst@2 | breathGameSample |
+| burst-v30-earth-gravel@1 | burst-v30-earth-cluster@1 | burstV30Sample / attachBurstV30 |
+| burst-v30-plant-branch@1 | burst-v30-plant-nut@1 | burstV30Sample / attachBurstV30 |
+
+- 5組の本文・依存・パラメータ・視点・標準尺は一致。TOP/SIDEの対応視点と通常/変換配置で16条件、単体の生成GLSLがID由来の関数シンボルを除き一致。旧ブレス/ゲーム用ブレス/大型炸裂（爆発6・ドーム7）を4系統で生成し、16構成の実参照IDを確認。個別GLSL・保存済み構成は別であり、既存参照を削除しない。
+- 代表IDは整理案で未採用。既存ID/版・表示名・属性別プリセット・音声ID・JSON・選択経路を保持。将来新規構成に代表部品を使う場合はユーザー承認範囲で行う。旧定義を消すのではなく、まず同一の本文/依存/パラメータを共有する方法を検討する。
+
+### 初期値違い（風円盤5サイズ×5版）
+
+- wind-disk-{xs,s,m,l,xl}@1〜5。各版内で本文・依存・視点・尺・パラメータスキーマが一致、初期値のみ異なる。既に wind-disk-components.js は共通bodyをsizesから生成しているので、新規のGLSL本体を増やす必要はない。
+- 半径X/Y、風帯厚み、回転速度、模様の分岐数/種、v5の渦穴横半径などの初期値を明示するサイズプリセット化が候補。単純な一律拡縮では再現できない。v1〜5は形成・色・渦穴の違いがあるため版を混ぜない。既存の10層竜巻・魔法・旧保存参照を変更しない。
+- 各版で基準サイズと他4サイズのパラメータ値を揃え、通常/変換配置の計40条件で関数名以外の生成GLSL一致を確認。これは同値設定での比較であり、各サイズの既定外観が同じという意味ではない。
+
+### 検証と次の作業
+
+- GitHub取得ソースから監査スクリプトをJS実行し、完全一致16＋初期値統一40＝56条件一致。構成JSON往復を各比較で実施。Node CLI全体・実WebGL/画像・ブラウザー/Pages・Codex未pushは未確認。今回、既存GLSL・エフェクトID・レシピ・UI・出力・音声は変更なし。
+- 次は [診断画面](../tools/effect-creator/component-diagnostics.html) と統合画面で実描画比較。5組の単体/合成/既存ブレスの開始・ピーク・終端、着点、音声/出力を確認後、代表部品利用・旧ID互換を具体化する。続いて飛翔・収束・光球・環・衝撃波等の意味的類似と個別GLSLの依存関数を調査。実機未確認のまま既存承認素材の一括置換は行わない。
+
+
 **エフェクト全体の入口：** [分類別タスク・参照先](EFFECT_TASKS.md)。本書は詳細EFXタスク・作業履歴として維持する。
 
 **ブレスの新規制作・修正前に必読：** [ブレス制作共通ルール](BREATH_CREATION_RULES.md)。本書の過去の記録と区別し、最新の共通ルールと個別指示に従う。
