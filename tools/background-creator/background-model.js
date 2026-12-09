@@ -333,14 +333,17 @@ const shrineMediumProfiles={
  "sun-mountain":{top:12/768,bottom:760/768,width:.94,backgroundRidge:628/768},
  "star-crater":{top:135/768,bottom:701/768,width:.96,backgroundRidge:603/768}
 };
-function shrineSurroundingsPlan(s){const id=shrineArtId(s);return s.shrineArtMode==="generated"&&id&&shrineSurroundingsPaths[id]?{id,path:shrineSurroundingsPaths[id]}:null;}
-const shrineImagePaths=[...Object.values(shrineSurroundingsPaths),...Object.values(shrineMediumObjectPaths),...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths),...new Set(Object.values(shrineSceneGroundPaths).flatMap(Object.values))];
+const twilightDistantForestPath="shrine-art/twilight-tree-distant-forest.png";
+function twilightDistantForest(s){return s.shrineArtMode==="generated"&&shrineArtId(s)==="twilight-tree";}
+function shrineSurroundingsPlan(s){const id=shrineArtId(s);return s.shrineArtMode==="generated"&&id&&!twilightDistantForest(s)&&shrineSurroundingsPaths[id]?{id,path:shrineSurroundingsPaths[id]}:null;}
+const shrineImagePaths=[twilightDistantForestPath,...Object.values(shrineSurroundingsPaths),...Object.values(shrineMediumObjectPaths),...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths),...new Set(Object.values(shrineSceneGroundPaths).flatMap(Object.values))];
 function shrineSceneArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&Object.prototype.hasOwnProperty.call(shrineSceneArtPaths,id)?id:null;}
 function shrineArtPlan(s){
  if(s.shrineArtMode==="glsl")return null;
  const scene=shrineSceneArtId(s),id=shrineArtId(s);
  // Only the cosmic exterior omits its background image; the interior uses its approved PNG.
  if(s.shrineArtMode==="generated"&&id==="cosmic-sea")return null;
+ if(twilightDistantForest(s))return {id,path:twilightDistantForestPath};
  if(scene)return {id:scene,path:shrineSceneArtPaths[scene]};
  return id?{id,path:(s.shrineArtMode==="generated"&&shrineMediumObjectPaths[id])||"shrine-art/"+id+".webp"}:null;
 }
@@ -400,7 +403,7 @@ function drawShrineGround(ctx,s,img){
  return true;
 }
 function shrineLayerOffset(s,k,x,w){
- return ((x*(k==="sky"?.08:k==="background"&&(shrineSurroundingsPlan(s)||!(shrineArtId(s)&&shrineGroundPlan(s)))?.35:1)%w)+w)%w;
+ return ((x*(k==="sky"?.08:k==="background"&&(twilightDistantForest(s)||shrineSurroundingsPlan(s)||!(shrineArtId(s)&&shrineGroundPlan(s)))?.35:1)%w)+w)%w;
 }
 
 function shrineArtRect(s,iw,ih){
@@ -476,7 +479,7 @@ function drawShrineSurroundings(ctx,s,img){
 function drawShrineArt(ctx,s,img,groundImg){
  const plan=shrineArtPlan(s);
  if(!plan)return false;
- if(shrineSceneArtId(s)){
+ if(shrineSceneArtId(s)||twilightDistantForest(s)){
   const r=shrineSceneArtRect(s,img.naturalWidth,img.naturalHeight);
   ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,r.x,r.y,r.w,r.h);}finally{ctx.restore();}
   return true;
