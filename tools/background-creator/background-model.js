@@ -319,9 +319,21 @@ function atmosphere(id,k){const c=atmosphereColors[id];if(!c)return "";const den
  // Original transparent artwork is an independent middle layer, not a replacement for the battle floor or sky.
 const shrineArtIds=["twilight-tree","sun-mountain","star-crater","cosmic-sea"];
 function shrineArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&shrineArtIds.includes(id)?id:null;}
+// Scene-wide generated backgrounds are independent of the four exterior icon/ground pairs.
+const shrineSceneArtPaths={"twilight-tree-inner":"shrine-art/twilight-tree-interior.png"};
+const shrineImagePaths=[...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths)];
+function shrineSceneArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&Object.prototype.hasOwnProperty.call(shrineSceneArtPaths,id)?id:null;}
 function shrineArtPlan(s){
+ if(s.shrineArtMode==="glsl")return null;
+ const scene=shrineSceneArtId(s);
+ if(scene)return {id:scene,path:shrineSceneArtPaths[scene]};
  const id=shrineArtId(s);
- return id&&s.shrineArtMode!=="glsl"?{id,path:"shrine-art/"+id+".webp"}:null;
+ return id?{id,path:"shrine-art/"+id+".webp"}:null;
+}
+function shrineSceneArtRect(s,iw,ih){
+ if(!(iw>0&&ih>0))throw Error("神域背景画像の寸法が不正です");
+ const scale=Math.max(s.width/iw,s.height/ih),w=iw*scale,h=ih*scale;
+ return {x:(s.width-w)/2,y:(s.height-h)/2,w,h};
 }
 
 // Generated transparent ground artwork, 2048x768. Contact rows measured on each source image.
@@ -424,6 +436,11 @@ function drawShrineContact(ctx,s,r){
 function drawShrineArt(ctx,s,img){
  const plan=shrineArtPlan(s);
  if(!plan)return false;
+ if(shrineSceneArtId(s)){
+  const r=shrineSceneArtRect(s,img.naturalWidth,img.naturalHeight);
+  ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(img,r.x,r.y,r.w,r.h);}finally{ctx.restore();}
+  return true;
+ }
  const generated=!!shrineGroundPlan(s),r=generated?shrineGeneratedArtRect(s,img.naturalWidth,img.naturalHeight):shrineArtRect(s,img.naturalWidth,img.naturalHeight);
  ctx.save();try{ctx.imageSmoothingEnabled=false;if(!generated)drawShrineContact(ctx,s,r);ctx.drawImage(img,r.x,r.y,r.w,r.h);}finally{ctx.restore();}
  return true;
@@ -581,5 +598,5 @@ function renderSource(s,k){
  return src;
 }
 
-const api={shrineGroundPlan,shrineGroundRect,shrineGroundSurface,shrineGeneratedArtRect,drawShrineGround,shrineLayerOffset,shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+const api={shrineSceneArtId,shrineSceneArtRect,shrineImagePaths,shrineGroundPlan,shrineGroundRect,shrineGroundSurface,shrineGeneratedArtRect,drawShrineGround,shrineLayerOffset,shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);
