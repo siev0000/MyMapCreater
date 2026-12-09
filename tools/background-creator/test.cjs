@@ -364,3 +364,17 @@ for(const period of ["day","sunset","night"]){
  const legacy=M.normalize({theme:"cosmic-sea",shrineArtMode:"generated"});
  assert.equal(M.shrineArtPlan(legacy),null);assert.match(M.renderSource(legacy,"background"),/gl_FragColor=vec4\(0\.\)/);
 }
+
+ // Star crater interior: only the rear sky changes, the approved PNG layers stay independent.
+ for(const mode of ["generated","original","glsl"])for(const period of ["day","sunset","night"]){
+  const s=M.editableScene({baseTerrain:"star-crater-inner",shrineArtMode:mode,period});
+  const src=M.renderSource(s,"sky");
+  assert.match(src,/float relief=/);assert.match(src,/float facets=/);
+  assert.match(src,/float overhead=/);assert.match(src,/vec3 mineral=/);
+  assert.match(src,/float haze=/);assert.doesNotMatch(src,/float ridges=/);
+  assert.equal([...src.matchAll(/\bvoid main\s*\(/g)].length,1);
+  assert.equal(M.shrineArtPlan(s)?.path,mode==="glsl"?undefined:"shrine-art/star-crater-interior.png");
+  assert.equal(M.shrineGroundPlan(s)?.path,mode==="generated"?"shrine-ground/star-crater-interior.png":undefined);
+  assert.deepEqual(M.activeExportKeys(s),["background","ground"]);
+  assert.notEqual(src,M.renderSource(M.editableScene({...s,baseTerrain:"star-crater"}),"sky"));
+ }
