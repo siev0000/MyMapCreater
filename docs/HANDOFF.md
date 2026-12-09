@@ -1,5 +1,13 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-09 四大神域・外観周辺背景3枚の原画像登録
+- ユーザー承認済みの黄昏の樹・太陽の山・星の火口の周辺背景を無加工保存。巨大樹・山・火口本体は既存 shrine-art の各WebPを維持（宇宙の海を含む4枚の存在確認済み）。新規周辺背景は本体とは別レイヤー。宇宙の海外観は変更なし。
+- 原画像3枚は2048×768 RGBA、アルファ0〜254。開発支援 v0.2.2 github-image-upload とゲーム制作 v0.5.1 github-image-registration の手順（4096文字幅Base64・ライブラリ経由100行ずつ復元・create_blob）により元Git blob SHAと一致。新規ファイル名は本体との区別のため surroundings とした。
+  - tools/background-creator/shrine-art/twilight-tree-surroundings.png: 30b45aa365588af4fe3aceda502b61bd2a0a4e5c / 2869426 bytes / 転送用ライブラリ backing file file_0000000073e88211a21a4b740f545fbc
+  - tools/background-creator/shrine-art/sun-mountain-surroundings.png: 7077f74c0d3ce1cc188017cf29912214e2ae00a1 / 2416064 bytes / 転送用ライブラリ backing file file_00000000200082069c6db6e956821e6f
+  - tools/background-creator/shrine-art/star-crater-surroundings.png: 51481b6d216173e147b353b765d6e3ba07054607 / 2222138 bytes / 転送用ライブラリ backing file file_00000000869882118d4698099414d041
+- 開始HEAD b3689f91dacf59e537bbb2a982a5de8a24de0479。画像登録のみ。描画設定・既存素材・ゲーム本体・シートは不変。次は登録済み内観/山頂の素材と外観周辺背景を既存の共通描画経路へ組み込み、接地・色調・視差・左右継ぎ目・PNG/WebP/ZIP・旧GLSLモードの回帰を検証。実合成・実WebGL・Pages・Codex未pushは未確認。
+
 ## 2026-12-09 GitHub保存作品一覧・龍描画試験
 - ユーザー指示：GitHub保存作品を選択して開く。ファイルメニューに一覧ダイアログを追加。works/index.json と作品JSONで管理。端末読込維持、直接GitHub保存は未実装。公開作品のみ登録。
 - 描画命令試験：works/eastern-dragon.json、960×720、7層・743命令。月夜の東洋龍。画像生成AI不使用、現行命令だけ。配色・構図は試作判断。モデル検証、JS構文、HTML ID検査成功。実描画・Pages・スマホ操作・Codex未push未確認。開始HEAD 4492826acdd5d38cc968ed6fa676a53f4c74c7b0。
