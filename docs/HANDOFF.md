@@ -1,5 +1,15 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-09 夜 JST 中精細神域外観5画像登録完了
+- 前節の承認済み5原PNGを無加工登録、Base64復元長・各Git blob SHA全件一致。旧画像を保持するため -medium.png の別名。登録先・SHA・転送用Library backing file:
+  - tools/background-creator/shrine-art/twilight-tree-surroundings-medium.png / 4aa99d1abbbb08080f094ac6092a4d64a7619767 / file_000000003f308206a2c10a12b922238e
+  - tools/background-creator/shrine-art/sun-mountain-surroundings-medium.png / b8583222b4e5e0b15c1af376dc6297c2499fc27e / file_00000000d3b48211aa37d683acb644ad
+  - tools/background-creator/shrine-art/sun-mountain-object-medium.png / 69c192f63d40cff51f546b74f3b90b95185b327d / file_0000000038188209849b921beb0b4b59
+  - tools/background-creator/shrine-art/star-crater-surroundings-medium.png / a4025c37b886a8f71d9d572abd4e2ec51dc1e855 / file_000000000e188209b4f34e58bb7b2cba
+  - tools/background-creator/shrine-art/star-crater-object-medium.png / 5ae47dd2c312cb7a9b9358bc04e4206ee9fd4648 / file_0000000010bc820683186d08d05d361b
+- このコミットは画像登録と引き継ぎのみ。描画パスは未切替、既存コード・足場・空・宇宙の海外観・ゲーム本体・シートは変更しない。次回は前節の描画調整と実合成目視確認から開始。黄昏本体は既存WebPを拡大、太陽/星は新PNGへ切替。実WebGL/Pages/ZIP/Codex未push未確認。開始HEAD 2088623f98f22b1f3905bd124cd19077b43b0e06。
+
+
 ## 2026-12-09 夜 JST 四大神域・中精細外観再制作（登録前）
 - ユーザー承認：黄昏の樹は山岳規模、既存WebP本体を維持し倍率・周辺森林縮尺・接地を調整。太陽の山は雲をまとった周辺岩峰と突出した黄金主峰、星の火口は横長巨大陥没地形と赤橙/青白亀裂。新周辺背景3枚と太陽/星の本体2枚を採用。宇宙の海外観・既存足場・GLSL空・旧素材維持。内部6景観は後日点検。
 - 新規保存先 tools/background-creator/shrine-art/ 以下。旧素材維持のため -medium.png を付ける制作判断。5枚全て2048×768 RGBA alpha 0〜254、無加工PNG。原ファイル名 / 添付ID / 期待Git blob SHA / byte数。**本引き継ぎ時点では画像未登録**。
