@@ -1,7 +1,11 @@
-(()=>{"use strict";
-const C=EffectComponents,$=id=>document.getElementById(id);
+const ComponentStudio=(()=>{"use strict";
+function setupTabs(root,initialTab){const tabs=[...root.querySelectorAll('[data-studio-tab]')],scroll=root.querySelector('.studio-scroll');function select(tab,focus=false){for(const t of tabs){const active=t===tab;t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;root.getElementById(t.getAttribute('aria-controls')).hidden=!active}root.getElementById('studioMiniWrap').hidden=!['library','group','part'].includes(tab.dataset.studioTab);try{localStorage.setItem('effect-component-studio-tab-v1',tab.dataset.studioTab)}catch(e){}scroll.scrollTop=0;if(focus)tab.focus();tab.scrollIntoView({block:'nearest',inline:'nearest'})}for(const t of tabs){t.addEventListener('click',()=>select(t));t.addEventListener('keydown',e=>{const i=tabs.indexOf(t);let n;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();select(tabs[n],true)})}try{const key=initialTab||localStorage.getItem('effect-component-studio-tab-v1'),tab=tabs.find(t=>t.dataset.studioTab===key);if(tab)select(tab)}catch(e){}return key=>{const tab=tabs.find(t=>t.dataset.studioTab===key);if(tab)select(tab)};
+}
+function setup(root=document,{initialTab,active=true}={}){
+const selectTab=setupTabs(root,initialTab);
+const C=EffectComponents,$=id=>root.getElementById(id);
 let composition=C.sample("convergence"),selected=composition.parts[0].uid,serial=0,renderer=null,miniRenderer=null,applied=null,dirty=true,playing=false,position=0,last=0,busy=false,miniStart=0,miniPosition=0,miniDuration=1,changed=false;
-const exports=[...document.querySelectorAll("[data-export]")],storageKey="effect-components-v1";
+const exports=[...root.querySelectorAll("[data-export]")],storageKey="effect-components-v1";
 const settingsIds=["width","height","fps","columns","color","core"];
 
 const A=SpellAssignments.create(C,ShaderStudio.records,CSMagicReference.rows);
@@ -21,7 +25,7 @@ function magicList(){const el=$("magicSelect");el.replaceChildren();option(el,""
 function magicSync(){
  const data=magicState(),e=data.entries[magicId];magicButtons(data);
  if(!magicId){if($("magicCopyName"))$("magicCopyName").textContent="";$("magicState").textContent="魔法未選択（自由制作）";$("magicReference").hidden=true;return}
- const r=A.record(magicId);if($("magicCopyName"))$("magicCopyName").textContent=r.name;$("magicReference").hidden=false;CSMagicReference.render(magicId,"magic");$("magicNote").textContent=r.note||"制作備考なし";
+ const r=A.record(magicId);if($("magicCopyName"))$("magicCopyName").textContent=r.name;$("magicReference").hidden=false;CSMagicReference.render(magicId,"magic",root);$("magicNote").textContent=r.note||"制作備考なし";
  $("magicState").textContent=magicId+" / "+(r.loop?"持続":"発動・単発")+" / "+(e?.draft?"作業構成保存済み":"未保存")+" / 採用出力："+(e?.mode==="components"?"部品版":"旧個別版")+(changed?" / 編集中の変更あり":"")+(applied?.previewOnly?" / 上段：旧個別GLSL（参照用）":"");
  if(magicReadError)magicMessage("保存データ読込失敗（上書きしません）: "+magicReadError);
 }
@@ -58,7 +62,7 @@ function magicPreview(){if(busy||!magicId)return;magicClose();let next=null;
  next=ShaderStudio.createRenderer(p,source);for(const q of [0,.1,.35,.5,.8,1])next.render(p.duration*q);magicOutput={renderer:next,p,source,raw,id:magicId,mode:active.mode==="components"?"採用済み部品版":"旧個別版",position:p.duration*.5};next=null;$("magicStage").hidden=false;$("magicSeek").disabled=false;$("magicSeek").value="500";for(const id of magicExportIds)$(id).disabled=false;magicDraw();if(magicOutput)$("magicOutputStatus").textContent="採用出力を確認できます（試写6時点成功）";
  }catch(e){next?.dispose();magicClose();$("magicOutputStatus").textContent="採用出力の試写失敗: "+e.message}}
 async function magicExport(kind){if(busy||!magicOutput)return;const o=magicOutput;
- try{if(localStorage.getItem(SpellAssignments.KEY)!==o.raw||o.id!==magicId)throw Error("採用状態が変更されました。再試写してください");busy=true;playing=false;const states=[...document.querySelectorAll("button,input,select,textarea")].map(e=>[e,e.disabled]);for(const [e] of states)e.disabled=true;try{const plan=EffectEngine.plan(o.p),frame=Math.max(0,Math.min(plan.frames-1,Math.floor(o.position*o.p.fps)));await EffectExport.run(o.p,kind,frame,(i,n)=>{$("magicOutputStatus").textContent="出力中 "+i+"/"+n},async(_p,i,c)=>{o.renderer.render(i/o.p.fps);const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(o.renderer.canvas,0,0);return c},EffectExport.magicName(A.record(o.id)));$("magicOutputStatus").textContent="採用出力完了: "+o.id+" / "+o.mode}finally{busy=false;for(const [e,v] of states)e.disabled=v;magicDraw();buttons()}}
+ try{if(localStorage.getItem(SpellAssignments.KEY)!==o.raw||o.id!==magicId)throw Error("採用状態が変更されました。再試写してください");busy=true;playing=false;const states=[...root.querySelectorAll("button,input,select,textarea")].map(e=>[e,e.disabled]);for(const [e] of states)e.disabled=true;try{const plan=EffectEngine.plan(o.p),frame=Math.max(0,Math.min(plan.frames-1,Math.floor(o.position*o.p.fps)));await EffectExport.run(o.p,kind,frame,(i,n)=>{$("magicOutputStatus").textContent="出力中 "+i+"/"+n},async(_p,i,c)=>{o.renderer.render(i/o.p.fps);const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(o.renderer.canvas,0,0);return c},EffectExport.magicName(A.record(o.id)));$("magicOutputStatus").textContent="採用出力完了: "+o.id+" / "+o.mode}finally{busy=false;for(const [e,v] of states)e.disabled=v;magicDraw();buttons()}}
  catch(e){$("magicOutputStatus").textContent="出力失敗: "+e.message}}
 function initMagic(){
  if($("magicBatchCount")){$("magicBatchPng").onclick=()=>batchSheets("png","magic");$("magicBatchWebp").onclick=()=>batchSheets("webp","magic");$("magicBatchJson").onclick=magicBatchCatalog;$("magicBatchStop").onclick=()=>{batchCanceled=true;$("magicBatchStatus").textContent="中止中…"};magicBatchUpdate()}
@@ -81,7 +85,7 @@ function config(){const n=(id,min,max)=>{const v=Number($(id).value);if($(id).va
 function renderConfig(c,source,settings){return {...settings,engine:"shader",shape:"burst",duration:c.duration,seed:c.seed,size:88,glow:65,speed:1,shaderLayers:[{name:c.name,code:source}],notes:"GLSL部品構成"}}
 function buttons(){for(const b of exports)b.disabled=busy||dirty||!renderer||!!applied?.previewOnly;$("source").disabled=busy||dirty||!applied||!!applied?.previewOnly;$("play").disabled=busy||!renderer;$("compile").disabled=busy;$("play").textContent=playing?"停止":"再生"}
 function draw(r,canvas,t){r.render(t);if(canvas.width!==r.canvas.width||canvas.height!==r.canvas.height){canvas.width=r.canvas.width;canvas.height=r.canvas.height}const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(r.canvas,0,0)}
-function updatePosition(){const d=applied?.composition.duration??composition.duration;$("seek").value=String(Math.round(1000*position/d));$("time").textContent=position.toFixed(2)+" / "+d.toFixed(2)+" 秒";for(const n of document.querySelectorAll(".cursor"))n.style.left=Math.min(100,position/Math.max(.001,composition.duration)*100)+"%"}
+function updatePosition(){const d=applied?.composition.duration??composition.duration;$("seek").value=String(Math.round(1000*position/d));$("time").textContent=position.toFixed(2)+" / "+d.toFixed(2)+" 秒";for(const n of root.querySelectorAll(".cursor"))n.style.left=Math.min(100,position/Math.max(.001,composition.duration)*100)+"%"}
 function outputInfo(){try{const p={...config(),duration:composition.duration};if(!Number.isFinite(p.duration)||p.duration<.05||p.duration>30)throw Error("秒数が不正");const a=EffectEngine.plan(p);$("outputInfo").textContent=a.frames+" コマ / "+a.cols+"×"+a.rows+" / "+a.width+"×"+a.height+" px（透過）"}catch(e){$("outputInfo").textContent=e.message}}
 function refresh(){if(busy)return;cancelTimeDrag();dirty=true;buttons();outputInfo();let next=null;
  try{const legacy=!!magicId&&composition.parts.length===0,rec=legacy?A.record(magicId):null;const c=legacy?{composition:{...composition,duration:rec.duration},source:ShaderStudio.sources[rec.id],previewOnly:true}:C.compile(composition);if(!c.source)throw Error("旧個別GLSLがありません");const settings=config(),p=renderConfig(c.composition,c.source,settings);next=ShaderStudio.createRenderer(p,c.source);const t=Math.min(position,c.composition.duration);draw(next,$("preview"),t);const old=renderer;renderer=next;next=null;applied={...c,settings,p};position=t;dirty=false;old?.dispose();status(c.previewOnly?"旧個別GLSLを再生中（部品構成未作成）":"反映済み / "+c.composition.parts.length+" 部品 / GLSL "+c.source.length+" 文字"+(c.composition.loop?" / ループの継ぎ目は要確認":""));updatePosition()}catch(e){next?.dispose();status("未反映（前回の正常なプレビューを保持）\n"+e.message,true)}finally{buttons();magicSync()}}
@@ -287,7 +291,7 @@ async function batchSheets(kind="png",target="parts"){
   if(pixels>250000000)throw Error("一括出力が大きすぎます。分類で分けるか、解像度・FPSを下げてください（上限2.5億フレーム画素）");
   if(!confirm(defs.length+" "+unit+"の透過"+label+"シートをZIPで出力します。現在の編集中構成は変更しません。続けますか？"))return;
   busy=true;playing=false;batchCanceled=false;
-  states=[...document.querySelectorAll("button,input,select,textarea")].map(e=>[e,e.disabled]);for(const [e] of states)e.disabled=true;
+  states=[...root.querySelectorAll("button,input,select,textarea")].map(e=>[e,e.disabled]);for(const [e] of states)e.disabled=true;
   $(prefix+"Stop").disabled=false;buttons();
   // Browsers may silently return PNG for an unsupported requested MIME type.
   if(webp){const probe=document.createElement("canvas");probe.width=probe.height=1;
@@ -402,7 +406,7 @@ function bindTimeHandle(handle,mode,p,rail,clip,body){
   if(busy||timeDrag||!["ArrowLeft","ArrowRight"].includes(e.key))return;
   e.preventDefault();e.stopPropagation();
   const step=snapSeconds()||.01,delta=(e.key==="ArrowLeft"?-1:1)*step*(e.shiftKey?10:1);
-  try{const r=C.timelineRange(p.start,p.end,composition.duration,mode,delta,snapSeconds());composition=C.changeTiming(composition,p.uid,r.start,r.end);selected=p.uid;playing=false;drawEditor();mark();for(const el of document.querySelectorAll("[data-timeline-uid]"))if(el.dataset.timelineUid===p.uid&&el.dataset.timelineMode===mode){el.focus({preventScroll:true});break}timeStatus("時間を反映: "+r.start.toFixed(3)+"〜"+r.end.toFixed(3)+" 秒")}catch(err){timeStatus(err.message)}
+  try{const r=C.timelineRange(p.start,p.end,composition.duration,mode,delta,snapSeconds());composition=C.changeTiming(composition,p.uid,r.start,r.end);selected=p.uid;playing=false;drawEditor();mark();for(const el of root.querySelectorAll("[data-timeline-uid]"))if(el.dataset.timelineUid===p.uid&&el.dataset.timelineMode===mode){el.focus({preventScroll:true});break}timeStatus("時間を反映: "+r.start.toFixed(3)+"〜"+r.end.toFixed(3)+" 秒")}catch(err){timeStatus(err.message)}
  };
 }
 function timeline(){
@@ -472,9 +476,9 @@ $("load").onchange=async()=>{try{const f=$("load").files[0];if(f)readSnapshot(JS
 $("localSave").onclick=()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));changed=false;showUsage();status("ブラウザーに保存しました")}catch(e){status(e.message,true)}};
 $("localLoad").onclick=()=>{try{const raw=localStorage.getItem(storageKey);if(!raw)throw Error("保存された構成がありません");readSnapshot(JSON.parse(raw))}catch(e){status(e.message,true)}};
 $("source").onclick=()=>{if(!dirty&&applied&&!applied.previewOnly)EffectExport.download(new Blob([applied.source],{type:"text/plain"}),"effect.frag")};
-async function exportImage(kind){if(busy||dirty||!renderer||!applied||applied.previewOnly||timeDrag)return;busy=true;playing=false;const states=[...document.querySelectorAll("button,input,select,textarea")].map(e=>[e,e.disabled]);for(const [e] of states)e.disabled=true;buttons();const p=applied.p,r=renderer,t=position;try{const plan=EffectEngine.plan(p),frame=Math.min(plan.frames-1,Math.floor(t*p.fps));await EffectExport.run(p,kind,frame,(i,n)=>status("出力中 "+i+"/"+n),async(_p,i,c)=>{r.render(i/p.fps);const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(r.canvas,0,0);return c},magicId?EffectExport.magicName(A.record(magicId)):undefined);status("画像出力完了")}catch(e){status("出力失敗: "+e.message,true)}finally{busy=false;for(const [e,v] of states)e.disabled=v;position=t;renderAt();buttons()}}
+async function exportImage(kind){if(busy||dirty||!renderer||!applied||applied.previewOnly||timeDrag)return;busy=true;playing=false;const states=[...root.querySelectorAll("button,input,select,textarea")].map(e=>[e,e.disabled]);for(const [e] of states)e.disabled=true;buttons();const p=applied.p,r=renderer,t=position;try{const plan=EffectEngine.plan(p),frame=Math.min(plan.frames-1,Math.floor(t*p.fps));await EffectExport.run(p,kind,frame,(i,n)=>status("出力中 "+i+"/"+n),async(_p,i,c)=>{r.render(i/p.fps);const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(r.canvas,0,0);return c},magicId?EffectExport.magicName(A.record(magicId)):undefined);status("画像出力完了")}catch(e){status("出力失敗: "+e.message,true)}finally{busy=false;for(const [e,v] of states)e.disabled=v;position=t;renderAt();buttons()}}
 for(const b of exports)b.onclick=()=>exportImage(b.dataset.export);
-function tick(now){if(!busy&&playing&&renderer){const delta=document.hidden?0:Math.max(0,(now-last)/1000);position+=delta*playbackRate;const d=applied.composition.duration;if(position>=d){if($("repeat").checked)position%=d;else{position=d;playing=false;buttons()}}renderAt()}last=now;if(!busy&&miniRenderer){try{miniPosition=(miniPosition+(document.hidden?0:Math.max(0,(now-miniStart)/1000))*playbackRate)%miniDuration;miniStart=now;draw(miniRenderer,$("mini"),miniPosition)}catch(e){miniRenderer.dispose();miniRenderer=null;$("miniStatus").textContent=e.message;invalidateAuthor()}}else{miniStart=now}requestAnimationFrame(tick)}
+function tick(now){if(!active){last=miniStart=now;requestAnimationFrame(tick);return}if(!busy&&playing&&renderer){const delta=document.hidden?0:Math.max(0,(now-last)/1000);position+=delta*playbackRate;const d=applied.composition.duration;if(position>=d){if($("repeat").checked)position%=d;else{position=d;playing=false;buttons()}}renderAt()}last=now;if(!busy&&miniRenderer){try{miniPosition=(miniPosition+(document.hidden?0:Math.max(0,(now-miniStart)/1000))*playbackRate)%miniDuration;miniStart=now;draw(miniRenderer,$("mini"),miniPosition)}catch(e){miniRenderer.dispose();miniRenderer=null;$("miniStatus").textContent=e.message;invalidateAuthor()}}else{miniStart=now}requestAnimationFrame(tick)}
 document.addEventListener("visibilitychange",()=>{last=miniStart=performance.now()});
 window.addEventListener("beforeunload",e=>{if(changed){e.preventDefault();e.returnValue=""}});
 
@@ -576,4 +580,8 @@ if([...$("magicAttribute").options].some(o=>o.value===savedView.attribute))$("ma
 const restored=typeof savedView.magicId==="string"&&A.records.some(r=>r.id===savedView.magicId)&&selectMagic(savedView.magicId);
 if(!restored){magicList();magicSync();refresh()}
 if(renderer){playing=true;last=performance.now();if(restored){if(Number.isFinite(savedView.position)){position=Math.max(0,Math.min(applied.composition.duration,savedView.position));playing=savedView.playing!==false;if(playing&&position>=applied.composition.duration)position=0;renderAt()}}buttons()}saveView();requestAnimationFrame(tick);
+return {setActive(value){active=!!value;last=miniStart=performance.now();if(!active)cancelTimeDrag()},canSwitch(){return !busy},selectTab,editMagic(id){if(!A.records.some(r=>r.id===id))return false;const ok=selectMagic(id);if(ok)selectTab("magic");return ok}};
+}
+return {setup};
 })();
+if(typeof document!=="undefined"&&document.getElementById("studio-tab-magic"))ComponentStudio.setup(document);
