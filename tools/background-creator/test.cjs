@@ -274,15 +274,15 @@ assert.equal(new Set(M.shrineImagePaths).size,24);
 
 for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-interior","twilight-tree-top":"twilight-tree-top","sun-mountain-inner":"sun-mountain-interior","sun-mountain-summit":"sun-mountain-summit","star-crater-inner":"star-crater-interior","cosmic-sea-inner":"cosmic-sea-interior"}))for(const period of ["day","sunset","night"]){
  const s=M.editableScene({baseTerrain:id,period}),old=M.editableScene({...s,shrineArtMode:"original"}),pure=M.editableScene({...s,shrineArtMode:"glsl"});
- assert.deepEqual(M.shrineArtPlan(s),id==="cosmic-sea-inner"?null:{id,path:"shrine-art/"+art+".png"});
+ assert.deepEqual(M.shrineArtPlan(s),{id,path:"shrine-art/"+art+".png"});
  assert.deepEqual(M.shrineArtPlan(old),{id,path:"shrine-art/"+art+".png"});assert.equal(M.shrineGroundPlan(old),null);assert.equal(M.shrineArtPlan(pure),null);assert.equal(M.shrineGroundPlan(pure),null);
  assert.equal(M.renderSource(s,"sky"),M.renderSource(pure,"sky"));assert.equal(M.renderSource(old,"ground"),M.renderSource(pure,"ground"));
  assert.match(M.renderSource(s,"ground"),/gl_FragColor=vec4\(0\.\)/);
+ assert.match(M.renderSource(s,"background"),/gl_FragColor=vec4\(0\.\)/);
  if(id==="cosmic-sea-inner"){
-  assert.match(M.renderSource(s,"background"),/cosmicOver/);
-  assert.equal(M.renderSource(s,"background"),M.renderSource(pure,"background"));
-  assert.equal(M.drawShrineArt({},s,{}),false);
- }else assert.match(M.renderSource(s,"background"),/gl_FragColor=vec4\(0\.\)/);
+  assert.match(M.renderSource(pure,"background"),/cosmicOver/);
+  assert.notEqual(M.renderSource(s,"background"),M.renderSource(pure,"background"));
+ }
  const alt=M.editableScene({...s,shrineGroundVariant:"roots"}),isTree=id.startsWith("twilight-tree");
  assert.deepEqual(M.shrineGroundVariants(s),isTree?["flat","roots"]:[]);
  assert.equal(M.shrineGroundPlan(s).path,isTree?"shrine-ground/twilight-tree-interior-flat.png":"shrine-ground/"+(id==="sun-mountain-summit"?"sun-mountain-interior":art)+".png");
@@ -325,18 +325,27 @@ for(const id of M.shrineArtIds)for(const period of ["day","sunset","night"]){
 
 for(const period of ["day","sunset","night"]){
  const outer=M.editableScene({baseTerrain:"cosmic-sea",period}),inner=M.editableScene({baseTerrain:"cosmic-sea-inner",period});
- assert.equal(M.shrineArtPlan(outer),null);assert.equal(M.shrineArtPlan(inner),null);
- assert.equal(M.drawShrineArt({},outer,{}),false);assert.equal(M.drawShrineArt({},inner,{}),false);
+ const interiorArt={id:"cosmic-sea-inner",path:"shrine-art/cosmic-sea-interior.png"};
+ assert.equal(M.shrineArtPlan(outer),null);assert.deepEqual(M.shrineArtPlan(inner),interiorArt);
+ assert.equal(M.drawShrineArt({},outer,{}),false);
+ const calls=[],img={naturalWidth:2048,naturalHeight:768},ctx={save(){},restore(){},drawImage(...a){calls.push(a);}};
+ assert.equal(M.drawShrineArt(ctx,inner,img),true);
+ assert.deepEqual(calls,[[img,0,0,1024,384]]);
  assert.match(M.renderSource(outer,"background"),/void main\(\)\{gl_FragColor=vec4\(0\.\);\}/);
  assert.doesNotMatch(M.renderSource(outer,"background"),/exteriorOver|float island=/);
- assert.match(M.renderSource(inner,"background"),/cosmicOver/);
- assert.match(M.renderSource(inner,"background"),/float caustic=/);
- assert.match(M.renderSource(inner,"background"),/float angle=TAU/);
+ assert.match(M.renderSource(inner,"background"),/gl_FragColor=vec4\(0\.\)/);
+ assert.doesNotMatch(M.renderSource(inner,"background"),/cosmicOver/);
+ const pure=M.editableScene({...inner,shrineArtMode:"glsl"});
+ assert.match(M.renderSource(pure,"background"),/cosmicOver/);
+ assert.match(M.renderSource(pure,"background"),/float caustic=/);
  assert.notEqual(M.renderSource(inner,"sky"),M.renderSource(outer,"sky"));
  assert.match(M.renderSource(outer,"sky"),/float arms=/);
  assert.match(M.renderSource(inner,"sky"),/vec3 cosmicStars/);
  assert.match(M.renderSource(inner,"sky"),/float cloudBand=/);
- assert.match(M.renderSource(inner,"sky"),/vec3 nebula=/);
+ assert.match(M.renderSource(inner,"sky"),/vec3 nebula=cosmicPalette\(hue\)/);
+ assert.match(M.renderSource(inner,"sky"),/vec3 cosmicStarTint/);
+ assert.match(M.renderSource(inner,"sky"),/vec3\(\.12,\.63,\.64\)/);
+ assert.match(M.renderSource(inner,"sky"),/vec3\(\.82,\.57,\.24\)/);
  assert.doesNotMatch(M.renderSource(inner,"sky"),/float arms=|float spiral=|atan\(/);
  for(const mode of ["generated","original","glsl"]){
   const scene=M.editableScene({...inner,shrineArtMode:mode});
@@ -345,8 +354,9 @@ for(const period of ["day","sunset","night"]){
  for(const st of [outer,inner]){
   assert.deepEqual(M.activeExportKeys(st),["background","ground"]);
   assert.ok(M.shrineGroundPlan(st));
-  assert.equal(M.shrineArtPlan(M.batchPlan(st,[st.baseTerrain],[period])[0].state),null);
-  for(const job of M.allAssetPlan(st).filter(j=>j.state.baseTerrain===st.baseTerrain))assert.equal(M.shrineArtPlan(job.state),null);
+  const art=st===inner?interiorArt:null;
+  assert.deepEqual(M.shrineArtPlan(M.batchPlan(st,[st.baseTerrain],[period])[0].state),art);
+  for(const job of M.allAssetPlan(st).filter(j=>j.state.baseTerrain===st.baseTerrain))assert.deepEqual(M.shrineArtPlan(job.state),art);
  }
  const overlay=M.editableScene({...outer,environment:["poison-swamp"]});
  assert.match(M.renderSource(overlay,"background"),/void terrainBaseMain/);
