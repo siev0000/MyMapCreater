@@ -1,6 +1,8 @@
 "use strict";
 const assert=require("node:assert/strict"),S=require("./shooting-trial.js"),C=require("./effect-components.js"),P=require("./physical-catalog.js");
 const countBefore=C.definitions().length,before=JSON.stringify(C.definitions()),legacy=P.build({attack:"bullet",count:1,hit:"none"}).source;
+assert.equal(new Set(S.materials.map(m=>m.part)).size,1);
+assert.ok(S.materials.every(m=>m.scale===1));
 let total=0,maxParts=0,maxSource=0;
 for(const m of S.materials)for(const launch of S.launches)for(const impact of S.impacts)for(const count of [1,4])for(const hit of ["none","heavy-impact"]){
  const raw={material:m.id,launch:launch.id,impact:impact.id,count,hit},r=S.build(raw),o=S.options(raw);
@@ -9,7 +11,7 @@ for(const m of S.materials)for(const launch of S.launches)for(const impact of S.
  assert.equal(bodies.length,o.count*(launch.id==="scatter"?3:1));
  assert.equal(bodies.length,r.events.length);assert.ok(r.composition.parts.length<=C.MAX_PARTS);assert.ok(r.source.length<C.MAX_SOURCE);
  for(let i=0;i<bodies.length;i++){
-  const b=bodies[i],e=r.events[i];assert.equal(b.version,1);
+  const b=bodies[i],e=r.events[i];assert.equal(b.version,1);assert.equal(b.params.material,m.shape);assert.equal(b.params.materialColor,m.color);
   assert.equal(b.start,e.start);assert.equal(b.end,e.end);assert.ok(e.contact<=e.end);
   assert.ok(impact.id==="pierce"?e.contact<e.end:e.contact===e.end);
   assert.equal(b.rotation,launch.id==="fall"?-90:e.angle);

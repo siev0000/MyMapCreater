@@ -4,38 +4,40 @@ const ShootingTrial=(()=>{
  const P=typeof PhysicalCatalog!=="undefined"?PhysicalCatalog:require("./physical-catalog.js");
  const coreId="trial-projectile-material",trailId="trial-projectile-trail";
  const definitions=[
-  {id:coreId,version:1,name:"射撃試作・材質弾体",category:"飛翔",view:"SIDE",duration:.4,description:"中心固定。材質・色のみ。飛行・回数・着弾は構成側で制御。",dependencies:["fire-common@1"],params:[{id:"material",name:"材質形状",type:"int",min:0,max:7,default:0,step:1},{id:"materialColor",name:"材質色",type:"color",default:"#cad2df"}],body:`
+  {id:coreId,version:1,name:"射撃試作・材質弾体",category:"飛翔",view:"SIDE",duration:.4,description:"既存銃弾と同じ細身形状。属性は色・陰影のみ。飛行・回数・着弾は構成側で制御。",dependencies:["fire-common@1"],params:[{id:"material",name:"材質の陰影",type:"int",min:0,max:7,default:0,step:1},{id:"materialColor",name:"材質色",type:"color",default:"#cad2df"}],body:`
    float e=smoothstep(0.,.035,q)*(1.-smoothstep(.92,1.,q));
-   vec2 v=p/vec2(.135,.075);float d=length(v);float detail=0.;
-   if(material==0){d=max(abs(v.y),max(-v.x-.12,v.x+abs(v.y)*.65-.8));detail=(1.-smoothstep(.08,.3,abs(v.y-.34)))*.6;}
-   else if(material==1){d=abs(v.x)*.62+abs(v.y)*.77;detail=exp(-abs(v.x*.65+v.y)*8.)*.65;}
-   else if(material==2){d=length(vec2(v.x*(v.x<0.?.72:1.4),v.y));detail=exp(-length((v-vec2(.28,.3))*vec2(1.,2.))*2.5);}
-   else if(material==3){d=max(abs(v.y+.14*sin(v.x*5.)),abs(v.x)*.78)+.12*sin(v.x*9.+v.y*7.);detail=.18+.18*sin(v.x*17.+v.y*11.);}
-   else if(material==4){d=abs(v.x)*.66+abs(v.y)*.95;detail=exp(-abs(v.y-.14*sin(v.x*3.))*9.)*.6;}
-   else if(material==5){d=length(v);detail=exp(-abs(d-.68)*12.)*.8;}
-   else if(material==6){d=length(v);detail=exp(-abs(d-.72)*14.)*.8;}
-   else {d=max(abs(v.x)*1.1,abs(v.y)*.7);detail=exp(-abs(v.x+.2*sin(v.y*3.))*10.)*.8;}
-   float a=1.-smoothstep(.83,1.02,d),halo=exp(-max(0.,d-.6)*4.)*(1.-smoothstep(1.,1.65,d))*.23;
-   vec3 col=mix(materialColor*.45,materialColor,sat(.45+.35*v.y+detail));
-   if(material==5||material==7)col=mix(col,vec3(1.),sat(detail+.45*(1.-d)));
-   if(material==6){col=mix(materialColor*.1,materialColor,sat(detail));a*=.85;}
-   return vec4(col,sat(a+halo)*e);
+   // Match the existing physical bullet: length(v / vec2(1.7,1.)),
+   // smoothstep(.015,.045). Material changes shading, not the silhouette.
+   vec2 v=p;float d=length(v/vec2(1.7,1.));
+   float tip=1.-smoothstep(.015,.045,d);
+   vec2 uv=v/vec2(.0765,.045);
+   float detail=0.;
+   if(material==1)detail=.12*exp(-abs(uv.x*.65+uv.y)*9.);
+   else if(material==2)detail=.10*exp(-length((uv-vec2(.25,.25))*vec2(1.,2.))*3.);
+   else if(material==3)detail=.08*(.5+.5*sin(uv.x*16.+uv.y*9.));
+   else if(material==4)detail=.12*exp(-abs(uv.y-.12*sin(uv.x*4.))*9.);
+   else if(material==5)detail=.12*(1.-smoothstep(.1,.9,abs(uv.y)));
+   else if(material==6)detail=-.20*(1.-smoothstep(.12,.8,abs(uv.y)));
+   else if(material==7)detail=.12*exp(-abs(uv.x+.12*sin(uv.y*5.))*10.);
+   vec3 col=material==0?mix(materialColor,vec3(1.,1.,.9),tip):mix(materialColor,vec3(1.),clamp(tip*.32+detail,0.,.65));
+   if(material==6)col=mix(col,materialColor*.45,.30);
+   return vec4(col,tip*e);
   `},
   {id:trailId,version:1,name:"射撃試作・共通尾光",category:"飛翔",view:"SIDE",duration:.4,description:"中心から後方へ伸びる尾光。軌道は構成側。",dependencies:["fire-common@1"],params:[{id:"lengthScale",name:"長さ",min:.08,max:.7,default:.25,step:.01},{id:"trailColor",name:"尾光色",type:"color",default:"#c5d5ff"}],body:`
-   float z=-p.x/lengthScale,k=clamp(z,0.,1.);float width=mix(.045,.004,k);
-   float a=(1.-smoothstep(width*.2,width,abs(p.y)))*step(0.,z)*step(z,1.)*(1.-k);
+   float z=-p.x/lengthScale,k=clamp(z,0.,1.);float width=mix(.018,.003,k);
+   float a=(1.-smoothstep(width*.28,width,abs(p.y)))*step(0.,z)*step(z,1.)*(1.-k);
    float e=smoothstep(0.,.18,q)*(1.-smoothstep(.88,1.,q));
    return vec4(mix(trailColor,vec3(1.),a*.45),a*e*.8);
   `}
  ];
- // Existing centered parts are reused at their fixed versions; all other materials share one shape shader.
+ // Every material uses the same slender physical-bullet silhouette; existing burst parts remain fixed.
  const materials=[
-  ["normal","通常弾","#d5d6df",0,null,1,"fire-burst"],["fire","炎弾","#ff7b32",5,"fire-projectile",.52,"fire-burst"],
+  ["normal","通常弾","#ff942f",0,null,1,"fire-burst"],["fire","炎弾","#ff7b32",5,null,1,"fire-burst"],
   ["ice","氷弾","#a5e9ff",1,null,1,"ice-shards"],["water","水弾","#48b8f4",2],
-  ["thunder","雷弾","#8aabff",5,"electric-corona",.35,"electric-sparks"],["wind","風弾","#a5e6c7",5],
+  ["thunder","雷弾","#8aabff",5,null,1,"electric-sparks"],["wind","風弾","#a5e6c7",5],
   ["earth","地弾","#b19a76",3],["plant","植物弾","#83be55",4],["poison","毒弾","#a8d94c",2],
   ["light","光弾","#fff0b1",5],["dark","闇弾","#9874dc",6],
-  ["force","力場弾","#71b9ff",5,"plasma-projectile",.48,"plasma-burst"],
+  ["force","力場弾","#71b9ff",5,null,1,"plasma-burst"],
   ["gravity","重力弾","#a28ce1",6],["sound","音弾","#c4e4f4",7],
   ["faith","信仰弾","#f8d88d",5],["evil","悪弾","#df5a92",3]
  ].map(([id,name,color,shape,part,scale,burst])=>({id,name,color,shape,part:part||coreId,scale:scale||1,burst:burst||"current-fragments"}));
@@ -75,7 +77,7 @@ const ShootingTrial=(()=>{
      const travel=flight/ratio,end=start+travel,contact=ms(start+flight),rotation=fall?-90:angle;
      // Per-pellet trajectories; each body stays the same ID and material across all recipes.
      if(o.launch!=="scatter")add(trailId,start,end,x,y,ex,ey,rotation,s.scale,{lengthScale:o.launch==="fast"||o.impact==="pierce"?.38:.18,trailColor:m.color});
-     add(m.part,start,end,x,y,ex,ey,rotation,m.scale*s.scale,m.part===coreId?{material:m.shape,materialColor:m.color}:m.part==="electric-corona"?{electricColor:m.color,radius:.32}:{});
+     add(m.part,start,end,x,y,ex,ey,rotation,m.scale*s.scale,{material:m.shape,materialColor:m.color});
      if(o.impact==="burst"){
       const d=C.get(m.burst,1);add(m.burst,contact,contact+d.duration,cx,cy,cx,cy,0,.62*s.scale,m.burst==="current-fragments"?{effectColor:m.color,radius:.48}:m.burst==="electric-sparks"?{electricColor:m.color}:{});
      }
