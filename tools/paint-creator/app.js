@@ -1,7 +1,15 @@
 "use strict";
 const M=PaintModel,$=id=>document.getElementById(id),canvas=$("canvas"),ctx=canvas.getContext("2d");
 let doc=M.blank(),selected="layer-1",tool="stroke",history=[],future=[],drag=null,dirty=false,serial=1,buffers=new Map();
-const status=s=>$("status").textContent=s;
+let statusTimer;
+const status=s=>{clearTimeout(statusTimer);$("status").textContent=s;if(!s.startsWith("エラー"))statusTimer=setTimeout(()=>$("status").textContent="",2200);};
+function fitCanvas(){const stage=$("stage"),scale=Math.min(stage.clientWidth/doc.width,stage.clientHeight/doc.height);if(scale>0){canvas.style.width=(doc.width*scale)+"px";canvas.style.height=(doc.height*scale)+"px";}}
+const panels=[["panelBrush","brushPanel","closeBrush"],["panelLayers","layerPanel","closeLayers"],["panelAI","aiPanel","closeAI"]];
+function showPanel(id){for(const [button,panel] of panels){const open=panel===id;$(panel).hidden=!open;$(button).setAttribute("aria-expanded",String(open));$(button).classList.toggle("active",open);}}
+for(const [button,panel,close] of panels){$(button).onclick=()=>showPanel($(panel).hidden?panel:null);$(close).onclick=()=>{showPanel(null);$(button).focus();};}
+$("openAiMenu").onclick=()=>showPanel("aiPanel");
+document.addEventListener("keydown",e=>{if(e.key==="Escape")showPanel(null);});
+new ResizeObserver(fitCanvas).observe($("stage"));
 function flood(c,x,y,hex,alpha){const w=c.canvas.width,h=c.canvas.height;x=Math.floor(x);y=Math.floor(y);if(x<0||x>=w||y<0||y>=h)return;const im=c.getImageData(0,0,w,h),a=im.data,start=y*w+x,i=start*4,old=Array.from(a.slice(i,i+4)),rgb=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16));const oa=old[3]/255,na=alpha+oa*(1-alpha);const dest=[...rgb.map((v,j)=>na?Math.round((v*alpha+old[j]*oa*(1-alpha))/na):0),Math.round(na*255)];if(old.every((v,j)=>v===dest[j]))return;
  const seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0;function visit(p){if(seen[p])return;seen[p]=1;const k=p*4;if(old.every((v,j)=>a[k+j]===v)){q[tail++]=p;for(let j=0;j<4;j++)a[k+j]=dest[j];}}visit(start);while(head<tail){const p=q[head++];if(p%w)visit(p-1);if(p%w<w-1)visit(p+1);if(p>=w)visit(p-w);if(p+w<w*h)visit(p+w);}c.putImageData(im,0,0);}
 function draw(c,o){const p=o.points,a=p[0],b=p[p.length-1];c.save();c.globalAlpha=o.opacity;c.strokeStyle=c.fillStyle=o.color;c.lineWidth=o.size;c.lineCap=c.lineJoin="round";
@@ -11,7 +19,7 @@ function draw(c,o){const p=o.points,a=p[0],b=p[p.length-1];c.save();c.globalAlph
  else if(o.type==="ellipse"){c.beginPath();c.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(b[0]-a[0])/2,Math.abs(b[1]-a[1])/2,0,0,Math.PI*2);c.fill();}
  else {if(o.type==="erase")c.globalCompositeOperation="destination-out";c.beginPath();c.moveTo(...a);if(o.type==="curve")c.bezierCurveTo(...p[1],...p[2],...p[3]);else for(const v of p.slice(1))c.lineTo(...v);if(o.type==="polygon"){c.closePath();c.fill();}else if(p.length===1){c.beginPath();c.arc(...a,o.size/2,0,Math.PI*2);c.fill();}else c.stroke();}
  c.restore();}
-function rebuild(){buffers=new Map();canvas.width=doc.width;canvas.height=doc.height;for(const l of doc.layers){const b=document.createElement("canvas");b.width=doc.width;b.height=doc.height;const c=b.getContext("2d",{willReadFrequently:true});for(const o of l.commands)draw(c,o);buffers.set(l.id,b);}render();}
+function rebuild(){buffers=new Map();canvas.width=doc.width;canvas.height=doc.height;fitCanvas();for(const l of doc.layers){const b=document.createElement("canvas");b.width=doc.width;b.height=doc.height;const c=b.getContext("2d",{willReadFrequently:true});for(const o of l.commands)draw(c,o);buffers.set(l.id,b);}render();}
 function render(preview){ctx.clearRect(0,0,doc.width,doc.height);for(const l of doc.layers){if(!l.visible)continue;let b=buffers.get(l.id);if(preview&&l.id===selected){const t=document.createElement("canvas");t.width=doc.width;t.height=doc.height;const c=t.getContext("2d");c.drawImage(b,0,0);draw(c,preview);b=t;}ctx.globalAlpha=l.opacity;ctx.drawImage(b,0,0);}ctx.globalAlpha=1;}
 function ui(){if(!doc.layers.some(l=>l.id===selected))selected=doc.layers.at(-1).id;const l=doc.layers.find(l=>l.id===selected);$("w").value=doc.width;$("h").value=doc.height;$("name").value=l.name;$("layerOpacity").value=l.opacity*100;$("undo").disabled=$("quickUndo").disabled=!history.length;$("redo").disabled=$("quickRedo").disabled=!future.length;$("layerOpacityValue").value=Math.round(l.opacity*100)+"%";$("layers").replaceChildren();for(const item of [...doc.layers].reverse()){const row=document.createElement("div");row.className="layer";const check=document.createElement("button");iconButton(check,item.visible?"eye":"eyeOff",item.name+(item.visible?" を非表示":" を表示"));check.setAttribute("aria-pressed",String(item.visible));check.onclick=()=>change(d=>d.layers.find(x=>x.id===item.id).visible=!item.visible);const b=document.createElement("button");b.textContent=item.name;b.title=item.name+" ["+item.id+"]";b.className="layer-select"+(item.id===selected?" active":"");b.setAttribute("aria-pressed",String(item.id===selected));b.onclick=()=>{selected=item.id;ui()};row.append(check,b);$("layers").append(row);}}
 function commit(next){M.validate(next);history.push(doc);if(history.length>30)history.shift();future=[];doc=next;dirty=true;rebuild();ui();}
@@ -34,7 +42,7 @@ for(const [id,dir] of [["up",1],["down",-1]])$(id).onclick=()=>{const i=doc.laye
 $("name").onchange=()=>change(d=>d.layers.find(l=>l.id===selected).name=$("name").value);$("layerOpacity").onchange=()=>change(d=>d.layers.find(l=>l.id===selected).opacity=+$("layerOpacity").value/100);
 $("size").oninput=()=>$("sizeValue").value=$("size").value;$("opacity").oninput=()=>$("opacityValue").value=$("opacity").value+"%";
 function load(text){const p=JSON.parse(text);if(p.operations)commit(M.patch(doc,p));else{M.validate(p);if(dirty&&!confirm("作品全体を置き換えますか？"))return;commit(p);}}
-$("apply").onclick=()=>attempt(()=>load($("json").value));$("showJson").onclick=()=>$("json").value=JSON.stringify(doc,null,2);
+$("apply").onclick=()=>{if($("aiPanel").hidden){showPanel("aiPanel");return;}attempt(()=>load($("json").value));};$("showJson").onclick=()=>{showPanel("aiPanel");$("json").value=JSON.stringify(doc,null,2);};
 $("open").onclick=()=>$("file").click();$("file").onchange=async()=>{try{const f=$("file").files[0];if(f){if(f.size>20*1024*1024)throw Error("JSONが大きすぎます");load(await f.text());status("読込完了");}}catch(e){status("エラー: "+e.message);}finally{$("file").value="";}};
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);}
 $("save").onclick=()=>{download(new Blob([JSON.stringify(doc,null,2)],{type:"application/json"}),"paint.json");status("JSON保存を要求しました");};
