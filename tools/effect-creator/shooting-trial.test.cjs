@@ -1,0 +1,27 @@
+"use strict";
+const assert=require("node:assert/strict"),S=require("./shooting-trial.js"),C=require("./effect-components.js"),P=require("./physical-catalog.js");
+const countBefore=C.definitions().length,before=JSON.stringify(C.definitions()),legacy=P.build({attack:"bullet",count:1,hit:"none"}).source;
+let total=0,maxParts=0,maxSource=0;
+for(const m of S.materials)for(const launch of S.launches)for(const impact of S.impacts)for(const count of [1,4])for(const hit of ["none","heavy-impact"]){
+ const raw={material:m.id,launch:launch.id,impact:impact.id,count,hit},r=S.build(raw),o=S.options(raw);
+ assert.deepEqual(r.options,o);assert.equal(r.bodyPart,m.part);
+ const bodies=r.composition.parts.filter(p=>p.partId===r.bodyPart);
+ assert.equal(bodies.length,o.count*(launch.id==="scatter"?3:1));
+ assert.equal(bodies.length,r.events.length);assert.ok(r.composition.parts.length<=C.MAX_PARTS);assert.ok(r.source.length<C.MAX_SOURCE);
+ for(let i=0;i<bodies.length;i++){
+  const b=bodies[i],e=r.events[i];assert.equal(b.version,1);
+  assert.equal(b.start,e.start);assert.equal(b.end,e.end);assert.ok(e.contact<=e.end);
+  assert.ok(impact.id==="pierce"?e.contact<e.end:e.contact===e.end);
+  assert.equal(b.rotation,launch.id==="fall"?-90:e.angle);
+  assert.ok(launch.id==="fall"?b.endY<b.y:b.endX>b.x);
+  const f=(e.contact-e.start)/(e.end-e.start);assert.ok(Math.abs(b.x+(b.endX-b.x)*f-e.x)<.004);assert.ok(Math.abs(b.y+(b.endY-b.y)*f-e.y)<.004);
+  if(impact.id==="burst")assert.ok(r.composition.parts.some(p=>p.partId===m.burst&&p.start===e.contact&&p.x===e.x&&p.y===e.y));
+ }
+ const snap=JSON.parse(JSON.stringify({composition:r.composition,definitions:r.definitions}));
+ assert.equal(C.withDefinitions(snap.definitions,()=>C.compile(snap.composition).source),r.source);
+ assert.equal(C.definitions().length,countBefore);
+ total++;maxParts=Math.max(maxParts,r.composition.parts.length);maxSource=Math.max(maxSource,r.source.length);
+}
+assert.equal(JSON.stringify(C.definitions()),before);assert.equal(P.build({attack:"bullet",count:1,hit:"none"}).source,legacy);
+assert.equal(S.options({launch:"rapid",count:1}).count,2);
+console.log({total,maxParts,maxSource});
