@@ -311,7 +311,15 @@ for(const id of M.shrineArtIds)for(const period of ["day","sunset","night"]){
    const st=M.editableScene({baseTerrain:id,period,width,height,groundHeight}),g=M.shrineGroundSurface(st),r=M.shrineGeneratedArtRect(st,iw,ih),b=M.shrineSurroundingsRect(st,2048,768);
    assert.equal(M.shrineArtPlan(st).path,"shrine-art/"+id+(id==="twilight-tree"?".webp":"-object-medium.png"));
    assert.equal(M.shrineArtPlan({...st,shrineArtMode:"original"}).path,"shrine-art/"+id+".webp");
-   assert.ok(r.x>=0&&r.x+r.w<=st.width&&r.y+r.h*top>=-1);
+   assert.ok(r.x>=0&&r.x+r.w<=st.width);
+   if(id==="twilight-tree"){
+    const contact=g+Math.min(st.height-g,Math.max(2,st.height*.015));
+    const fit=Math.max(1,contact-st.height*.025)/(ih*(bottom-top));
+    const expected=Math.min(st.width*.94/iw,fit*1.8);
+    assert.equal(r.w,Math.max(1,Math.round(iw*expected)));
+    assert.equal(r.h,Math.max(1,Math.round(ih*expected)));
+    if(width===1024&&height===384)assert.ok(r.y+r.h*top<0);
+   }else assert.ok(r.y+r.h*top>=-1);
    assert.ok(Math.abs(r.y+r.h*bottom-(g+Math.min(st.height-g,Math.max(2,st.height*.015))))<=1);
    assert.ok(Math.abs(b.y+b.h*ridge-(g-st.height*.045))<=1);
    assert.ok(b.w>=st.width&&b.y+b.h>=g-1);
