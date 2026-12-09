@@ -1,5 +1,22 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-09 四大神域・追加素材制作と外観レイヤー分離（最新再開地点）
+- 最終更新日：2026-12-09 JST。対象 siev0000/MyMapCreater / main、開始HEAD aef498df2c15b7b907a74a0069ed80c42f56c918。今回の引き継ぎ更新以外、以下の新規画像・コード・設定はGitHub未反映。Codexローカル未push・Pages実描画は未確認。
+- 確定：既存GLSL空・洞窟最背面を維持。太陽の山・頂上の足場は内部の既存 shrine-ground/sun-mountain-interior.png を共用（専用足場は生成しない）。黄昏の樹の内部/上部も既存共用方式を維持。宇宙の海・内部は水中かつ重力方向が不規則な異常空間（上下左右・斜めの岩盤/結晶、気泡、水の屈折、青紫・白銀の光）。歩行面は平坦な別足場。世界観のNotion正式反映は未確認。
+- 追加生成済み・採用候補5枚（チャット添付原PNG、以下の保存先は予定。新チャットで添付の取得可否を確認、必要なら元チャットから再添付。sandboxパスの永続性は保証しない）：
+  - 太陽の山・頂上背景：溶岩輝く黄金の雲海山脈.png → tools/background-creator/shrine-art/sun-mountain-summit.png（生成ID 1ecba555-6969-498f-aef6-19c310800ce9）。
+  - 星の火口・内部背景：a_wide_8_3_style_fantasy_game_background_pixel_ar.png → shrine-art/star-crater-interior.png（db5e9b28-0e10-4f8b-b16a-ffccbcd2dece）。
+  - 星の火口・内部足場：a_wide_horizontal_transparent_png_game_asset_no.png → shrine-ground/star-crater-interior.png（a7fb4589-ff19-4621-8e1d-c87d8dd15e62）。
+  - 宇宙の海・内部背景：a_transparent_background_detailed_pixel_art_under.png → shrine-art/cosmic-sea-interior.png（43e96143-6c05-44ed-b1f8-e031d1b860b6）。
+  - 宇宙の海・内部足場：a_wide_horizontal_png_style_sprite_asset_scene_wit.png → shrine-ground/cosmic-sea-interior.png（4f7ad0a3-f4f2-4e42-bf9a-c919bf351589）。
+- ゲーム制作プラグイン game-production を0.4.1→0.5.0へ更新済み、全16スキル。game-background-generation を追加。https://chatgpt.com/plugins/plugins_6b18b923c5b8819187d8cf48deaed464 。同梱 references/STYLE.md、sun-mountain-summit.png、star-crater-interior.png は上記2背景の元画像（2048×768 RGBA、alpha 0〜254、完全不透明画素なし）。残3枚の実寸・アルファ・シームレスは未検証。プラグイン更新後の自動選択は未検証。既存15スキル側の参照記述更新は未実施。game-background-generation は明示的に読み込んで利用。development-support 0.2.1 は変更なし。
+- ユーザーの実画面指摘：外観は神域本体が背景にぽつんと浮いて見える。宇宙の海の外観はOKなので維持。内部背景は要修正、宇宙の海の内部が変わっていない（新規5枚未登録が確認済みの要因候補、実画面原因の完全特定は未実施）。
+- 外観の最新確定方針：物体（神域本体）と背景（周囲の地形）を別素材として扱う。既存空GLSL、周囲背景、独立透過物体、既存足場の分離を維持する。元々の構成を尊重し、現行コードで実際のレイヤー/出力経路を確認してから変更。巨大樹と周辺森林を一体で生成した a_detailed_pixel_art_fantasy_landscape_background.png（1185d54c-d367-4c48-a0e9-122c61aea8c1）は参考のみ、採用・登録しない。
+- **次の画像生成：黄昏の樹・外観の周辺背景のみ**。ユーザー承認済み（OK、その後「進めて」）。巨大樹本体は描かない。紫色の幹の森林、黄金の葉、周辺の起伏と根元につながる地形、物体の位置に合う高さ・光、夕焼けに合う配色。高精細ドット絵寄り、横スクロール、2048×768目標、空部分は実透過。既存本体画像・空・足場は別。再承認不要（承認済み構図を変更する場合は再承認）。次いで太陽の山の周辺山脈、星の火口の周辺火山地帯を個別に提案・承認後に生成。宇宙の海外観は変更しない。
+- 中断事情：黄昏周辺背景の承認後に生成呼び出しが行われず空応答、再試行指示後も生成結果なし。具体的なツールエラー・利用上限・障害原因は確認できず、利用不能と断定しない。新チャットで承認済み背景生成を試す。生成前承認ルールは維持。
+- 実装再開：AGENTS.md、README.md、docs/TASKS.md、docs/specs/13-background-creator.md、対象コード/テストを最新HEADで取得。生成原PNGを実際に入手、サイズ・RGBA・alpha・歩行面・継ぎ目を検査し、無加工登録とGit blob SHA照合。新規5枚の登録は前回バイナリ登録処理に至らず、書き込み失敗エラーも未取得。設定だけ先に変更しない。内部/頂上は既存GLSL空・旧モード・非対象レイヤー/出力互換を保持して共通描画へ追加。外観は背景と物体の位置/色/接地/視差を調整し、別素材を維持（実際の出力仕様は現行コードで確認）。プレビュー、PNG/WebP/ZIP、横スクロール継ぎ目、実WebGL、非対象回帰を確認し、未実施は明記。内部の追加修正は反映後の画面とユーザー指摘に基づいて決める。ゲーム本体・@game_data・既存原画像を無断変更しない。
+- 今回は引き継ぎだけ更新。他のコードや設定は変更しない。過去の再開順よりこの節を優先。
+
 ## 2026-12-09 黄昏の樹・内部/上部と太陽の山・内部の生成素材登録
 - ユーザー承認：空・洞窟最背面は既存GLSLを維持。既存外観4種の原画像＋生成地面も維持。黄昏の樹・内部の背景（既存登録済み aa7f5fb19931b46e20560990459907c09ea0baec）を保持。新規PNG5枚（2048×768、RGBA、元画像無加工・Git blob SHA一致）を追加。
 - 黄昏の樹・内部/上部：背景は別々。上部は下から黄金の枝が伸びる開放的な採用版。足場は内部・上部で共用、1枚目＝根が密集、2枚目＝平坦な通路。両方採用。太陽の山・内部：黒褐色の岩肌・黄金の亀裂/鉱脈・七色の水晶と鉱石、黄金/白金色の照明。足場も同配色。過程の不採用背景案は登録しない。
