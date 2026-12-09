@@ -1,43 +1,55 @@
-/* Independent output-selection dialog. Only checked catalog records are submitted. */
+/* Select existing catalog groups, not individual images. */
 const BatchSelectionDialog=(()=>{
+ function groupsFor(rows){
+  const groups=new Map();
+  for(const row of rows){
+   if(!groups.has(row.group))groups.set(row.group,{key:row.group,section:row.category==="magic"?"magic":row.category==="physical"?"physical":"utility",label:row.groupLabel.replace(/^(魔法|物理攻撃) \/ /,""),rows:[]});
+   groups.get(row.group).rows.push(row);
+  }
+  return [...groups.values()];
+ }
  function setup({onExport,doc=document}){
   const model=typeof MagicBatchExport!=="undefined"?MagicBatchExport:require("./magic-batch-export.js");
-  const option=(label,value)=>{const el=doc.createElement("option");el.textContent=label;el.value=value;return el;};
-  const $=id=>doc.getElementById(id),dialog=$("batchSelectionDialog"),filter=$("batchSelectionFilter"),query=$("batchSelectionQuery"),list=$("batchSelectionList"),summary=$("batchSelectionCount"),png=$("mainMagicBatchPng"),webp=$("mainMagicBatchWebp");
-  let rows=[],selected=new Set(),visible=[];
+  const $=id=>doc.getElementById(id),dialog=$("batchSelectionDialog"),list=$("batchSelectionList"),summary=$("batchSelectionCount"),png=$("mainMagicBatchPng"),webp=$("mainMagicBatchWebp");
+  let rows=[],groups=[],selected=new Set(),boxes=new Map();
   function count(){
-   summary.textContent="選択 "+selected.size+" / 全 "+rows.length+" 件（表示 "+visible.length+" 件）";
-   png.disabled=webp.disabled=!selected.size;
+   const active=groups.filter(g=>selected.has(g.key)),images=active.reduce((n,g)=>n+g.rows.length,0);
+   summary.textContent="選択 "+active.length+" / "+groups.length+" 項目（画像 "+images+" 件）";
+   png.disabled=webp.disabled=!active.length;
+   for(const [key,box] of boxes)box.checked=selected.has(key);
   }
   function render(){
-   visible=model.filterSelection(rows,filter.value,query.value);
-   const fragment=doc.createDocumentFragment();let last="";
-   for(const r of visible){
-    if(r.group!==last){const title=doc.createElement("strong");title.className="batch-selection-group";title.textContent=r.groupLabel;fragment.append(title);last=r.group;}
-    const label=doc.createElement("label"),box=doc.createElement("input"),name=doc.createElement("span");
-    label.className="batch-selection-row";box.type="checkbox";box.checked=selected.has(r.key);name.textContent=r.label;
-    box.onchange=()=>{if(box.checked)selected.add(r.key);else selected.delete(r.key);count();};
-    label.append(box,name);fragment.append(label);
+   const fragment=doc.createDocumentFragment();boxes=new Map();
+   for(const [section,title] of [["magic","魔法（属性別）"],["physical","物理攻撃（系統別）"],["utility","その他"]]){
+    const items=groups.filter(g=>g.section===section);if(!items.length)continue;
+    const field=doc.createElement("fieldset"),legend=doc.createElement("legend"),grid=doc.createElement("div");
+    field.className="batch-selection-section";legend.textContent=title;grid.className="batch-selection-grid";
+    for(const g of items){
+     const label=doc.createElement("label"),box=doc.createElement("input"),name=doc.createElement("span"),n=doc.createElement("small");
+     label.className="batch-selection-row";box.type="checkbox";name.textContent=g.label;n.textContent=g.rows.length+"件";
+     box.onchange=()=>{if(box.checked)selected.add(g.key);else selected.delete(g.key);count();};
+     boxes.set(g.key,box);label.append(box,name,n);grid.append(label);
+    }
+    field.append(legend,grid);fragment.append(field);
    }
-   if(!visible.length){const empty=doc.createElement("p");empty.textContent="該当する素材がありません。";fragment.append(empty);}
    list.replaceChildren(fragment);count();
   }
-  function only(value){filter.value=value;query.value="";selected=new Set(model.filterSelection(rows,value).map(r=>r.key));render();}
-  function setVisible(value){for(const r of visible){if(value)selected.add(r.key);else selected.delete(r.key);}render();}
-  function submit(kind){if(!selected.size)return;const info=model.selectionInfo(rows,selected);dialog.close();onExport(kind,info);}
-  filter.onchange=query.oninput=render;
+  function only(kind){selected=new Set(groups.filter(g=>kind==="all"||kind==="magic"&&g.section==="magic"||kind==="other"&&g.section!=="magic").map(g=>g.key));count();}
+  function submit(kind){
+   if(!selected.size)return;
+   const keys=new Set(rows.filter(r=>selected.has(r.group)).map(r=>r.key)),info=model.selectionInfo(rows,keys);
+   if(!info.records.length)return;dialog.close();onExport(kind,info);
+  }
   $("batchSelectionMagicOnly").onclick=()=>only("magic");$("batchSelectionOtherOnly").onclick=()=>only("other");
-  $("batchSelectionAll").onclick=()=>setVisible(true);$("batchSelectionNone").onclick=()=>setVisible(false);
-  $("batchSelectionClear").onclick=()=>{selected.clear();render();};
+  $("batchSelectionAll").onclick=()=>only("all");$("batchSelectionClear").onclick=()=>{selected.clear();count();};
   $("batchSelectionClose").onclick=()=>dialog.close();
   png.onclick=()=>submit("png");webp.onclick=()=>submit("webp");
   return {open(catalog){
-   rows=catalog.rows;selected=new Set(catalog.selectedKeys);query.value="";
-   const groups=new Map(rows.map(r=>[r.group,r.groupLabel]));
-   filter.replaceChildren(option("すべて","all"),option("魔法のみ","magic"),option("魔法以外","other"),...Array.from(groups,([value,label])=>option(label,value)));
-   filter.value=catalog.initialFilter;render();dialog.showModal();
+   rows=catalog.rows;groups=groupsFor(rows);
+   selected=new Set(groups.filter(g=>g.key===catalog.initialFilter).map(g=>g.key));
+   render();dialog.showModal();
   }};
  }
- return {setup};
+ return {setup,groupsFor};
 })();
 if(typeof module!=="undefined")module.exports=BatchSelectionDialog;

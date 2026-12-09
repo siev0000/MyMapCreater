@@ -28,17 +28,21 @@ async function main(){
  assert.equal(r.exported,3);assert.equal(r.parts.length,2);assert.equal(r.items[1].attackCount,1);assert.equal(r.items[0].category,"magic");
  assert.equal(V.parseManifest(new TextDecoder().decode(archives[0].archive.find(x=>x.name==="manifest.json").bytes)).category,"mixed");
  assert.equal(JSON.stringify(settings),saved);
- class Element{constructor(){this.children=[];this.value="";this.checked=false;this.disabled=false;}append(...x){this.children.push(...x)}replaceChildren(...x){this.children=x}showModal(){this.open=true}close(){this.open=false}}
+ // The UI has one checkbox per group; individual image/count rows remain internal.
+ const groups=D.groupsFor(rows);assert.equal(groups.length,7);assert.equal(groups.find(g=>g.key==="physical:斬撃").rows.length,5);
+ class Element{constructor(){this.children=[];this.checked=false;this.disabled=false;}append(...x){this.children.push(...x)}replaceChildren(...x){this.children=x}showModal(){this.open=true}close(){this.open=false}}
  const els=new Map(),get=id=>{if(!els.has(id))els.set(id,new Element());return els.get(id)};
  const doc={getElementById:get,createElement:()=>new Element(),createDocumentFragment:()=>new Element()};
  const exports=[];const dialog=D.setup({doc,onExport:(kind,info)=>exports.push({kind,info})});
- dialog.open(c);assert.equal(get("batchSelectionDialog").open,true);assert.ok(get("batchSelectionCount").textContent.includes("選択 5"));
- get("batchSelectionFilter").value="magic";get("batchSelectionFilter").onchange();assert.ok(get("batchSelectionCount").textContent.includes("選択 5"));
- get("batchSelectionAll").onclick();assert.ok(get("batchSelectionCount").textContent.includes("選択 7"));
- get("batchSelectionOtherOnly").onclick();assert.ok(get("batchSelectionCount").textContent.includes("選択 12"));
- get("batchSelectionMagicOnly").onclick();assert.ok(get("batchSelectionCount").textContent.includes("選択 2"));
- get("batchSelectionQuery").value="氷";get("batchSelectionQuery").oninput();get("batchSelectionNone").onclick();assert.ok(get("batchSelectionCount").textContent.includes("選択 1"));
- get("mainMagicBatchPng").onclick();assert.equal(exports.length,1);assert.equal(exports[0].info.records.length,1);assert.equal(exports[0].info.records[0].id,"a");
- dialog.open(c);get("batchSelectionClear").onclick();assert.equal(get("mainMagicBatchPng").disabled,true);assert.equal(get("mainMagicBatchWebp").disabled,true);
+ const boxes=()=>get("batchSelectionList").children[0].children.flatMap(f=>f.children[1].children);
+ const toggle=(name,value)=>{const label=boxes().find(x=>x.children[1].textContent===name);assert.ok(label);label.children[0].checked=value;label.children[0].onchange()};
+ dialog.open(c);assert.equal(get("batchSelectionDialog").open,true);assert.equal(boxes().length,7);assert.ok(get("batchSelectionCount").textContent.includes("選択 1 / 7 項目（画像 5 件）"));
+ toggle("射撃",true);assert.ok(get("batchSelectionCount").textContent.includes("選択 2 / 7 項目（画像 8 件）"));
+ get("mainMagicBatchPng").onclick();assert.equal(exports[0].info.records.length,8);assert.ok(exports[0].info.records.every(r=>r.batchCategory==="physical"));
+ dialog.open(c);get("batchSelectionOtherOnly").onclick();assert.ok(get("batchSelectionCount").textContent.includes("画像 12 件"));
+ get("batchSelectionMagicOnly").onclick();assert.ok(get("batchSelectionCount").textContent.includes("画像 2 件"));
+ get("batchSelectionAll").onclick();assert.ok(get("batchSelectionCount").textContent.includes("画像 14 件"));
+ get("batchSelectionClear").onclick();assert.equal(get("mainMagicBatchPng").disabled,true);assert.equal(get("mainMagicBatchWebp").disabled,true);
+ toggle("盾",true);get("mainMagicBatchWebp").onclick();assert.equal(exports[1].kind,"webp");assert.equal(exports[1].info.records.length,1);assert.equal(exports[1].info.records[0].id,"shield-fire-v1");
 }
 main().catch(e=>{throw e});
