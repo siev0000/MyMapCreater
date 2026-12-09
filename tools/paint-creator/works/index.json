@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "works": [
+    {
+      "id": "eastern-dragon",
+      "name": "龍 — 月夜の青龍（描画命令試験）",
+      "file": "eastern-dragon.json"
+    }
+  ]
+}
