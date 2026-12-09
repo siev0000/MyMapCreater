@@ -332,7 +332,16 @@ for(const period of ["day","sunset","night"]){
  assert.match(M.renderSource(inner,"background"),/cosmicOver/);
  assert.match(M.renderSource(inner,"background"),/float caustic=/);
  assert.match(M.renderSource(inner,"background"),/float angle=TAU/);
- assert.equal(M.renderSource(inner,"sky"),M.renderSource(outer,"sky"));
+ assert.notEqual(M.renderSource(inner,"sky"),M.renderSource(outer,"sky"));
+ assert.match(M.renderSource(outer,"sky"),/float arms=/);
+ assert.match(M.renderSource(inner,"sky"),/vec3 cosmicStars/);
+ assert.match(M.renderSource(inner,"sky"),/float cloudBand=/);
+ assert.match(M.renderSource(inner,"sky"),/vec3 nebula=/);
+ assert.doesNotMatch(M.renderSource(inner,"sky"),/float arms=|float spiral=|atan\(/);
+ for(const mode of ["generated","original","glsl"]){
+  const scene=M.editableScene({...inner,shrineArtMode:mode});
+  assert.equal(M.renderSource(scene,"sky"),M.renderSource(inner,"sky"));
+ }
  for(const st of [outer,inner]){
   assert.deepEqual(M.activeExportKeys(st),["background","ground"]);
   assert.ok(M.shrineGroundPlan(st));
