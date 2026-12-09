@@ -320,8 +320,11 @@ function atmosphere(id,k){const c=atmosphereColors[id];if(!c)return "";const den
 const shrineArtIds=["twilight-tree","sun-mountain","star-crater","cosmic-sea"];
 function shrineArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&shrineArtIds.includes(id)?id:null;}
 // Scene-wide generated backgrounds are independent of the four exterior icon/ground pairs.
-const shrineSceneArtPaths={"twilight-tree-inner":"shrine-art/twilight-tree-interior.png"};
-const shrineImagePaths=[...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths)];
+const shrineSceneArtPaths={"twilight-tree-inner":"shrine-art/twilight-tree-interior.png","twilight-tree-top":"shrine-art/twilight-tree-top.png","sun-mountain-inner":"shrine-art/sun-mountain-interior.png"};
+const shrineTreeGroundPaths={flat:"shrine-ground/twilight-tree-interior-flat.png",roots:"shrine-ground/twilight-tree-interior-roots.png"};
+const shrineSceneGroundPaths={"twilight-tree-inner":shrineTreeGroundPaths,"twilight-tree-top":shrineTreeGroundPaths,"sun-mountain-inner":{flat:"shrine-ground/sun-mountain-interior.png"}};
+function shrineGroundVariants(s){const id=shrineSceneArtId(s);return id&&shrineSceneGroundPaths[id]===shrineTreeGroundPaths?["flat","roots"]:[];}
+const shrineImagePaths=[...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths),...new Set(Object.values(shrineSceneGroundPaths).flatMap(Object.values))];
 function shrineSceneArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&Object.prototype.hasOwnProperty.call(shrineSceneArtPaths,id)?id:null;}
 function shrineArtPlan(s){
  if(s.shrineArtMode==="glsl")return null;
@@ -344,9 +347,13 @@ const shrineGroundAnchors={
  "cosmic-sea":{surface:661,iconBottom:180}
 };
 function shrineGroundPlan(s){
+ if(s.shrineArtMode!=="generated")return null;
+ const scene=shrineSceneArtId(s),paths=shrineSceneGroundPaths[scene];
+ if(paths)return {id:scene,path:paths[s.shrineGroundVariant]||paths.flat};
  const id=shrineArtId(s);
- return id&&s.shrineArtMode==="generated"?{id,path:"shrine-ground/"+id+".png"}:null;
+ return id?{id,path:"shrine-ground/"+id+".png"}:null;
 }
+const shrineSceneGroundSurfaces={"shrine-ground/twilight-tree-interior-flat.png":520,"shrine-ground/twilight-tree-interior-roots.png":520,"shrine-ground/sun-mountain-interior.png":540};
 function shrineGroundRect(s){
  const h=Math.max(1,Math.round(s.height*s.groundHeight/20));
  return {x:0,y:s.height-h,w:s.width,h};
@@ -355,7 +362,7 @@ function shrineGroundSurface(s){
  const plan=shrineGroundPlan(s);
  if(!plan)return null;
  const r=shrineGroundRect(s);
- return r.y+r.h*shrineGroundAnchors[plan.id].surface/768;
+ return r.y+r.h*(shrineSceneGroundSurfaces[plan.path]??shrineGroundAnchors[plan.id].surface)/768;
 }
 function shrineGeneratedArtRect(s,iw,ih){
  if(!(iw>0&&ih>0))throw Error("神域原画像の寸法が不正です");
@@ -373,7 +380,7 @@ function drawShrineGround(ctx,s,img){
  return true;
 }
 function shrineLayerOffset(s,k,x,w){
- return ((x*(k==="sky"?.08:k==="background"&&!shrineGroundPlan(s)?.35:1)%w)+w)%w;
+ return ((x*(k==="sky"?.08:k==="background"&&!(shrineArtId(s)&&shrineGroundPlan(s))?.35:1)%w)+w)%w;
 }
 
 function shrineArtRect(s,iw,ih){
@@ -463,14 +470,14 @@ function normalizeWeather(raw,s){s.weather=Object.prototype.hasOwnProperty.call(
 function editableScene(raw={}){const s=normalizeWeather(raw,normalizeScene(raw));return normalizeWeather(s,normalizeScene({...s,mode:"layers",theme:s.baseTerrain}));}
 
 const sceneryCatalog={"settlement":{"none":"なし","village":"村","town":"街","city":"都市","castle":"城","wall":"城壁","ruins":"廃墟","bridge":"橋","harbor":"港"},"interior":{"none":"屋外","house":"民家","tavern":"酒場","temple":"神殿","palace":"城内","dungeon":"地下牢","shop":"商店","library":"図書館","forge":"鍛冶場"},"season":{"normal":"標準","spring":"春","summer":"夏","autumn":"秋","winter":"冬"},"altitude":{"ground":"地上","highland":"高山","clouds":"雲上","sky":"天空"},"celestial":{"none":"なし","sun":"太陽","moon":"月","stars":"星空","twomoons":"二つの月"},"props":{"none":"なし","trees":"木","rocks":"岩","flowers":"花","crystals":"結晶"},"motion":{"none":"なし","wind":"草木の揺れ","water":"流水・波","lava":"溶岩","cloud":"雲の流れ","auto":"地形に合わせる"},"disaster":{"none":"なし","fire":"山火事","flood":"洪水","typhoon":"台風","eruption":"噴火"}};
-const sceneryDefaults={shrineArtMode:"generated",settlement:"none",interior:"none",season:"normal",altitude:"ground",celestial:"none",props:"none",motion:"none",disaster:"none",buildingDensity:60,propDensity:50,propSize:100,propOffset:0,tintGround:"#ffffff",tintBackground:"#ffffff",tintSky:"#ffffff",tintStrength:0};
+const sceneryDefaults={shrineArtMode:"generated",shrineGroundVariant:"flat",settlement:"none",interior:"none",season:"normal",altitude:"ground",celestial:"none",props:"none",motion:"none",disaster:"none",buildingDensity:60,propDensity:50,propSize:100,propOffset:0,tintGround:"#ffffff",tintBackground:"#ffffff",tintSky:"#ffffff",tintStrength:0};
 
 const imageFormats=Object.freeze({png:Object.freeze({ext:"png",mime:"image/png",label:"PNG"}),webp:Object.freeze({ext:"webp",mime:"image/webp",label:"WebP"})});
 function normalizeImageOptions(raw,s){s.imageFormat=raw.imageFormat==="webp"?"webp":"png";s.webpQuality=raw.webpQuality!=null&&raw.webpQuality!==""&&Number.isFinite(Number(raw.webpQuality))?Math.round(Math.max(1,Math.min(100,Number(raw.webpQuality)))):100;return s;}
 function imageSpec(s){const opt=normalizeImageOptions(s||{},{}),format=imageFormats[opt.imageFormat];return {...format,quality:opt.imageFormat==="webp"?opt.webpQuality/100:undefined};}
 function encodeImage(canvas,spec){return new Promise((resolve,reject)=>{canvas.toBlob(blob=>{if(!blob){reject(Error(spec.label+"出力失敗"));return;}if(blob.type!==spec.mime){reject(Error(spec.label+"形式の出力にこのブラウザは対応していません。PNGを選択してください。"));return;}resolve(blob);},spec.mime,spec.quality);});}
 
-function normalizeScenery(raw,s){s.shrineArtMode=["glsl","original","generated"].includes(raw.shrineArtMode)?raw.shrineArtMode:"generated";for(const [k,opts] of Object.entries(sceneryCatalog))s[k]=Object.prototype.hasOwnProperty.call(opts,raw[k])?raw[k]:sceneryDefaults[k];for(const [k,lo,hi] of [["buildingDensity",0,100],["propDensity",0,100],["propSize",30,200],["propOffset",0,100],["tintStrength",0,100]])s[k]=raw[k]!=null&&raw[k]!==""&&Number.isFinite(Number(raw[k]))?Math.round(Math.max(lo,Math.min(hi,Number(raw[k])))):sceneryDefaults[k];for(const k of ["tintGround","tintBackground","tintSky"])s[k]=/^#[0-9a-f]{6}$/i.test(raw[k]||"")?raw[k].toLowerCase():sceneryDefaults[k];return normalizeImageOptions(raw,s);}
+function normalizeScenery(raw,s){s.shrineArtMode=["glsl","original","generated"].includes(raw.shrineArtMode)?raw.shrineArtMode:"generated";s.shrineGroundVariant=raw.shrineGroundVariant==="roots"?"roots":"flat";for(const [k,opts] of Object.entries(sceneryCatalog))s[k]=Object.prototype.hasOwnProperty.call(opts,raw[k])?raw[k]:sceneryDefaults[k];for(const [k,lo,hi] of [["buildingDensity",0,100],["propDensity",0,100],["propSize",30,200],["propOffset",0,100],["tintStrength",0,100]])s[k]=raw[k]!=null&&raw[k]!==""&&Number.isFinite(Number(raw[k]))?Math.round(Math.max(lo,Math.min(hi,Number(raw[k])))):sceneryDefaults[k];for(const k of ["tintGround","tintBackground","tintSky"])s[k]=/^#[0-9a-f]{6}$/i.test(raw[k]||"")?raw[k].toLowerCase():sceneryDefaults[k];return normalizeImageOptions(raw,s);}
 const indoorPalette={house:["#63432d","#a67b50","#87684e"],tavern:["#4d3023","#8a5e39","#6e4b32"],temple:["#65717b","#b8bdba","#868e9a"],palace:["#625568","#b4a4a1","#806779"],dungeon:["#30343f","#656974","#454957"],shop:["#664b35","#af8a56","#8c7554"],library:["#543b2d","#997444","#6e5140"],forge:["#35363c","#777472","#544c47"]};
 function indoorSource(s,k){const [a,b,c]=indoorPalette[s.interior].map(color);let body="";
 if(k==="sky")body="float n=tex(vec2(p.x*40.,p.y*24.),40.);v=vec4(mix(A,C,n)*(.65+.35*p.y),1.);";
@@ -575,7 +582,7 @@ function activeExportKeys(s){return ["background","ground",...propPlan(s).map(g=
 function activeRenderKeys(s){return ["ground","background","sky",...propPlan(s).map(g=>g.key)];}
 function terrainName(id){return id==="grassland"?"平地":themes[id]?.name||id;}
 function weatherName(id){return id==="fog"?"霧":weather[id]?.name||id;}
-function assetName(s){return [terrainName(s.baseTerrain),s.special,...s.extras,...s.environment,s.landmark].filter(Boolean).map(x=>themes[x]?terrainName(x):x).concat(Object.keys(sceneryCatalog).filter(k=>s[k]!==sceneryDefaults[k]).map(k=>sceneryCatalog[k][s[k]])).join("+");}
+function assetName(s){const parts=[terrainName(s.baseTerrain),s.special,...s.extras,...s.environment,s.landmark].filter(Boolean).map(x=>themes[x]?terrainName(x):x).concat(Object.keys(sceneryCatalog).filter(k=>s[k]!==sceneryDefaults[k]).map(k=>sceneryCatalog[k][s[k]]));if(s.shrineArtMode==="generated"&&s.shrineGroundVariant==="roots"&&shrineGroundVariants(s).length)parts.push("根の足場");return parts.join("+");}
 function assetFile(prefix,k,ext,sheet=false){if(!exportKeys.includes(k))throw Error("未対応の画像レイヤー");return prefix+"_"+exportLabels[k]+(sheet?"_シート":"")+"."+ext;}
 function assetLayout(job){if(job.category==="terrain"){const id=job.id.split("/")[2]||job.terrain;return {dir:"terrain/"+batchPeriods[job.state.period],prefix:terrainName(id)};}if(job.kind==="weather")return {dir:"weather",prefix:weatherName(job.state.weather)};return {dir:job.id,prefix:job.label};}
 function propSource(s,k){
@@ -598,5 +605,5 @@ function renderSource(s,k){
  return src;
 }
 
-const api={shrineSceneArtId,shrineSceneArtRect,shrineImagePaths,shrineGroundPlan,shrineGroundRect,shrineGroundSurface,shrineGeneratedArtRect,drawShrineGround,shrineLayerOffset,shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
+const api={shrineGroundVariants,shrineSceneArtId,shrineSceneArtRect,shrineImagePaths,shrineGroundPlan,shrineGroundRect,shrineGroundSurface,shrineGeneratedArtRect,drawShrineGround,shrineLayerOffset,shrineArtIds,shrineArtId,shrineArtPlan,shrineArtRect,shrineContactPlan,drawShrineArt,propKeys,propPlan,activeExportKeys,activeRenderKeys,renderKeys,exportKeys,exportLabels,exportStack,terrainName,weatherName,assetName,assetFile,assetLayout,renderSource,allAssetPlan,allAssetSummary,imageFormats,imageSpec,encodeImage,sceneLoop,scenePhase,sceneFramePhase,advanceScenePhase,batchPeriods,batchPlan,sceneryCatalog,sceneryDefaults,animated,editableScene:raw=>normalizeScenery(raw||{},editableScene(raw||{})),weather,weatherSource,weatherSettings,groups,preset,filename:sceneryFilename,themes,themeSources,layers,names,defaults,normalize:raw=>normalizeScenery(raw||{},normalizeWeather(raw||{},normalizeScene(raw||{}))),sources,source:scenerySource,size:s=>[Math.ceil(s.width/s.pixel),Math.ceil(s.height/s.pixel)],offset:(k,x,w)=>((x*({ground:1,background:.35,sky:.08}[k])%w)+w)%w};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BackgroundModel=api;})(typeof globalThis!=="undefined"?globalThis:this);

@@ -125,12 +125,12 @@ for(const id of ["cosmic-sea-inner","twilight-tree-inner","star-crater-inner","s
  assert.equal(s.landmark,"");assert.equal(s.baseTerrain,id);
  assert.deepEqual(M.activeExportKeys(s),["background","ground"]);
  assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(s))),s);
- assert.notEqual(M.source(s,"ground"),M.source(M.editableScene(M.preset(id.replace(/-inner$/,""))),"ground"));
+ assert.notEqual(M.source(M.editableScene({...s,shrineArtMode:"glsl"}),"ground"),M.source(M.editableScene({...M.preset(id.replace(/-inner$/,"")),shrineArtMode:"glsl"}),"ground"));
  assert.equal(M.allAssetPlan(s).filter(j=>j.id.startsWith("terrain/base/"+id+"/")).length,3);
 }
 
-const goldenTop=M.editableScene(M.preset("twilight-tree-top"));
-const goldenInner=M.editableScene({baseTerrain:"twilight-tree-inner"});
+const goldenTop=M.editableScene({...M.preset("twilight-tree-top"),shrineArtMode:"glsl"});
+const goldenInner=M.editableScene({baseTerrain:"twilight-tree-inner",shrineArtMode:"glsl"});
 assert.match(M.source(goldenTop,"ground"),/crownLeaf/);
 assert.doesNotMatch(M.source(goldenTop,"ground"),/goldenFlower/);
 assert.match(M.source(goldenTop,"background"),/float vineX=/);
@@ -199,7 +199,7 @@ for(const id of M.shrineArtIds){
  assert.equal(batch.state.shrineArtMode,"generated");
  assert.equal(M.batchPlan(pure,[id],["day"],{keep:true})[0].state.shrineArtMode,"glsl");
 }
-for(const id of ["grassland","twilight-tree-top","sun-mountain-summit","sun-mountain-inner","star-crater-inner","cosmic-sea-inner"])
+for(const id of ["grassland","sun-mountain-summit","star-crater-inner","cosmic-sea-inner"])
  assert.equal(M.shrineArtPlan(M.editableScene({baseTerrain:id})),null);
 for(const job of M.allAssetPlan(M.editableScene({shrineArtMode:"glsl"})))if(M.shrineArtId(job.state))assert.equal(job.state.shrineArtMode,"generated");
 
@@ -235,17 +235,19 @@ for(const id of M.shrineArtIds){
   assert.equal(c.w,c.h);
  }
 }
-for(const id of ["grassland","twilight-tree-top","twilight-tree-inner","sun-mountain-summit","sun-mountain-inner","star-crater-inner","cosmic-sea-inner"])
+for(const id of ["grassland","sun-mountain-summit","star-crater-inner","cosmic-sea-inner"])
  assert.equal(M.shrineGroundPlan(M.editableScene({baseTerrain:id})),null);
 
 for(const period of ["day","sunset","night"]){
  const s=M.editableScene({baseTerrain:"twilight-tree-inner",period}),pure=M.editableScene({...s,shrineArtMode:"glsl"});
  assert.deepEqual(M.shrineArtPlan(s),{id:"twilight-tree-inner",path:"shrine-art/twilight-tree-interior.png"});
- assert.equal(M.shrineGroundPlan(s),null);
+ assert.deepEqual(M.shrineGroundPlan(s),{id:"twilight-tree-inner",path:"shrine-ground/twilight-tree-interior-flat.png"});
+ assert.equal(M.shrineGroundPlan(pure),null);
  assert.equal(M.shrineArtPlan(pure),null);
  assert.equal(M.shrineArtPlan(M.editableScene({...s,interior:"temple"})),null);
  assert.notEqual(M.renderSource(s,"background"),M.renderSource(pure,"background"));
- for(const k of ["ground","sky"])assert.equal(M.renderSource(s,k),M.renderSource(pure,k));
+ assert.equal(M.renderSource(s,"sky"),M.renderSource(pure,"sky"));
+ assert.notEqual(M.renderSource(s,"ground"),M.renderSource(pure,"ground"));
  assert.equal(M.shrineLayerOffset(s,"background",100,1024),35);
  assert.deepEqual(M.shrineSceneArtRect(s,2048,768),{x:0,y:0,w:1024,h:384});
  const img={naturalWidth:2048,naturalHeight:768},calls=[],ctx={save(){},restore(){},drawImage(...a){calls.push(a);}};
@@ -254,5 +256,25 @@ for(const period of ["day","sunset","night"]){
  assert.equal(M.drawShrineArt(ctx,pure,img),false);
  assert.equal(M.batchPlan(s,["twilight-tree-inner"],[period])[0].state.shrineArtMode,"generated");
 }
-assert.equal(M.shrineImagePaths.length,9);
-assert.equal(new Set(M.shrineImagePaths).size,9);
+assert.equal(M.shrineImagePaths.length,14);
+assert.equal(new Set(M.shrineImagePaths).size,14);
+
+for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-interior","twilight-tree-top":"twilight-tree-top","sun-mountain-inner":"sun-mountain-interior"}))for(const period of ["day","sunset","night"]){
+ const s=M.editableScene({baseTerrain:id,period}),old=M.editableScene({...s,shrineArtMode:"original"}),pure=M.editableScene({...s,shrineArtMode:"glsl"});
+ assert.deepEqual(M.shrineArtPlan(s),{id,path:"shrine-art/"+art+".png"});
+ assert.deepEqual(M.shrineArtPlan(old),M.shrineArtPlan(s));assert.equal(M.shrineGroundPlan(old),null);assert.equal(M.shrineArtPlan(pure),null);assert.equal(M.shrineGroundPlan(pure),null);
+ assert.equal(M.renderSource(s,"sky"),M.renderSource(pure,"sky"));assert.equal(M.renderSource(old,"ground"),M.renderSource(pure,"ground"));
+ assert.match(M.renderSource(s,"ground"),/gl_FragColor=vec4\(0\.\)/);
+ assert.match(M.renderSource(s,"background"),/gl_FragColor=vec4\(0\.\)/);
+ const alt=M.editableScene({...s,shrineGroundVariant:"roots"}),isTree=id.startsWith("twilight-tree");
+ assert.deepEqual(M.shrineGroundVariants(s),isTree?["flat","roots"]:[]);
+ assert.equal(M.shrineGroundPlan(s).path,isTree?"shrine-ground/twilight-tree-interior-flat.png":"shrine-ground/sun-mountain-interior.png");
+ assert.equal(M.shrineGroundPlan(alt).path,isTree?"shrine-ground/twilight-tree-interior-roots.png":M.shrineGroundPlan(s).path);
+ assert.equal(M.assetName(alt),M.assetName(s)+(isTree?"+根の足場":""));
+ assert.deepEqual(M.editableScene(JSON.parse(JSON.stringify(alt))),alt);
+ assert.equal(M.batchPlan(alt,[id],[period],{keep:true})[0].state.shrineGroundVariant,"roots");
+ assert.equal(M.batchPlan(alt,[id],[period])[0].state.shrineGroundVariant,"flat");
+ assert.equal(M.shrineGroundPlan(M.editableScene({...s,interior:"temple"})),null);
+ for(const st of [s,alt]){const calls=[],img={naturalWidth:2048,naturalHeight:768},ctx={save(){},restore(){},drawImage(...a){calls.push(a);}};assert.ok(M.drawShrineGround(ctx,st,img));assert.deepEqual(calls,[[img,0,0,1024,384]]);assert.ok(M.shrineGroundSurface(st)>0&&M.shrineGroundSurface(st)<st.height);}
+}
+assert.equal(M.editableScene({shrineGroundVariant:"invalid"}).shrineGroundVariant,"flat");
