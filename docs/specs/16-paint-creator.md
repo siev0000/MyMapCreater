@@ -7,3 +7,6 @@
 - 差分 version:1, operations: [{type:'append',layerId:'layer-1',commands:[...]}]。addLayer(layer), replaceCommands(layerId,commands), updateLayer(layerId,name/visible/opacity) に対応。全体を検証してから適用し、不正データで部分更新しない。直接JSを実行しない。作品全体置換は確認あり。
 - GitHub Pages静的サイト。ChatGPTとの初期連携はJSON交換。直接MCP・任意画像読込・選択/移動・テクスチャ・自然物専用ブラシ・ドットモード・背景ツール連携・自動保存は未実装。ブラウザー実描画・Pages確認は別途。
 - テスト: node tools/paint-creator/test.cjs。画素、操作、ブラウザー保存は実機確認が必要。
+
+## UI整理（2026-12-09）
+- 基本操作・左右サイド・AI欄・出力はSVGアイコン。名称はtitle/aria-label、選択状態は枠とaria-pressed、数値とレイヤー固有名は維持。ヘッダーのファイル・編集・AI描画のドロップダウン内は文字表示。主要操作のショートカットをヘッダーに併設。描画・保存スキーマは変更しない。
