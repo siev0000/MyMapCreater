@@ -240,8 +240,8 @@ for(const id of M.shrineArtIds){
   assert.ok(c.x>=0&&c.x+c.w<=s.width);
   if(id==="cosmic-sea")assert.ok(c.y>=0);
   else {
-   const top={"twilight-tree":8/200,"sun-mountain":12/768,"star-crater":135/768}[id];
-   const bottom={"twilight-tree":197/200,"sun-mountain":760/768,"star-crater":701/768}[id];
+   const top={"twilight-tree":0,"sun-mountain":12/768,"star-crater":135/768}[id];
+   const bottom={"twilight-tree":872/887,"sun-mountain":760/768,"star-crater":701/768}[id];
    assert.ok(c.y+c.h*top>=-1);
    assert.ok(Math.abs(c.y+c.h*bottom-(surface+Math.min(s.height-surface,Math.max(2,s.height*.015))))<=1);
   }
@@ -269,8 +269,8 @@ for(const period of ["day","sunset","night"]){
  assert.equal(M.drawShrineArt(ctx,pure,img),false);
  assert.equal(M.batchPlan(s,["twilight-tree-inner"],[period])[0].state.shrineArtMode,"generated");
 }
-assert.equal(M.shrineImagePaths.length,24);
-assert.equal(new Set(M.shrineImagePaths).size,24);
+assert.equal(M.shrineImagePaths.length,25);
+assert.equal(new Set(M.shrineImagePaths).size,25);
 
 for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-interior","twilight-tree-top":"twilight-tree-top","sun-mountain-inner":"sun-mountain-interior","sun-mountain-summit":"sun-mountain-summit","star-crater-inner":"star-crater-interior","cosmic-sea-inner":"cosmic-sea-interior"}))for(const period of ["day","sunset","night"]){
  const s=M.editableScene({baseTerrain:id,period}),old=M.editableScene({...s,shrineArtMode:"original"}),pure=M.editableScene({...s,shrineArtMode:"glsl"});
@@ -305,21 +305,18 @@ for(const id of M.shrineArtIds)for(const period of ["day","sunset","night"]){
 }
 
  // Medium exteriors: asset modes, visible silhouette fit, foreground mask and background ridge.
- for(const [id,top,bottom,ridge] of [["twilight-tree",8/200,197/200,607/768],["sun-mountain",12/768,760/768,628/768],["star-crater",135/768,701/768,603/768]]){
-  const iw=id==="twilight-tree"?200:2048,ih=id==="twilight-tree"?200:768;
+ for(const [id,top,bottom,ridge] of [["twilight-tree",0,872/887,607/768],["sun-mountain",12/768,760/768,628/768],["star-crater",135/768,701/768,603/768]]){
+  const iw=id==="twilight-tree"?1774:2048,ih=id==="twilight-tree"?887:768;
   for(const period of ["day","sunset","night"])for(const [width,height] of [[1024,384],[256,1024],[2048,128]])for(const groundHeight of [10,20,40]){
    const st=M.editableScene({baseTerrain:id,period,width,height,groundHeight}),g=M.shrineGroundSurface(st),r=M.shrineGeneratedArtRect(st,iw,ih),b=M.shrineSurroundingsRect(st,2048,768);
-   assert.equal(M.shrineArtPlan(st).path,"shrine-art/"+id+(id==="twilight-tree"?".webp":"-object-medium.png"));
+   assert.equal(M.shrineArtPlan(st).path,"shrine-art/"+id+"-object-medium.png");
    assert.equal(M.shrineArtPlan({...st,shrineArtMode:"original"}).path,"shrine-art/"+id+".webp");
-   assert.ok(r.x>=0&&r.x+r.w<=st.width);
+   assert.ok(r.x>=0&&r.x+r.w<=st.width&&r.y+r.h*top>=-1);
    if(id==="twilight-tree"){
-    const contact=g+Math.min(st.height-g,Math.max(2,st.height*.015));
-    const fit=Math.max(1,contact-st.height*.025)/(ih*(bottom-top));
-    const expected=Math.min(st.width*.94/iw,fit*1.8);
-    assert.equal(r.w,Math.max(1,Math.round(iw*expected)));
-    assert.equal(r.h,Math.max(1,Math.round(ih*expected)));
-    if(width===1024&&height===384)assert.ok(r.y+r.h*top<0);
-   }else assert.ok(r.y+r.h*top>=-1);
+    assert.ok(M.shrineImagePaths.includes("shrine-art/twilight-tree-object-medium.png"));
+    assert.ok(Math.abs(r.w-2*r.h)<=1);
+    assert.ok(r.y>=0&&r.y+r.h<=st.height);
+   }
    assert.ok(Math.abs(r.y+r.h*bottom-(g+Math.min(st.height-g,Math.max(2,st.height*.015))))<=1);
    assert.ok(Math.abs(b.y+b.h*ridge-(g-st.height*.045))<=1);
    assert.ok(b.w>=st.width&&b.y+b.h>=g-1);

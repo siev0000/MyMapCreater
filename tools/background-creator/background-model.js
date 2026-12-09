@@ -326,10 +326,10 @@ const shrineSceneGroundPaths={"twilight-tree-inner":shrineTreeGroundPaths,"twili
 function shrineGroundVariants(s){const id=shrineSceneArtId(s);return id&&shrineSceneGroundPaths[id]===shrineTreeGroundPaths?["flat","roots"]:[];}
 // Medium-detail approved exteriors. Original WebPs remain available in original mode.
 const shrineSurroundingsPaths=Object.fromEntries(["twilight-tree","sun-mountain","star-crater"].map(id=>[id,"shrine-art/"+id+"-surroundings-medium.png"]));
-const shrineMediumObjectPaths={"sun-mountain":"shrine-art/sun-mountain-object-medium.png","star-crater":"shrine-art/star-crater-object-medium.png"};
-// Alpha >= 128: centre-band visible lower edge of the new PNGs; tree uses the existing icon contact row.
+const shrineMediumObjectPaths={"twilight-tree":"shrine-art/twilight-tree-object-medium.png","sun-mountain":"shrine-art/sun-mountain-object-medium.png","star-crater":"shrine-art/star-crater-object-medium.png"};
+// Alpha >= 128: centre-band visible lower edge of the new PNGs; tree median row 872 of 887.
 const shrineMediumProfiles={
- "twilight-tree":{top:8/200,bottom:197/200,width:.94,backgroundRidge:607/768,heightScale:1.8},
+ "twilight-tree":{top:0,bottom:872/887,width:.94,backgroundRidge:607/768},
  "sun-mountain":{top:12/768,bottom:760/768,width:.94,backgroundRidge:628/768},
  "star-crater":{top:135/768,bottom:701/768,width:.96,backgroundRidge:603/768}
 };
@@ -384,8 +384,7 @@ function shrineGeneratedArtRect(s,iw,ih){
   // Fit the visible silhouette, not its transparent canvas. Sink the visible foot slightly into the foreground.
   const contact=surface+Math.min(s.height-surface,Math.max(2,s.height*.015));
   const topMargin=s.height*.025;
-  // The twilight tree is monumental: keep its root contact, allow the crown above the frame.
-  const scale=Math.min(s.width*profile.width/iw,Math.max(1,contact-topMargin)/(ih*(profile.bottom-profile.top))*(profile.heightScale??1));
+  const scale=Math.min(s.width*profile.width/iw,Math.max(1,contact-topMargin)/(ih*(profile.bottom-profile.top)));
   const w=Math.max(1,Math.round(iw*scale)),h=Math.max(1,Math.round(ih*scale));
   return {x:Math.round((s.width-w)/2),y:Math.round(contact-h*profile.bottom),w,h};
  }
