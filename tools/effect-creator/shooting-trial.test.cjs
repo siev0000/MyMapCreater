@@ -6,14 +6,15 @@ assert.ok(S.materials.every(m=>m.scale===1));
 let total=0,maxParts=0,maxSource=0;
 for(const m of S.materials)for(const launch of S.launches)for(const impact of S.impacts)for(const count of [1,4])for(const hit of ["none","heavy-impact"]){
  const raw={material:m.id,launch:launch.id,impact:impact.id,count,hit},r=S.build(raw),o=S.options(raw);
- assert.deepEqual(r.options,o);assert.equal(r.bodyPart,m.part);
+ assert.deepEqual(r.options,o);assert.equal(r.bodyPart,launch.id==="scatter"?"trial-projectile-scatter":m.part);
  const bodies=r.composition.parts.filter(p=>p.partId===r.bodyPart);
- assert.equal(bodies.length,o.count*(launch.id==="scatter"?3:1));
- assert.equal(bodies.length,r.events.length);assert.ok(r.composition.parts.length<=C.MAX_PARTS);assert.ok(r.source.length<C.MAX_SOURCE);
+ assert.equal(bodies.length,o.count);
+ assert.equal(r.events.length,o.count*(launch.id==="scatter"?o.pellets:1));assert.ok(r.composition.parts.length<=C.MAX_PARTS);assert.ok(r.source.length<C.MAX_SOURCE);
  for(let i=0;i<bodies.length;i++){
-  const b=bodies[i],e=r.events[i];assert.equal(b.version,1);assert.equal(b.params.material,m.shape);assert.equal(b.params.materialColor,m.color);
+  const b=bodies[i],e=r.events[i*(launch.id==="scatter"?o.pellets:1)];assert.equal(b.version,1);assert.equal(b.params.material,m.shape);assert.equal(b.params.materialColor,m.color);
   assert.equal(b.start,e.start);assert.equal(b.end,e.end);assert.ok(e.contact<=e.end);
   assert.ok(impact.id==="pierce"?e.contact<e.end:e.contact===e.end);
+  if(launch.id==="scatter"){assert.equal(b.params.pelletCount,o.pellets);assert.ok(r.events.filter(x=>x.volley===i+1).every(x=>x.x>=.64&&x.x<=.96));continue;}
   assert.equal(b.rotation,launch.id==="fall"?-90:e.angle);
   assert.ok(launch.id==="fall"?b.endY<b.y:b.endX>b.x);
   const f=(e.contact-e.start)/(e.end-e.start);assert.ok(Math.abs(b.x+(b.endX-b.x)*f-e.x)<.004);assert.ok(Math.abs(b.y+(b.endY-b.y)*f-e.y)<.004);
@@ -26,4 +27,5 @@ for(const m of S.materials)for(const launch of S.launches)for(const impact of S.
 }
 assert.equal(JSON.stringify(C.definitions()),before);assert.equal(P.build({attack:"bullet",count:1,hit:"none"}).source,legacy);
 assert.equal(S.options({launch:"rapid",count:1}).count,2);
+for(const pellets of [1,8,12,16])for(const impact of S.impacts){const r=S.build({launch:"scatter",pellets,impact:impact.id,count:4,hit:"heavy-impact"});assert.equal(r.events.length,4*pellets);assert.ok(r.composition.parts.length<=C.MAX_PARTS);}
 console.log({total,maxParts,maxSource});
