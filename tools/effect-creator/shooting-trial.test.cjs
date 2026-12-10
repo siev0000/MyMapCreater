@@ -48,4 +48,19 @@ let spitTotal=0;for(const m of spits)for(const launch of S.launches)for(const im
  spitTotal++;maxParts=Math.max(maxParts,r.composition.parts.length);maxSource=Math.max(maxSource,r.source.length);
 }
 assert.equal(JSON.stringify(C.definitions()),before);assert.equal(P.build({attack:"bullet",count:1,hit:"none"}).source,legacy);
-console.log({total,spitTotal,maxParts,maxSource});
+let allBurstTotal=0;
+for(const m of S.materials)for(const pellets of [1,3,8,12,16])for(const count of [1,4])for(const [spread,depth] of [[.5,0],[1,1],[1.5,.75]]){
+ const r=S.build({material:m.id,launch:"scatter",impact:"burst",pellets,count,spread,depth,hit:"heavy-impact"});
+ const groups=r.composition.parts.filter(p=>p.partId.startsWith("trial-scatter-burst-")),g=r.definitions.find(d=>d.id===groups[0].partId);
+ assert.equal(groups.length,count);assert.equal(g.composition.parts.length,pellets);assert.equal(r.burstEvents.length,pellets*count);
+ for(const p of groups){
+  const events=r.events.filter(e=>e.contact===p.start);assert.equal(events.length,pellets);
+  for(const e of events){const b=g.composition.parts.find(b=>b.uid==="pellet-"+e.pellet);assert.ok(b);assert.equal(b.partId,m.burst);assert.equal(b.x,e.x);assert.equal(b.y,e.y);assert.equal(b.start,0);assert.equal(b.end,g.duration);assert.equal(p.end,Math.round((e.contact+g.duration)*1000)/1000);assert.equal(b.opacity,e.opacity);assert.equal(b.scale,.42*e.scale);}
+ }
+ assert.ok(r.composition.parts.length<=C.MAX_PARTS);assert.ok(r.source.length<C.MAX_SOURCE);
+ const snap=JSON.parse(JSON.stringify({composition:r.composition,definitions:r.definitions}));assert.equal(C.withDefinitions(snap.definitions,()=>C.compile(snap.composition).source),r.source);
+ const direct=S.build({...r.options,impact:"stop"});assert.deepEqual(r.events,direct.events);assert.deepEqual(r.composition.parts.filter(p=>p.partId===r.bodyPart),direct.composition.parts.filter(p=>p.partId===direct.bodyPart).map((p,i)=>({...p,uid:r.composition.parts.filter(x=>x.partId===r.bodyPart)[i].uid})));
+ allBurstTotal++;maxParts=Math.max(maxParts,r.composition.parts.length);maxSource=Math.max(maxSource,r.source.length);
+}
+assert.equal(JSON.stringify(C.definitions()),before);assert.equal(P.build({attack:"bullet",count:1,hit:"none"}).source,legacy);
+console.log({total,spitTotal,allBurstTotal,maxParts,maxSource});

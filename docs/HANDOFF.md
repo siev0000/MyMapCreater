@@ -1,5 +1,10 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-10 JST 射撃合成・全弾炸裂／次チャット再開地点
+- ユーザー確定：散弾炸裂の代表3箇所制限を廃止し、全弾の着弾イベント（座標・時刻・奥行き倍率・不透明度）から自動生成。既存属性対応炸裂部品を着点ごとに複製し、1斉射分を複合部品にまとめて再利用する。散弾1〜16発、1〜4回、細身16種・唾22種の全対象。追加ヒットは従来どおり1斉射1箇所（炸裂とは別）。弾道・弾体・設定保持・旧射撃・ブレス・一括・ゲーム本体は変更なし。
+- V8モデル回帰 {"total":960,"spitTotal":660,"allBurstTotal":1140,"maxParts":16,"maxSource":44545}、257338検査成功。実WebGL・実ブラウザー・目視・Pages・実画像出力は未確認。開始HEAD 536f1d8ee4da8f381f7de46d608e06387619e283。最新コミットは本節を含むmain HEADで照合。
+- 次チャット再開：siev0000/MyMapCreater main の最新HEADを取得し AGENTS.md / README.md / この節 / docs/specs/12-effect-creator.md / docs/BREATH_CREATION_RULES.md を読む。対象 tools/effect-creator/shooting-trial.js、shooting-trial.test.cjs、shooting-view-state.test.cjs、shader-studio.js、effect-view-state.js、index.html。画面は既存物理攻撃→射撃合成（別画面禁止）。確認URL https://siev0000.github.io/MyMapCreater/tools/effect-creator/index.html?shooting=1&v=all-pellet-burst-1 。確定仕様：通常＋15属性の細身弾、既存唾22種、発射5方式、命中3方式、規模、攻撃1〜4回、散弾12標準/16最大、拡散・奥行き、共通起点・進行中大小変化、右端飛行、設定自動復元。次は実ブラウザーで散弾1/12/16発×1/4回、炸裂ありなし、炎/氷/風/岩/雷など代表唾、設定再読み込み、128px/88%の端切れと負荷、PNG/WebP・部品JSON出力を確認。唾のラッパーGLSLは実コンパイル未確認、特に戻り値変換と内部移動補正（音の2円、炎の尾光等）の目視を要する。炸裂の属性固有素材は現在の射撃合成マッピングを維持しており既存ブレスの全属性炸裂との一致は未検証。今後の他攻撃への展開はユーザー承認後。Codex未pushは不明。
+
 ## 2026-12-10 射撃合成へ唾素材追加
 - ユーザー指示：射撃合成の弾丸選択へ既存ブレスの唾（玉）全22種を追加。細身16種と唾22種のoptgroup。現行物理選択と同じ固定部品・版を取得し、元GLSL本文と依存を動的流用、内部飛翔を補正した射撃専用ラッパーで通常/高速/散弾/連射/落下・命中方法と合成。元の唾の部品・プリセットは変更しない。位相.18〜.80、内部reach=.40、旧弾の炸裂素材を流用する制作判断。散弾の奥行き・最大16発・保存ID互換を維持。
 - V8モデル回帰 {"total":960,"spitTotal":660,"maxParts":20,"maxSource":40684}、40166検査成功。実WebGL/目視/Pages/Codex未push未確認。開始HEAD cdc3483ebec8666507740f739194feb275b1bf72。

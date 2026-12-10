@@ -86,7 +86,7 @@ const ShootingTrial=(()=>{
   const extraId=h.id==="none"?null:special?"attackfx-hit-"+h.id:"hit-"+h.id;
   const staged=[...(m.spit?[spitDefinition(m)]:definitions.filter(d=>o.launch==="scatter"?d.id===scatterId:d.id!==scatterId)),...P.definitions.filter(d=>d.id===extraId)];
   return C.withDefinitions(staged,()=>{
-   const parts=[],events=[],ms=x=>Math.round(x*1000)/1000;let duration=.2;
+   const parts=[],events=[],burstEvents=[],burstGroups=[],ms=x=>Math.round(x*1000)/1000;let duration=.2;
    function add(id,start,end,x,y,endX=x,endY=y,rotation=0,scale=1,params={},tint=false){
     const p=C.instance(id,"p"+parts.length,ms(start),ms(end),id===scatterId?2:1);
     Object.assign(p,{x,y,endX,endY,rotation,scale});Object.assign(p.params,params);
@@ -101,18 +101,26 @@ const ShootingTrial=(()=>{
     if(o.launch==="scatter"){
      const ratio=o.impact==="pierce"?1.23:1,end=start+flight*ratio,contact=ms(start+flight);
      if(m.spit)add(m.part,start,end,0,0,0,0,0,1,{pelletCount:o.pellets,spreadScale:o.spread,depth:o.depth,bulletScale:s.scale*m.scale,flightRatio:ratio});else add(scatterId,start,end,0,0,0,0,0,1,{material:m.shape,materialColor:m.color,pelletCount:o.pellets,spread:o.spread,depth:o.depth,bulletScale:s.scale,flightRatio:ratio});
-     const pellets=scatterPellets(o.pellets);
+     const pellets=scatterPellets(o.pellets),volleyEvents=[];
      for(const p of pellets){
       const dest=scatterEnd(p,o.spread,o.depth),origin=scatterStart(p,o.depth);
-      events.push({volley:i+1,pellet:p.index,angle:Math.atan2(dest.y-origin.y,dest.x-origin.x)*180/Math.PI,start:ms(start),contact,end:ms(end),x:dest.x,y:dest.y,originX:origin.x,originY:origin.y,...scatterVisual(p,o.depth,1)});
+      const event={volley:i+1,pellet:p.index,angle:Math.atan2(dest.y-origin.y,dest.x-origin.x)*180/Math.PI,start:ms(start),contact,end:ms(end),x:dest.x,y:dest.y,originX:origin.x,originY:origin.y,...scatterVisual(p,o.depth,1)};events.push(event);volleyEvents.push(event);
      }
-     // A bounded representative explosion cluster keeps all four volleys under 32 parts.
+     // One reusable composite per volley, with the existing explosion part at every actual contact.
      if(o.impact==="burst"){
-      const ordered=[...pellets].sort((a,b)=>a.dy-b.dy);
-      for(const p of [...new Set([ordered[0],ordered[Math.floor(ordered.length/2)],ordered[ordered.length-1]])]){
-       const dest=scatterEnd(p,o.spread,o.depth),d=C.get(m.burst,1);
-       add(m.burst,contact,contact+d.duration,dest.x,dest.y,dest.x,dest.y,0,.42*s.scale*(1+(p.scale-1)*o.depth),m.burst==="current-fragments"?{effectColor:m.color,radius:.48}:m.burst==="electric-sparks"?{electricColor:m.color}:{});
+      const def=C.get(m.burst,1),group=C.create(ms(def.duration),"SIDE");group.name="散弾・全着点炸裂";
+      for(const e of volleyEvents){
+       const p=C.instance(m.burst,"pellet-"+e.pellet,0,group.duration,1);
+       Object.assign(p,{x:e.x,y:e.y,endX:e.x,endY:e.y,scale:.42*s.scale*e.scale,opacity:e.opacity});
+       Object.assign(p.params,m.burst==="current-fragments"?{effectColor:m.color,radius:.48}:m.burst==="electric-sparks"?{electricColor:m.color}:{});
+       if("powerScale" in p.params)p.params.powerScale=s.power;
+       group.parts.push(p);burstEvents.push({...e,partId:m.burst,version:1,scale:p.scale,opacity:p.opacity});
       }
+      // Identical geometry in each volley: one definition, repeated at the event times.
+      const id="trial-scatter-burst-"+m.id;
+      if(!burstGroups.length)burstGroups.push(C.makeComposite(group,{id,version:1,name:group.name,category:"炸裂",description:"各弾の着弾情報から自動生成。"},[]));
+      parts.push({uid:"p"+parts.length,partId:id,version:1,start:contact,end:ms(contact+group.duration),x:0,y:0,endX:0,endY:0,arc:0,scale:1,rotation:0,opacity:1,speed:1,timeMode:"local",tint:"#ffffff",tintMix:0,enabled:true,params:{}});
+      duration=Math.max(duration,ms(contact+group.duration));
      }
      if(extraId){const d=C.get(extraId,1);add(extraId,contact,contact+d.duration,.80,0,.80,0,0,.60*s.scale);}
      continue;
@@ -130,7 +138,7 @@ const ShootingTrial=(()=>{
      if(o.impact==="burst"){
       const d=C.get(m.burst,1);add(m.burst,contact,contact+d.duration,cx,cy,cx,cy,0,.62*s.scale,m.burst==="current-fragments"?{effectColor:m.color,radius:.48}:m.burst==="electric-sparks"?{electricColor:m.color}:{});
      }
-     // Scatter burst: one optional supplemental hit per volley; every pellet retains its own explosion.
+     // Additional hit remains separate from the actual explosion.
      if(extraId&&(o.impact!=="burst"||angle===0)){
       const d=C.get(extraId,1);add(extraId,contact,contact+d.duration,cx,cy,cx,cy,special?rotation:0,.60*s.scale);
      }
@@ -138,8 +146,8 @@ const ShootingTrial=(()=>{
     }
    }
    const c=C.create(ms(duration+.05),"SIDE");c.name=m.name+"・"+l.name+(o.impact==="stop"?"":"・"+impact.name)+"・"+o.count+"回"+(extraId?"＋"+h.name:"");c.parts=parts;
-   const compiled=C.compile(c);
-   return {id:["shooting-trial",o.material,o.launch,o.impact,o.hit,o.strength,o.count,...(o.launch==="scatter"?[o.pellets,o.spread,o.depth]:[])].join("_"),name:c.name,options:o,color:m.color,core:"#ffffff",duration:c.duration,composition:compiled.composition,definitions:C.referencedDefinitions(c),source:compiled.source,events,bodyPart:o.launch==="scatter"&&!m.spit?scatterId:m.part};
+   return C.withDefinitions(burstGroups,()=>{const compiled=C.compile(c);
+   return {id:["shooting-trial",o.material,o.launch,o.impact,o.hit,o.strength,o.count,...(o.launch==="scatter"?[o.pellets,o.spread,o.depth]:[])].join("_"),name:c.name,options:o,color:m.color,core:"#ffffff",duration:c.duration,composition:compiled.composition,definitions:C.referencedDefinitions(c),source:compiled.source,events,burstEvents,bodyPart:o.launch==="scatter"&&!m.spit?scatterId:m.part};});
   });
  }
  return {materials,launches,impacts,hits:P.hits,strengths:P.strengths,options,build,scatterPellets,scatterVisual};
