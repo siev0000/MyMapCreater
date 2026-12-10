@@ -95,3 +95,11 @@ for(const h of P.hits)for(const st of P.strengths)for(let count=1;count<=4;count
  assert.ok(back.source.includes("env*=(1.-step(0.,sin(ang)))"));assert.ok(front.source.includes("env*=step(0.,sin(ang))"));
  if(h.id!=="none"){const hit=P.build(o,"hit");assert.equal(hit.duration,full.duration);assert.equal(hit.composition.parts.length,count);}
 }
+
+// Keep the revised low sweep fuller without moving its contact point or altering the thrust.
+const tailSweepDef=P.definitions.find(d=>d.id==="attackfx-tail-low-sweep");
+assert.ok(tailSweepDef.body.includes("vec2(.62,.39)"));
+assert.ok(tailSweepDef.body.includes("float w=.10+.275*pow"));
+assert.ok(tailSweepDef.body.includes("vec2(.62,-.25)"));
+assert.ok(P.build({attack:"tail-sweep",hit:"flash"}).source.includes("vec2(.62,.39)"));
+assert.ok(!P.build({attack:"tail",hit:"flash"}).source.includes("vec2(.62,.39)"));
