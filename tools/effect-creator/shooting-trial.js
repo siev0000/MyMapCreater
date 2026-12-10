@@ -50,6 +50,26 @@ const ShootingTrial=(()=>{
   ["gravity","重力弾","#a28ce1",6],["sound","音弾","#c4e4f4",7],
   ["faith","信仰弾","#f8d88d",5],["evil","悪弾","#df5a92",3]
  ].map(([id,name,color,shape,part,scale,burst])=>({id,name,color,shape,part:part||coreId,scale:scale||1,burst:burst||"current-fragments"}));
+ const slenderMaterials=materials.slice();
+ // Resolve exactly the same spit versions as the current physical picker. The source body is reused, not hand-copied.
+ function spitMaterial(a){
+  const profile=P.breathAttributeV29Target(a.series,"spit")?"game128-attribute-v29":a.id==="breath-thunder-lightning"?"game128-spell-lightning":a.series==="wind"?"game128-wind-disk":P.breathEdgeSeries.includes(a.series)?"game128-edge":"game128";
+  const rec=P.build({attack:a.id,breathType:"spit",displayProfile:profile,impact:false});
+  if(rec.composition.parts.length!==1)throw Error("唾の単体部品を確認してください: "+a.id);
+  const part=rec.composition.parts[0],def=C.get(part.partId,part.version),base=slenderMaterials.find(m=>m.id===(a.series==="chaos"?"evil":a.series.split("-")[0]))||slenderMaterials[0];
+  return {...base,id:"spit-"+a.id.slice(7),name:a.name+"（唾）",part:"trial-"+a.id+"-projectile",scale:part.scale,spit:true,original:part,originalDefinition:def};
+ }
+ materials.push(...P.allAttacks.filter(a=>a.elemental&&!a.burstOnly).map(spitMaterial));
+ // A derived wrapper keeps original material GLSL/dependencies and removes the internal flight offset.
+ // Only the current source is read; existing source definitions are untouched.
+ function spitDefinition(m){
+  const original=m.originalDefinition,part=m.original,reach=.40;
+  const params=original.params.map(k=>{const val=k.id==="reach"?reach:part.params[k.id];return (k.type==="int"?"int":"float")+" "+k.id+"="+(k.type==="int"?String(val):gl(val))+";"}).join("");
+  const body=original.body.replace(/return vec4\(0\.\);/g,"continue;").replace(/return ([^;]+);/g,"pellet=$1;");
+  const offset=original.id==="breath-fire-spit"?"reach*(1.-pow(1.-q,1.4))":"reach*smoothstep(0.,1.,q)";
+  const dispatch=scatterPellets(16).map((p,i)=>(i?"else ":"")+"if(i=="+i+"){dx="+gl(p.dx)+";dy="+gl(p.dy)+";bs="+gl(p.scale)+";alpha="+gl(p.opacity)+";idx="+p.index+";}").join("");
+  return {id:m.part,version:1,name:m.name+"・射撃用",category:"飛翔",view:"SIDE",duration:.46,description:"元部品 "+original.id+"@"+original.version+" の描画を流用し、内部飛翔を補正。射撃合成の位置と規模を使用。",dependencies:original.dependencies,params:[{id:"pelletCount",name:"散弾数（0は単発）",type:"int",min:0,max:16,default:0,step:1},{id:"spreadScale",name:"拡散",min:.5,max:1.5,default:1,step:.05},{id:"depth",name:"奥行き",min:0,max:1,default:1,step:.05},{id:"bulletScale",name:"弾体倍率",min:.3,max:1.5,default:1,step:.01},{id:"flightRatio",name:"飛行倍率",min:1,max:1.4,default:1,step:.01}],body:"vec4 result=vec4(0.);float progress=q*flightRatio;float phase=mix(.18,.80,clamp(progress,0.,1.));for(int i=0;i<16;i++){float dx=0.,dy=0.,bs=1.,alpha=1.;int idx=0;"+dispatch+`if(pelletCount==0&&i>0)continue;if(pelletCount>0&&idx>=pelletCount)continue;vec2 local=p;if(pelletCount>0){vec2 from=vec2(-.80,0.);vec2 to=vec2(.80+dx*depth,dy*spreadScale);vec2 delta=to-from;vec2 center=mix(from,to,progress);float ang=atan(delta.y,delta.x);float endScale=bs>.99?1.12:bs;float sc=mix(.86,endScale,clamp(progress,0.,1.));local=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*(p-center)/(bulletScale*mix(1.,sc,depth));}vec4 pellet=vec4(0.);{float q=phase;`+params+`vec2 p=local+vec2(`+offset+`,0.);`+body+`}if(pelletCount>0)pellet.a*=mix(1.,alpha,depth*clamp(progress,0.,1.));result=over(result,pellet);}return result;`};
+ }
  const launches=[["direct","通常射撃"],["fast","高速射撃"],["scatter","散弾"],["rapid","連射"],["fall","落下"]].map(([id,name])=>({id,name}));
  const impacts=[["stop","通常"],["pierce","貫通"],["burst","炸裂"]].map(([id,name])=>({id,name}));
  const pick=(a,id)=>a.find(x=>x.id===id)||a[0];
@@ -64,7 +84,7 @@ const ShootingTrial=(()=>{
   const o=options(raw),m=pick(materials,o.material),l=pick(launches,o.launch),impact=pick(impacts,o.impact),h=pick(P.hits,o.hit),s=pick(P.strengths,o.strength);
   const special=["heavy-impact","piercing-impact"].includes(h.id);
   const extraId=h.id==="none"?null:special?"attackfx-hit-"+h.id:"hit-"+h.id;
-  const staged=[...definitions.filter(d=>o.launch==="scatter"?d.id===scatterId:d.id!==scatterId),...P.definitions.filter(d=>d.id===extraId)];
+  const staged=[...(m.spit?[spitDefinition(m)]:definitions.filter(d=>o.launch==="scatter"?d.id===scatterId:d.id!==scatterId)),...P.definitions.filter(d=>d.id===extraId)];
   return C.withDefinitions(staged,()=>{
    const parts=[],events=[],ms=x=>Math.round(x*1000)/1000;let duration=.2;
    function add(id,start,end,x,y,endX=x,endY=y,rotation=0,scale=1,params={},tint=false){
@@ -80,7 +100,7 @@ const ShootingTrial=(()=>{
     const start=i*interval;
     if(o.launch==="scatter"){
      const ratio=o.impact==="pierce"?1.23:1,end=start+flight*ratio,contact=ms(start+flight);
-     add(scatterId,start,end,0,0,0,0,0,1,{material:m.shape,materialColor:m.color,pelletCount:o.pellets,spread:o.spread,depth:o.depth,bulletScale:s.scale,flightRatio:ratio});
+     if(m.spit)add(m.part,start,end,0,0,0,0,0,1,{pelletCount:o.pellets,spreadScale:o.spread,depth:o.depth,bulletScale:s.scale*m.scale,flightRatio:ratio});else add(scatterId,start,end,0,0,0,0,0,1,{material:m.shape,materialColor:m.color,pelletCount:o.pellets,spread:o.spread,depth:o.depth,bulletScale:s.scale,flightRatio:ratio});
      const pellets=scatterPellets(o.pellets);
      for(const p of pellets){
       const dest=scatterEnd(p,o.spread,o.depth),origin=scatterStart(p,o.depth);
@@ -105,8 +125,8 @@ const ShootingTrial=(()=>{
      const ratio=Math.hypot(cx-x,cy-y)/Math.hypot(ex-x,ey-y);
      const travel=flight/ratio,end=start+travel,contact=ms(start+flight),rotation=fall?-90:angle;
      // Per-pellet trajectories; each body stays the same ID and material across all recipes.
-     if(o.launch!=="scatter")add(trailId,start,end,x,y,ex,ey,rotation,s.scale,{lengthScale:o.launch==="fast"||o.impact==="pierce"?.38:.18,trailColor:m.color});
-     add(m.part,start,end,x,y,ex,ey,rotation,m.scale*s.scale,{material:m.shape,materialColor:m.color});
+     if(!m.spit&&o.launch!=="scatter")add(trailId,start,end,x,y,ex,ey,rotation,s.scale,{lengthScale:o.launch==="fast"||o.impact==="pierce"?.38:.18,trailColor:m.color});
+     add(m.part,start,end,x,y,ex,ey,rotation,m.scale*s.scale,m.spit?{}:{material:m.shape,materialColor:m.color});
      if(o.impact==="burst"){
       const d=C.get(m.burst,1);add(m.burst,contact,contact+d.duration,cx,cy,cx,cy,0,.62*s.scale,m.burst==="current-fragments"?{effectColor:m.color,radius:.48}:m.burst==="electric-sparks"?{electricColor:m.color}:{});
      }
@@ -119,7 +139,7 @@ const ShootingTrial=(()=>{
    }
    const c=C.create(ms(duration+.05),"SIDE");c.name=m.name+"・"+l.name+(o.impact==="stop"?"":"・"+impact.name)+"・"+o.count+"回"+(extraId?"＋"+h.name:"");c.parts=parts;
    const compiled=C.compile(c);
-   return {id:["shooting-trial",o.material,o.launch,o.impact,o.hit,o.strength,o.count,...(o.launch==="scatter"?[o.pellets,o.spread,o.depth]:[])].join("_"),name:c.name,options:o,color:m.color,core:"#ffffff",duration:c.duration,composition:compiled.composition,definitions:C.referencedDefinitions(c),source:compiled.source,events,bodyPart:o.launch==="scatter"?scatterId:m.part};
+   return {id:["shooting-trial",o.material,o.launch,o.impact,o.hit,o.strength,o.count,...(o.launch==="scatter"?[o.pellets,o.spread,o.depth]:[])].join("_"),name:c.name,options:o,color:m.color,core:"#ffffff",duration:c.duration,composition:compiled.composition,definitions:C.referencedDefinitions(c),source:compiled.source,events,bodyPart:o.launch==="scatter"&&!m.spit?scatterId:m.part};
   });
  }
  return {materials,launches,impacts,hits:P.hits,strengths:P.strengths,options,build,scatterPellets,scatterVisual};

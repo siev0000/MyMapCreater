@@ -1,10 +1,11 @@
 "use strict";
 const assert=require("node:assert/strict"),S=require("./shooting-trial.js"),C=require("./effect-components.js"),P=require("./physical-catalog.js");
 const countBefore=C.definitions().length,before=JSON.stringify(C.definitions()),legacy=P.build({attack:"bullet",count:1,hit:"none"}).source;
-assert.equal(new Set(S.materials.map(m=>m.part)).size,1);
-assert.ok(S.materials.every(m=>m.scale===1));
+const slender=S.materials.filter(m=>!m.spit),spits=S.materials.filter(m=>m.spit);
+assert.equal(new Set(slender.map(m=>m.part)).size,1);
+assert.ok(slender.every(m=>m.scale===1));assert.equal(spits.length,P.allAttacks.filter(a=>a.elemental&&!a.burstOnly).length);
 let total=0,maxParts=0,maxSource=0;
-for(const m of S.materials)for(const launch of S.launches)for(const impact of S.impacts)for(const count of [1,4])for(const hit of ["none","heavy-impact"]){
+for(const m of slender)for(const launch of S.launches)for(const impact of S.impacts)for(const count of [1,4])for(const hit of ["none","heavy-impact"]){
  const raw={material:m.id,launch:launch.id,impact:impact.id,count,hit},r=S.build(raw),o=S.options(raw);
  assert.deepEqual(r.options,o);assert.equal(r.bodyPart,launch.id==="scatter"?"trial-projectile-scatter":m.part);
  const bodies=r.composition.parts.filter(p=>p.partId===r.bodyPart);
@@ -36,4 +37,15 @@ assert.equal(S.scatterVisual(rear,1,0).scale,S.scatterVisual(front,1,0).scale);
 assert.ok(S.scatterVisual(rear,1,1).scale<S.scatterVisual(rear,1,0).scale);
 assert.ok(S.scatterVisual(front,1,1).scale>S.scatterVisual(front,1,0).scale);
 assert.equal(S.scatterVisual(rear,0,1).scale,1);
-console.log({total,maxParts,maxSource});
+let spitTotal=0;for(const m of spits)for(const launch of S.launches)for(const impact of S.impacts)for(const count of [1,4]){
+ const r=S.build({material:m.id,launch:launch.id,impact:impact.id,count,pellets:16,hit:"heavy-impact"});
+ assert.equal(r.options.material,m.id);assert.equal(r.bodyPart,m.part);
+ assert.equal(r.events.length,r.options.count*(launch.id==="scatter"?16:1));
+ assert.ok(r.composition.parts.length<=C.MAX_PARTS);assert.ok(r.source.length<C.MAX_SOURCE);
+ const body=r.definitions.find(d=>d.id===m.part);assert.ok(body.description.includes(m.original.partId+"@"+m.original.version));
+ assert.deepEqual(body.dependencies,m.originalDefinition.dependencies);
+ const snap=JSON.parse(JSON.stringify({composition:r.composition,definitions:r.definitions}));assert.equal(C.withDefinitions(snap.definitions,()=>C.compile(snap.composition).source),r.source);
+ spitTotal++;maxParts=Math.max(maxParts,r.composition.parts.length);maxSource=Math.max(maxSource,r.source.length);
+}
+assert.equal(JSON.stringify(C.definitions()),before);assert.equal(P.build({attack:"bullet",count:1,hit:"none"}).source,legacy);
+console.log({total,spitTotal,maxParts,maxSource});
