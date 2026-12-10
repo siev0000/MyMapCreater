@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const src=fs.readFileSync(__dirname+"/effect-view-state.js","utf8"),data=new Map();
+const localStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
+const boot=()=>{const ctx={localStorage,module:{exports:{}}};vm.runInNewContext(src,ctx);return ctx.module.exports;};
+const scatter="shooting-trial_ice_scatter_pierce_none_heavy_4_16_1.35_0.75",direct="shooting-trial_fire_direct_stop_none_normal_1",old="shooting-trial_ice_scatter_stop_none_normal_1";
+let state=boot();state.patch({shaderTab:"physical",shaderPhysical:scatter,shaderLoaded:scatter,shaderShooting:scatter,shaderScatter:scatter});
+state=boot();assert.equal(state.get().shaderPhysical,scatter);assert.equal(state.get().shaderLoaded,scatter);assert.equal(state.get().shaderShooting,scatter);assert.equal(state.get().shaderScatter,scatter);
+state.patch({shaderPhysical:direct,shaderLoaded:direct,shaderShooting:direct});state=boot();assert.equal(state.get().shaderShooting,direct);assert.equal(state.get().shaderScatter,scatter);
+state.patch({shaderPhysical:"physical-v1_bullet_normal_none_1",shaderLoaded:"physical-v1_bullet_normal_none_1"});state=boot();assert.equal(state.get().shaderPhysical,"physical-v1_bullet_normal_none_1");assert.equal(state.get().shaderShooting,direct);
+assert.equal(state.normalize({shaderPhysical:old}).shaderShooting,old);assert.equal(state.normalize({shaderPhysical:"shooting-trial_invalid"}).shaderPhysical,"");
+console.log("shooting state restore OK");

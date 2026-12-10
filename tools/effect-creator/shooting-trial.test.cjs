@@ -11,7 +11,7 @@ for(const m of S.materials)for(const launch of S.launches)for(const impact of S.
  assert.equal(bodies.length,o.count);
  assert.equal(r.events.length,o.count*(launch.id==="scatter"?o.pellets:1));assert.ok(r.composition.parts.length<=C.MAX_PARTS);assert.ok(r.source.length<C.MAX_SOURCE);
  for(let i=0;i<bodies.length;i++){
-  const b=bodies[i],e=r.events[i*(launch.id==="scatter"?o.pellets:1)];assert.equal(b.version,1);assert.equal(b.params.material,m.shape);assert.equal(b.params.materialColor,m.color);
+  const b=bodies[i],e=r.events[i*(launch.id==="scatter"?o.pellets:1)];assert.equal(b.version,launch.id==="scatter"?2:1);assert.equal(b.params.material,m.shape);assert.equal(b.params.materialColor,m.color);
   assert.equal(b.start,e.start);assert.equal(b.end,e.end);assert.ok(e.contact<=e.end);
   assert.ok(impact.id==="pierce"?e.contact<e.end:e.contact===e.end);
   if(launch.id==="scatter"){assert.equal(b.params.pelletCount,o.pellets);assert.ok(r.events.filter(x=>x.volley===i+1).every(x=>x.x>=.64&&x.x<=.96));continue;}
@@ -28,4 +28,12 @@ for(const m of S.materials)for(const launch of S.launches)for(const impact of S.
 assert.equal(JSON.stringify(C.definitions()),before);assert.equal(P.build({attack:"bullet",count:1,hit:"none"}).source,legacy);
 assert.equal(S.options({launch:"rapid",count:1}).count,2);
 for(const pellets of [1,8,12,16])for(const impact of S.impacts){const r=S.build({launch:"scatter",pellets,impact:impact.id,count:4,hit:"heavy-impact"});assert.equal(r.events.length,4*pellets);assert.ok(r.composition.parts.length<=C.MAX_PARTS);}
+const cone=S.build({launch:"scatter",pellets:12,depth:1});
+assert.ok(cone.events.every(e=>e.originX===-.8&&e.originY===0));
+assert.ok(new Set(cone.events.map(e=>e.angle)).size===12);
+const rear=S.scatterPellets(12)[0],front=S.scatterPellets(12).at(-1);
+assert.equal(S.scatterVisual(rear,1,0).scale,S.scatterVisual(front,1,0).scale);
+assert.ok(S.scatterVisual(rear,1,1).scale<S.scatterVisual(rear,1,0).scale);
+assert.ok(S.scatterVisual(front,1,1).scale>S.scatterVisual(front,1,0).scale);
+assert.equal(S.scatterVisual(rear,0,1).scale,1);
 console.log({total,maxParts,maxSource});

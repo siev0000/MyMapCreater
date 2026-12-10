@@ -33,11 +33,12 @@ const ShootingTrial=(()=>{
  const pelletLayout=[[-0.1,-0.29,0.6,0.65],[-0.02,0.18,0.6,0.65],[0.06,-0.04,0.6,0.65],[-0.13,0.07,0.6,0.65],[0.1,0.34,0.6,0.65],[-0.07,-0.38,0.8,0.85],[0.04,-0.15,0.8,0.85],[-0.04,0.26,0.8,0.85],[0.12,0.02,0.8,0.85],[-0.12,-0.2,1,1],[0.02,0.11,1,1],[0.09,0.39,1,1],[-0.16,-0.06,0.6,0.65],[0.15,-0.27,0.8,0.85],[-0.05,0.43,0.6,0.65],[0.16,0.22,1,1]].map(([dx,dy,scale,opacity],i)=>({dx,dy,scale,opacity,index:i}));
  const scatterPellets=n=>pelletLayout.slice(0,n).sort((a,b)=>a.scale-b.scale||a.index-b.index);
  const scatterEnd=(p,spread,depth)=>({x:.80+p.dx*depth,y:p.dy*spread});
- const scatterStart=(p,depth)=>({x:-.80+p.dx*depth*.20,y:p.dy*.06});
+ const scatterStart=()=>({x:-.80,y:0});
+ const scatterVisual=(p,depth,progress)=>{const u=Math.max(0,Math.min(1,progress)),z=p.scale===1?1.12:p.scale;return {scale:1+depth*((.86+(z-.86)*u)-1),opacity:1+depth*(p.opacity-1)*u};};
  const gl=n=>Number(n).toFixed(5);
  const bulletBody=definitions[0].body;
- const scatterBody="vec4 result=vec4(0.);for(int i=0;i<16;i++){float dx=0.,dy=0.,bs=1.,alpha=1.;int idx=0;"+scatterPellets(16).map((p,i)=>(i?"else ":"")+"if(i=="+i+"){dx="+gl(p.dx)+";dy="+gl(p.dy)+";bs="+gl(p.scale)+";alpha="+gl(p.opacity)+";idx="+p.index+";}").join("")+`if(idx>=pelletCount)continue;vec2 from=vec2(-.80+dx*depth*.20,dy*.06);vec2 to=vec2(.80+dx*depth,dy*spread);vec2 delta=to-from;vec2 center=mix(from,to,q*flightRatio);float ang=atan(delta.y,delta.x);vec2 local=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*(p-center)/(bulletScale*mix(1.,bs,depth));float z=-local.x/.17;float k=clamp(z,0.,1.);float w=mix(.014,.002,k);float trail=(1.-smoothstep(w*.28,w,abs(local.y)))*step(0.,z)*step(z,1.)*(1.-k)*.55;vec4 pellet=vec4(materialColor,trail);{vec2 p=local;`+bulletBody.replace("return vec4(col,tip*e);","pellet=over(pellet,vec4(col,tip*e));")+`}pellet.a*=mix(1.,alpha,depth);result=over(result,pellet);}return result;`;
- definitions.push({id:scatterId,version:1,name:"射撃試作・立体散弾",category:"飛翔",view:"SIDE",duration:.46,description:"共通弾体を奥・中・手前に分けて描く散弾。位置・倍率・濃さを奥行きで変化。",dependencies:["fire-common@1"],params:[...definitions[0].params,{id:"pelletCount",name:"弾数",type:"int",min:1,max:16,default:12,step:1},{id:"spread",name:"拡散",min:.5,max:1.5,default:1,step:.05},{id:"depth",name:"奥行き",min:0,max:1,default:1,step:.05},{id:"bulletScale",name:"弾体倍率",min:.5,max:1.5,default:1,step:.01},{id:"flightRatio",name:"飛行倍率",min:1,max:1.4,default:1,step:.01}],body:scatterBody});
+ const scatterBody="vec4 result=vec4(0.);for(int i=0;i<16;i++){float dx=0.,dy=0.,bs=1.,alpha=1.;int idx=0;"+scatterPellets(16).map((p,i)=>(i?"else ":"")+"if(i=="+i+"){dx="+gl(p.dx)+";dy="+gl(p.dy)+";bs="+gl(p.scale)+";alpha="+gl(p.opacity)+";idx="+p.index+";}").join("")+`if(idx>=pelletCount)continue;vec2 from=vec2(-.80,0.);vec2 to=vec2(.80+dx*depth,dy*spread);vec2 delta=to-from;float progress=q*flightRatio;vec2 center=mix(from,to,progress);float ang=atan(delta.y,delta.x);float endScale=bs>.99?1.12:bs;float evolvingScale=mix(.86,endScale,clamp(progress,0.,1.));vec2 local=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*(p-center)/(bulletScale*mix(1.,evolvingScale,depth));float z=-local.x/.17;float k=clamp(z,0.,1.);float w=mix(.014,.002,k);float trail=(1.-smoothstep(w*.28,w,abs(local.y)))*step(0.,z)*step(z,1.)*(1.-k)*.55;vec4 pellet=vec4(materialColor,trail);{vec2 p=local;`+bulletBody.replace("return vec4(col,tip*e);","pellet=over(pellet,vec4(col,tip*e));")+`}pellet.a*=mix(1.,alpha,depth*clamp(progress,0.,1.));result=over(result,pellet);}return result;`;
+ definitions.push({id:scatterId,version:2,name:"射撃試作・立体散弾",category:"飛翔",view:"SIDE",duration:.46,description:"共通弾体を奥・中・手前に分けて描く散弾。位置・倍率・濃さを奥行きで変化。",dependencies:["fire-common@1"],params:[...definitions[0].params,{id:"pelletCount",name:"弾数",type:"int",min:1,max:16,default:12,step:1},{id:"spread",name:"拡散",min:.5,max:1.5,default:1,step:.05},{id:"depth",name:"奥行き",min:0,max:1,default:1,step:.05},{id:"bulletScale",name:"弾体倍率",min:.5,max:1.5,default:1,step:.01},{id:"flightRatio",name:"飛行倍率",min:1,max:1.4,default:1,step:.01}],body:scatterBody});
  // Every material uses the same slender physical-bullet silhouette; existing burst parts remain fixed.
  const materials=[
   ["normal","通常弾","#ff942f",0,null,1,"fire-burst"],["fire","炎弾","#ff7b32",5,null,1,"fire-burst"],
@@ -67,7 +68,7 @@ const ShootingTrial=(()=>{
   return C.withDefinitions(staged,()=>{
    const parts=[],events=[],ms=x=>Math.round(x*1000)/1000;let duration=.2;
    function add(id,start,end,x,y,endX=x,endY=y,rotation=0,scale=1,params={},tint=false){
-    const p=C.instance(id,"p"+parts.length,ms(start),ms(end),1);
+    const p=C.instance(id,"p"+parts.length,ms(start),ms(end),id===scatterId?2:1);
     Object.assign(p,{x,y,endX,endY,rotation,scale});Object.assign(p.params,params);
     if(tint){p.tint=m.color;p.tintMix=.72;}
     if("powerScale" in p.params)p.params.powerScale=s.power;
@@ -83,7 +84,7 @@ const ShootingTrial=(()=>{
      const pellets=scatterPellets(o.pellets);
      for(const p of pellets){
       const dest=scatterEnd(p,o.spread,o.depth),origin=scatterStart(p,o.depth);
-      events.push({volley:i+1,pellet:p.index,angle:Math.atan2(dest.y-origin.y,dest.x-origin.x)*180/Math.PI,start:ms(start),contact,end:ms(end),x:dest.x,y:dest.y,scale:1+(p.scale-1)*o.depth,opacity:1+(p.opacity-1)*o.depth});
+      events.push({volley:i+1,pellet:p.index,angle:Math.atan2(dest.y-origin.y,dest.x-origin.x)*180/Math.PI,start:ms(start),contact,end:ms(end),x:dest.x,y:dest.y,originX:origin.x,originY:origin.y,...scatterVisual(p,o.depth,1)});
      }
      // A bounded representative explosion cluster keeps all four volleys under 32 parts.
      if(o.impact==="burst"){
@@ -121,6 +122,6 @@ const ShootingTrial=(()=>{
    return {id:["shooting-trial",o.material,o.launch,o.impact,o.hit,o.strength,o.count,...(o.launch==="scatter"?[o.pellets,o.spread,o.depth]:[])].join("_"),name:c.name,options:o,color:m.color,core:"#ffffff",duration:c.duration,composition:compiled.composition,definitions:C.referencedDefinitions(c),source:compiled.source,events,bodyPart:o.launch==="scatter"?scatterId:m.part};
   });
  }
- return {materials,launches,impacts,hits:P.hits,strengths:P.strengths,options,build,scatterPellets};
+ return {materials,launches,impacts,hits:P.hits,strengths:P.strengths,options,build,scatterPellets,scatterVisual};
 })();
 if(typeof module!=="undefined")module.exports=ShootingTrial;
