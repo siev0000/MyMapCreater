@@ -3,6 +3,18 @@ const EffectPreviewSettings=(()=>{
  const meleeSpecial=new Set(["claw","fang","tail","tail-sweep","charge","wing","claw-heavy","charge-heavy","crush","claw-combo"]);
  function isMelee(a){return !!a&&(["斬撃","刺突","打撃"].includes(a.category)&&a.id!=="shock"||a.category==="特殊攻撃"&&meleeSpecial.has(a.id)||a.category==="触手攻撃"&&!a.id.endsWith("-field"));}
  function build(catalog,legacy,raw,version){const a=catalog.attacks.find(a=>a.id===raw.attack);return version==="legacy"&&isMelee(a)&&(!legacy.attacks||legacy.attacks.some(a=>a.id===raw.attack))?legacy.build(raw):catalog.build(raw);}
+ // Move the original controls rather than cloning them; listeners and selected values stay attached.
+ function setupCompactHeader(doc,media){
+  const $=id=>doc.getElementById(id),resolution=$("headerResolution"),header=resolution.parentNode,slot=$("mobileHeaderSettings"),controls=[$("canvasHeaderControls"),$("externalHeaderControls")];
+  const sync=()=>{
+   if(media.matches){slot.hidden=false;for(const control of controls)if(control.parentNode!==slot)slot.append(control);}
+   else{for(const control of controls)if(control.parentNode!==header)header.insertBefore(control,resolution);slot.hidden=true;}
+  };
+  if(typeof media.addEventListener==="function")media.addEventListener("change",sync);
+  else if(typeof media.addListener==="function")media.addListener(sync);
+  sync();
+  return sync;
+ }
  function setup(){
   const $=id=>document.getElementById(id),host=$("previewContextControls"),dialog=$("effectSettingsDialog");
   function sync(){
@@ -11,6 +23,7 @@ const EffectPreviewSettings=(()=>{
    host.hidden=!external||[$("physicalVersionPanel"),$("physicalUnitPreviewPanel"),$("auraUnitPanel"),$("previewRangePanel")].every(el=>el.hidden);
    host.dataset.engine=shader?"shader":engine;
   }
+  if(typeof window.matchMedia==="function")setupCompactHeader(document,window.matchMedia("(max-width: 760px)"));
   $("effectSettingsOpen").onclick=()=>dialog.showModal();
   $("effectSettingsClose").onclick=()=>dialog.close();
   dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
@@ -26,6 +39,6 @@ const EffectPreviewSettings=(()=>{
   const observer=new MutationObserver(sync);for(const id of ["physicalVersionPanel","physicalUnitPreviewPanel","auraUnitPanel","externalStage"])observer.observe($(id),{attributes:true,attributeFilter:["hidden"]});
   sync();
  }
- return {isMelee,build,setup};
+ return {isMelee,build,setup,setupCompactHeader};
 })();
 if(typeof module!=="undefined")module.exports=EffectPreviewSettings;
