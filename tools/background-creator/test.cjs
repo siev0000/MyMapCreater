@@ -206,7 +206,7 @@ for(const job of M.allAssetPlan(M.editableScene({shrineArtMode:"glsl"})))if(M.sh
 for(const id of M.shrineArtIds){
  const st=M.editableScene({baseTerrain:id});
  assert.equal(st.shrineArtMode,"generated");
- assert.deepEqual(M.shrineGroundPlan(st),{id,path:"shrine-ground/"+id+".png"});
+ assert.deepEqual(M.shrineGroundPlan(st),{id,path:id==="twilight-tree"?"shrine-ground/twilight-tree-forest-floor.png":"shrine-ground/"+id+".png"});
  assert.match(M.renderSource(st,"ground"),/gl_FragColor=vec4\(0\.\)/);
  assert.deepEqual(M.shrineGroundRect(st),{x:0,y:0,w:1024,h:384});
  const calls=[],img={naturalWidth:2048,naturalHeight:768},icon={naturalWidth:200,naturalHeight:200};
@@ -269,7 +269,7 @@ for(const period of ["day","sunset","night"]){
  assert.equal(M.drawShrineArt(ctx,pure,img),false);
  assert.equal(M.batchPlan(s,["twilight-tree-inner"],[period])[0].state.shrineArtMode,"generated");
 }
-assert.equal(M.shrineImagePaths.length,26);
+assert.equal(M.shrineImagePaths.length,27);
 assert.equal(new Set(M.shrineImagePaths).size,26);
 
 for(const [id,art] of Object.entries({"twilight-tree-inner":"twilight-tree-interior","twilight-tree-top":"twilight-tree-top","sun-mountain-inner":"sun-mountain-interior","sun-mountain-summit":"sun-mountain-summit","star-crater-inner":"star-crater-interior","cosmic-sea-inner":"cosmic-sea-interior"}))for(const period of ["day","sunset","night"]){
@@ -422,7 +422,10 @@ for(const period of ["day","sunset","night"]){
  assert.match(M.renderSource(st,"background"),/gl_FragColor=vec4\(0\.\)/);
  assert.equal(M.shrineArtPlan({...st,shrineArtMode:"original"}).path,"shrine-art/twilight-tree.webp");
  assert.equal(M.shrineArtPlan({...st,shrineArtMode:"glsl"}),null);
- assert.equal(M.shrineGroundPlan(st).path,"shrine-ground/twilight-tree.png");
+ assert.equal(M.shrineGroundPlan(st).path,"shrine-ground/twilight-tree-forest-floor.png");
+ assert.ok(M.shrineImagePaths.includes("shrine-ground/twilight-tree.png"));
+ assert.ok(M.shrineImagePaths.includes("shrine-ground/twilight-tree-forest-floor.png"));
+ assert.equal(M.shrineGroundSurface(st),st.height*589/768);
  assert.equal(M.shrineArtPlan(M.batchPlan(st,["twilight-tree"],[period])[0].state).path,"shrine-art/twilight-tree-distant-forest.png");
  for(const job of M.allAssetPlan(st).filter(j=>j.state.baseTerrain==="twilight-tree"))assert.equal(M.shrineArtPlan(job.state).path,"shrine-art/twilight-tree-distant-forest.png");
 }

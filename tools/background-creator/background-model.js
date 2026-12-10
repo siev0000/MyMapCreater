@@ -334,9 +334,10 @@ const shrineMediumProfiles={
  "star-crater":{top:135/768,bottom:701/768,width:.96,backgroundRidge:603/768}
 };
 const twilightDistantForestPath="shrine-art/twilight-tree-distant-forest.png";
+const twilightForestGroundPath="shrine-ground/twilight-tree-forest-floor.png";
 function twilightDistantForest(s){return s.shrineArtMode==="generated"&&shrineArtId(s)==="twilight-tree";}
 function shrineSurroundingsPlan(s){const id=shrineArtId(s);return s.shrineArtMode==="generated"&&id&&!twilightDistantForest(s)&&shrineSurroundingsPaths[id]?{id,path:shrineSurroundingsPaths[id]}:null;}
-const shrineImagePaths=[twilightDistantForestPath,...Object.values(shrineSurroundingsPaths),...Object.values(shrineMediumObjectPaths),...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths),...new Set(Object.values(shrineSceneGroundPaths).flatMap(Object.values))];
+const shrineImagePaths=[twilightDistantForestPath,twilightForestGroundPath,...Object.values(shrineSurroundingsPaths),...Object.values(shrineMediumObjectPaths),...shrineArtIds.flatMap(id=>["shrine-art/"+id+".webp","shrine-ground/"+id+".png"]),...Object.values(shrineSceneArtPaths),...new Set(Object.values(shrineSceneGroundPaths).flatMap(Object.values))];
 function shrineSceneArtId(s){const id=s.mode==="legacy"?s.theme:s.baseTerrain;return s.interior==="none"&&Object.prototype.hasOwnProperty.call(shrineSceneArtPaths,id)?id:null;}
 function shrineArtPlan(s){
  if(s.shrineArtMode==="glsl")return null;
@@ -365,9 +366,9 @@ function shrineGroundPlan(s){
  const scene=shrineSceneArtId(s),paths=shrineSceneGroundPaths[scene];
  if(paths)return {id:scene,path:paths[s.shrineGroundVariant]||paths.flat};
  const id=shrineArtId(s);
- return id?{id,path:"shrine-ground/"+id+".png"}:null;
+ return id?{id,path:twilightDistantForest(s)?twilightForestGroundPath:"shrine-ground/"+id+".png"}:null;
 }
-const shrineSceneGroundSurfaces={"shrine-ground/twilight-tree-interior-flat.png":520,"shrine-ground/twilight-tree-interior-roots.png":520,"shrine-ground/sun-mountain-interior.png":540,"shrine-ground/star-crater-interior.png":540,"shrine-ground/cosmic-sea-interior.png":540};
+const shrineSceneGroundSurfaces={[twilightForestGroundPath]:589,"shrine-ground/twilight-tree-interior-flat.png":520,"shrine-ground/twilight-tree-interior-roots.png":520,"shrine-ground/sun-mountain-interior.png":540,"shrine-ground/star-crater-interior.png":540,"shrine-ground/cosmic-sea-interior.png":540};
 function shrineGroundRect(s){
  const h=Math.max(1,Math.round(s.height*s.groundHeight/20));
  return {x:0,y:s.height-h,w:s.width,h};
