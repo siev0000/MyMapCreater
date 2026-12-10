@@ -103,3 +103,11 @@ assert.ok(tailSweepDef.body.includes("float w=.10+.275*pow"));
 assert.ok(tailSweepDef.body.includes("vec2(.62,-.25)"));
 assert.ok(P.build({attack:"tail-sweep",hit:"flash"}).source.includes("vec2(.62,.39)"));
 assert.ok(!P.build({attack:"tail",hit:"flash"}).source.includes("vec2(.62,.39)"));
+
+// Horizontal slash: expand the trace toward the unit's side, then hold and fade it in place.
+const horizontalTrail=P.definitions.find(d=>d.id==="attackfx-melee-slash-horizontal").body;
+assert.ok(horizontalTrail.includes("float a0=1.65,a1=-.22"));
+assert.ok(horizontalTrail.includes("float sweep=smoothstep(.15,.58,q)"));
+assert.ok(horizontalTrail.includes("1.-smoothstep(.72,1.,q)"));
+assert.ok(horizontalTrail.includes("vec2(.95,.43)"));
+assert.ok(P.build({attack:"horizontal",count:4,hit:"flash"}).source.includes("float a0=1.65,a1=-.22"));
