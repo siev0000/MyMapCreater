@@ -2,7 +2,7 @@
 const PhysicalCatalog=(()=>{
 const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect-components.js");
 const attacks=[
-["slash","斬撃","斜め斬り","physical-slash",0,.34],["horizontal","斬撃","横薙ぎ","physical-slash",-32,.34],["vertical","斬撃","縦斬り","physical-slash",58,.34],["cross","斬撃","十字斬り","physical-slash",0,.34],["spin","斬撃","回転斬り","spin",0,.48],
+["slash","斬撃","斜め斬り","physical-slash",0,.34],["horizontal","斬撃","横薙ぎ","physical-slash",-32,.34],["horizontal-ggst","斬撃","横薙ぎ・格ゲー風（面残像）","melee-slash-horizontal-ggst",0,.34],["horizontal-samurai","斬撃","横薙ぎ・格ゲー風（筆一閃）","melee-slash-horizontal-samurai",0,.26],["vertical","斬撃","縦斬り","physical-slash",58,.34],["cross","斬撃","十字斬り","physical-slash",0,.34],["spin","斬撃","回転斬り","spin",0,.48],
 ["thrust","刺突","直線突き","physical-thrust",0,.34],["pierce","刺突","貫通突き","pierce",0,.4],
 ["blunt","打撃","殴打","impact-punch",0,.42],["smash","打撃","叩きつけ","impact-smash",-38,.54],["upper","打撃","振り上げ","impact-upper",38,.54],["shock","打撃","衝撃波","impact-shock",0,.50],
 ["arrow","射撃","矢","arrow",0,.44],["bullet","射撃","銃弾","bullet",0,.30],["scatter","射撃","散弾","scatter",0,.34],["rapid","射撃","連射","bullet",0,.30],["cannon","射撃","砲撃","cannon",0,.54],
@@ -369,6 +369,70 @@ Object.assign(meleeBase,{"slash":{"part":"melee-slash-slash","contact":[0.6,0.75
 // V3: long straight flash, rolling vertical blade and stationary front three-turn blade.
 Object.assign(bodies,{"melee-slash-dash-slash-flash":"float origin=-.45;float travel=smoothstep(.015,.48,q);float head=mix(origin,.96,travel);float extent=head-origin;float d=head-p.x;float u=sat(d/max(.03,extent));float mask=step(origin,p.x)*smoothstep(-.018,.012,d)*(1.-smoothstep(max(0.,extent-.08),max(.012,extent),d));float width=.009+.065*sin(3.14159*u);float y=abs(p.y);float blade=(1.-smoothstep(width*.20,width,y))*mask;float core=(1.-smoothstep(.002,.009,y))*mask;float wake=0.;for(int i=0;i<4;i++){float k=float(i)-1.5;float line=abs(p.y-k*.035*sin(3.14159*u));wake=max(wake,(1.-smoothstep(.002,.006,line))*mask*.34);}float root=(1.-smoothstep(.004,.035,length(p-vec2(origin,0.))))*(1.-smoothstep(.05,.19,q))*smoothstep(0.,.03,q);float tip=exp(-length((p-vec2(head,0.))/vec2(.027,.014))*3.)*travel;return vec4(mix(uColor,uCore,sat(core+tip+root)),sat((blade+core*.65+wake+root*.6+tip*.5)*e));","melee-slash-dash-slash-spiral":"float move=smoothstep(.04,.78,q);float cx=.59*move;float grow=smoothstep(.005,.18,q);vec2 v=(p-vec2(cx,0.))/vec2(.90,1.);float rr=length(v);float angle=atan(v.y,v.x);float phase=sat((q-.045)/.735);float head=-TAU*1.5*phase;float age=mod(angle-head+TAU,TAU);float radius=.31*grow;float span=(1.-smoothstep(1.75,3.65,age))*smoothstep(.004,.09,grow);float width=(.012+.073*sin(3.14159*sat(age/3.65)))*grow;float edge=abs(rr-radius);float blade=(1.-smoothstep(width*.25,max(.002,width),edge))*span;float core=(1.-smoothstep(.003,.014,edge))*span;float halo=(1.-smoothstep(width,width+.025,edge))*span*.26;float root=(1.-smoothstep(.005,.045,length(p)))*(1.-smoothstep(.04,.19,q))*smoothstep(0.,.03,q);float turnFade=1.-smoothstep(.78,1.,q);return vec4(mix(uColor,uCore,sat(core+root+blade*.34)),sat((blade+core*.55+halo+root*.7)*e*turnFade));","melee-slash-slash-front-spin-triple":"float move=smoothstep(.015,.16,q);float cx=.46*move;float grow=smoothstep(.005,.15,q);vec2 v=(p-vec2(cx,0.))/vec2(.88,1.);float rr=length(v);float angle=atan(v.y,v.x);float phase=sat((q-.16)/.62);float head=-TAU*3.0*phase;float age=mod(angle-head+TAU,TAU);float radius=.39*grow;float span=(1.-smoothstep(1.75,3.65,age))*smoothstep(.004,.09,grow);float width=(.012+.073*sin(3.14159*sat(age/3.65)))*grow;float edge=abs(rr-radius);float blade=(1.-smoothstep(width*.25,max(.002,width),edge))*span;float core=(1.-smoothstep(.003,.014,edge))*span;float halo=(1.-smoothstep(width,width+.025,edge))*span*.26;float root=(1.-smoothstep(.005,.045,length(p)))*(1.-smoothstep(.04,.19,q))*smoothstep(0.,.03,q);float turnFade=1.-smoothstep(.78,1.,q);return vec4(mix(uColor,uCore,sat(core+root+blade*.34)),sat((blade+core*.55+halo+root*.7)*e*turnFade));"});
 Object.assign(meleeBase,{"dash-slash-flash":{"part":"melee-slash-dash-slash-flash","contact":[0.48,0.96,0],"kind":"sweep"},"dash-slash-spiral":{"part":"melee-slash-dash-slash-spiral","contact":[0.535,0.7178058024697451,0],"kind":"rolling"},"slash-front-spin-triple":{"part":"melee-slash-slash-front-spin-triple","contact":[0.78,0.8032,0],"kind":"front-spin"}});
+// Two independently authored blade trajectories. Rasterize the swept polygon, not a ring.
+// The visible inner edge is tapered toward the outer edge; the blade itself is never drawn.
+// The same strip renderer is used for both trial styles. All control points are local SIDE coordinates.
+function sweptSwordBody({peak,erase,width,brush,outer1,outer2}){
+ const xy=p=>p.map(fl).join(",");
+ const start="vec2(-.075,.39)",end="vec2(.92533648,-.09365998)";
+ return `float head=smoothstep(.055,${fl(peak)},q);
+float tail=head*smoothstep(${fl(erase)},.96,q);
+float grow=smoothstep(.0,.12,q);
+float crossings=0.,outerDist=4.,innerDist=4.,capDist=4.;
+vec2 lastTip=vec2(0.),lastRoot=vec2(0.);
+for(int j=0;j<=24;j++){
+ float u=mix(tail,head,float(j)/24.);
+ float v=1.-u;
+ // Independent cubic curves for projected blade tip and grip.
+ vec2 tip=v*v*v*${start}+3.*v*v*u*vec2(${xy(outer1)})+3.*v*u*u*vec2(${xy(outer2)})+u*u*u*${end};
+ vec2 grip=v*v*v*vec2(-.08,.045)+3.*v*v*u*vec2(.05,.12)+3.*v*u*u*vec2(.28,-.15)+u*u*u*vec2(.48,-.12);
+ float taper=pow(max(0.,sin(3.14159265*u)),.72);
+ float brushShape=1.-${fl(brush)}*(.5+.5*sin(u*61.+sin(u*17.)*1.4));
+ vec2 root=mix(tip,grip,${fl(width)}*taper*brushShape);
+ tip*=grow;root*=grow;
+ if(j==0||j==24){
+  capDist=min(capDist,seg(p,root,tip));
+  if((root.y>p.y)!=(tip.y>p.y)){
+   float x=root.x+(p.y-root.y)*(tip.x-root.x)/(tip.y-root.y);
+   if(p.x<x)crossings+=1.;
+  }
+ }
+ if(j>0){
+  outerDist=min(outerDist,seg(p,lastTip,tip));
+  innerDist=min(innerDist,seg(p,lastRoot,root));
+  if((lastTip.y>p.y)!=(tip.y>p.y)){
+   float x=lastTip.x+(p.y-lastTip.y)*(tip.x-lastTip.x)/(tip.y-lastTip.y);
+   if(p.x<x)crossings+=1.;
+  }
+  if((lastRoot.y>p.y)!=(root.y>p.y)){
+   float x=lastRoot.x+(p.y-lastRoot.y)*(root.x-lastRoot.x)/(root.y-lastRoot.y);
+   if(p.x<x)crossings+=1.;
+  }
+ }
+ lastTip=tip;lastRoot=root;
+}
+float inside=mod(crossings,2.);
+float boundary=min(min(outerDist,innerDist),capDist);
+float signedD=mix(boundary,-boundary,inside);
+float face=1.-smoothstep(-.008,.008,signedD);
+float rim=(1.-smoothstep(.002,.017,outerDist))*face;
+float inner=(1.-smoothstep(.004,.022,innerDist))*face;
+float shade=mix(.35,1.,sat(innerDist/max(.006,innerDist+outerDist)));
+float fine=(1.-smoothstep(.003,.010,abs(outerDist-.025)))*face;
+float live=smoothstep(.0,.07,head-tail);
+float birth=(1.-smoothstep(.004,.036,length(p)))*smoothstep(0.,.028,q)*(1.-smoothstep(.035,.14,q));
+float alpha=(face*shade*(.78-${fl(brush)}*.18)+rim*.57+fine*.15+inner*.06)*live;
+return vec4(mix(uColor,uCore,sat(rim*.94+fine*.28+face*.12+birth)),sat((alpha+birth*.32)*e));`;
+}
+const sweptSwordTrials={
+ "horizontal-ggst":{peak:.58,erase:.70,width:.88,brush:0,outer1:[.39,.72],outer2:[1.02,.30]},
+ "horizontal-samurai":{peak:.48,erase:.49,width:.55,brush:.26,outer1:[.40,.49],outer2:[1.02,.13]}
+};
+for(const [id,style] of Object.entries(sweptSwordTrials)){
+ const part="melee-slash-"+id;
+ bodies[part]=sweptSwordBody(style);
+ meleeBase[id]={part,contact:[style.peak,.92533648,-.09365998],kind:"swept"};
+}
 // Unit-relative thrusts: visible blade grows from its grip; no detached projectile.
 const meleeThrustSpecs={
  thrust:[.10,.87,.105,.60,0,1,.06],
@@ -495,7 +559,7 @@ function build(raw={},side="combined"){const ea=find(elementalChoices,raw.attack
   if(a.id==="blunt-crater"){for(let i=0;i<o.count;i++){const pos=comboPlacement(a,o.count,i,s.scale),begin=i*step+a.duration*pos.approach;add("attackfx-ground-crater",begin,begin+.72,0,s.scale*.82,pos.targetX,0);}}
   const name=a.name+(o.count>1?"・"+o.count+"連撃":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
   const c=C.create(duration,"SIDE");c.name=name;c.parts=split?parts.filter(p=>side==="hit"?p.partId!=="attackfx-"+depth.part:p.partId==="attackfx-"+depth.part):parts;const compiled=C.compile(c);
-  return {id:idFor(o),name,category:a.category,duration,color:a.id==="fang"?"#f1bb68":a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。"+(a.id==="fang"?(o.count===1?" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右へ一度だけ噛みつく。":" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右への噛みつきを連続して行う。"):a.category==="斬撃"?" 中心発生・斬撃V2。":meleeBase[a.id]?" 中央ユニット基準・改修初版。":""),options:o,source:compiled.source,composition:compiled.composition};
+  return {id:idFor(o),name,category:a.category,duration,color:a.id==="fang"?"#f1bb68":a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。"+(a.id==="fang"?(o.count===1?" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右へ一度だけ噛みつく。":" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右への噛みつきを連続して行う。"):sweptSwordTrials[a.id]?" 剣先・剣元の曲線から描く残像面の比較試作。":a.category==="斬撃"?" 中心発生・斬撃V2。":meleeBase[a.id]?" 中央ユニット基準・改修初版。":""),options:o,source:compiled.source,composition:compiled.composition};
  });
 }
 return {attacks,allAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement};

@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,97);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
+assert.equal(P.attacks.length,99);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
 
 assert.equal(P.hits.length,8);
 for(const attack of ["blunt","smash","upper","shock"]){const r=P.build({attack,count:4});assert.equal(r.composition.parts.length,4);assert.ok(r.source.includes("float rush="));}
@@ -122,3 +122,18 @@ for(const [id,projection,start,end,peak] of [
  const a=P.attacks.find(a=>a.id===id), v=P.comboPlacement(a,1,0,1);
  assert.equal(v.approach,Number(peak));
 }
+
+// Swept sword comparison: both styles use the same polygon renderer, with independently authored curves.
+for(const id of ["horizontal-ggst","horizontal-samurai"]){
+ const a=P.attacks.find(a=>a.id===id);
+ assert.equal(a.category,"斬撃");
+ const d=P.definitions.find(d=>d.id==="attackfx-melee-slash-"+id);
+ for(const token of ["vec2 tip=","vec2 grip=","vec2 root=mix(tip,grip,","j<=24","mod(crossings,2.)","float signedD=","length(p)"])assert.ok(d.body.includes(token));
+ const r=P.build({attack:id,hit:"flash",count:4});
+ assert.deepEqual(P.fromId(r.id),r.options);
+ assert.equal(r.composition.parts.length,8);
+ assert.ok(r.source.includes("vec2(.92533648,-.09365998)"));
+ const v=P.comboPlacement(a,1,0,1);
+ assert.ok(Math.abs(v.targetX-.92533648)<.00001&&Math.abs(v.targetY+.09365998)<.00001);
+}
+assert.ok(P.build({attack:"horizontal-ggst"}).source!==P.build({attack:"horizontal-samurai"}).source);
