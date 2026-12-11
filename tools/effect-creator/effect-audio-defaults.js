@@ -3,6 +3,7 @@ const EffectAudioDefaults=(()=>{
 const attackSounds={
  slash:"slash",horizontal:"slash","horizontal-ggst":"slash","horizontal-samurai":"slash-fast",vertical:"slash-heavy",cross:"slash-fast",spin:"slash",
  "brush-vertical":"slash-heavy","brush-diagonal":"slash-fast","brush-reverse":"slash-fast","brush-fast":"slash-fast","brush-combo":"slash-fast",
+ "brush-heavy":"slash-heavy","brush-draw":"slash-fast","brush-scoop":"slash-fast","brush-turn":"slash-fast","brush-spin-horizontal":"slash","brush-spin-vertical":"slash","brush-cross":"slash-fast","brush-scissor":"slash-fast","brush-dual":"slash-fast","brush-return":"slash","brush-ranbu":"slash-fast","brush-charge":"slash-heavy",
  "slash-thin":"slash-fast","slash-heavy":"slash-heavy","slash-draw":"slash-fast","slash-combo":"slash-combo","slash-arc":"slash","slash-reverse":"slash","slash-cross-heavy":"slash-heavy","slash-charge":"slash-heavy",
  thrust:"thrust",pierce:"pierce","thrust-quick":"thrust","thrust-heavy":"pierce","thrust-drill":"pierce","thrust-multi":"thrust","thrust-drill-multi":"pierce",
  blunt:"punch",smash:"smash",upper:"punch",shock:"shock","blunt-light":"punch","blunt-heavy":"smash","blunt-recoil":"impact","blunt-solid":"impact","blunt-explode":"explosion","blunt-crater":"smash","blunt-hammer":"smash",
@@ -19,6 +20,14 @@ function tracks(record,physical,duration=record?.duration){
  const o=record.options,a=physical.attacks.find(x=>x.id===o.attack),s=physical.strengths.find(x=>x.id===o.strength);if(!a||!s)return [];
  const step=a.category==="打撃"?.22:a.category==="射撃"?.14:.18,scale=duration/record.duration,volume=o.strength==="light"?.48:o.strength==="heavy"?.85:.65,out=[];
  const add=(id,start,gain)=>{if(!id)return;start=Math.max(0,start*scale);if(start>=duration)return;out.push({id:"synth:"+id,start,end:duration,volume:gain,rate:o.strength==="light"?1.12:o.strength==="heavy"?.88:1,loop:false})};
+ const brushPlan=physical.brushRecipePlan?.(o);
+ if(brushPlan){
+  for(const p of brushPlan.filter(p=>p.contact)){
+   add(attackSounds[a.id],p.start,volume);
+   if(o.hit!=="none")add(hitSounds[o.hit],p.contactTime,volume*.72);
+  }
+  return out.sort((a,b)=>a.start-b.start).slice(0,16);
+ }
  for(let i=0;i<o.count;i++){
  const begin=i*step,placement=physical.comboPlacement(a,o.count,i,s.scale),ranged=["射撃","投擲","斬撃波"].includes(a.category),contact=a.part==="none"?0:begin+a.duration*(placement?.approach??(ranged?.82:a.category==="打撃"?.48:.55));
  const sound=attackSounds[a.id]||(a.id.startsWith("slime-tentacle-")?"slime":a.id.startsWith("tentacle-")?"tentacle":null);

@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,104);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
+assert.equal(P.attacks.length,116);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
 
 assert.equal(P.hits.length,8);
 for(const attack of ["blunt","smash","upper","shock"]){const r=P.build({attack,count:4});assert.equal(r.composition.parts.length,4);assert.ok(r.source.includes("float rush="));}
@@ -27,7 +27,7 @@ for(const a of impacts)for(const strength of P.strengths)for(let count=1;count<=
  assert.equal(points.size,count);assert.ok(count===1||angles.size>1);
 }
 
-for(const a of P.attacks.filter(a=>a.id!=="hit-only"))for(const strength of P.strengths)for(let count=2;count<=4;count++){
+for(const a of P.attacks.filter(a=>a.id!=="hit-only"&&!P.brushRecipePlan({attack:a.id})))for(const strength of P.strengths)for(let count=2;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count,ps=r.composition.parts;
  assert.equal(ps.length,n*(a.id==='blunt-crater'?3:2));
  const points=new Set();
@@ -66,7 +66,7 @@ for(const id of ["dash-blunt-flash","dash-blunt-spiral"])for(const s of P.streng
 assert.ok(P.build({attack:"dash-blunt-flash"}).source.includes("vec2 a=vec2(-.42,-.42)"));
 assert.ok(P.build({attack:"dash-blunt-spiral"}).source.includes("float cx=mix(.12,.76,g)"));
 // All new slash parts are rooted at the unit center; hit anchors match the same transform.
-for(const a of P.attacks.filter(a=>a.category==="斬撃"))for(const strength of P.strengths)for(let count=1;count<=4;count++){
+for(const a of P.attacks.filter(a=>a.category==="斬撃"&&!P.brushRecipePlan({attack:a.id})))for(const strength of P.strengths)for(let count=1;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count;
  for(let i=0;i<n;i++){const p=r.composition.parts[i],v=P.comboPlacement(a,n,i,strength.scale),hit=r.composition.parts[n+i];assert.equal(p.x,0);assert.equal(p.y,0);assert.equal(p.endX,0);assert.equal(p.endY,0);const origin=a.id==="dash-slash-flash"?-.45:0,rad=p.rotation*Math.PI/180;assert.ok(Math.abs(v.originX-origin*p.scale*Math.cos(rad))<.001);assert.ok(Math.abs(v.originY-origin*p.scale*Math.sin(rad))<.001);assert.equal(p.partId,"attackfx-melee-slash-"+(a.id.startsWith("brush-")?"horizontal-samurai":a.id));assert.ok(Math.abs(hit.x-v.targetX)<.001&&Math.abs(hit.y-v.targetY)<.001);assert.ok(Math.abs(hit.start-p.start-a.duration*v.approach)<.002);}
  assert.ok(r.source.includes(a.id==="dash-slash-flash"?"length(p-vec2(origin,0.))":"length(p)"));
@@ -181,9 +181,9 @@ assert.equal(P.build({attack:"brush-combo"}).options.count,3);
 assert.ok(P.build({attack:"brush-fast"}).duration<P.build({attack:"horizontal-samurai"}).duration);
 
 // Retired slash trials are removed only from the new-work selector, not the ID resolver.
-const keptSlashIds=["horizontal-samurai","brush-vertical","brush-diagonal","brush-reverse","brush-fast","brush-combo","dash-slash-flash"];
+const keptSlashIds=["horizontal-samurai","brush-vertical","brush-diagonal","brush-reverse","brush-fast","brush-combo","dash-slash-flash","brush-heavy","brush-draw","brush-scoop","brush-turn","brush-spin-horizontal","brush-spin-vertical","brush-cross","brush-scissor","brush-dual","brush-return","brush-ranbu","brush-charge"];
 const allSlash=P.attacks.filter(a=>a.category==="斬撃"),archivedSlash=allSlash.filter(a=>!keptSlashIds.includes(a.id));
-assert.equal(allSlash.length,23);assert.equal(archivedSlash.length,16);
+assert.equal(allSlash.length,35);assert.equal(archivedSlash.length,16);
 assert.deepEqual(P.pickerAttacks("斬撃").map(a=>a.id),keptSlashIds);
 assert.deepEqual(P.selectableAttacks.filter(a=>a.category!=="斬撃"),P.allAttacks.filter(a=>a.category!=="斬撃"));
 for(const a of archivedSlash){
@@ -198,9 +198,32 @@ for(const a of archivedSlash){
 }
 const B=require("./magic-batch-export.js"),L=require("./physical-catalog-legacy.js"),V=require("./effect-preview-settings.js");
 const scope={category:"physical",physical:P,physicalGroup:"斬撃",physicalAttack:"slash",physicalOptions:attack=>({attack,count:1,strength:"normal",hit:"none"}),buildPhysical:o=>P.build(o),physicalVersion:"current",legacy:L,previewSettings:V};
-assert.deepEqual(B.context(scope).list("list").map(r=>P.fromId(r.id).attack),keptSlashIds);
+assert.deepEqual([...new Set(B.context(scope).list("list").map(r=>P.fromId(r.id).attack))],keptSlashIds);
 assert.deepEqual(B.context(scope).list("item").map(r=>P.fromId(r.id).attack),["slash"]);
 const rows=B.selectionCatalog({...scope,magicRecords:[],magicAttribute:"",utility:{categories:[]},auraType:"",wind:null}).rows;
 const slashRows=rows.filter(r=>r.group==="physical:斬撃");
 assert.deepEqual([...new Set(slashRows.map(r=>P.fromId(r.record.id).attack))],keptSlashIds);
 assert.ok(slashRows.every(r=>!P.isArchivedAttack(P.fromId(r.record.id).attack)));
+
+// New brush techniques reuse the approved component, with distinct timing, planes and placement.
+for(const id of ["brush-heavy","brush-draw","brush-scoop","brush-turn","brush-spin-horizontal","brush-spin-vertical","brush-cross","brush-scissor","brush-dual","brush-return","brush-ranbu","brush-charge"])for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){
+ const o={attack:id,hit:h.id,strength:s.id,count},r=P.build(o),plan=P.brushRecipePlan(r.options),fit=P.sweptTrialFitLimit(r.options);
+ const contacts=plan.filter(p=>p.contact),hitN=h.id==="none"?0:contacts.length;
+ assert.deepEqual(P.fromId(r.id),r.options);
+ assert.equal(r.composition.parts.length,plan.length+hitN);
+ assert.ok(r.source.includes("/* swept-trial-fit */")&&r.source.includes("uColor")&&r.source.includes("uCore"));
+ assert.ok(r.duration<=5&&r.source.length<=100000&&r.composition.parts.length<=32);
+ for(let i=0;i<plan.length;i++){
+  const p=r.composition.parts[i];assert.equal(p.partId,"attackfx-melee-slash-horizontal-samurai");
+  assert.equal(!!p.flipY,plan[i].flipY);
+  assert.ok((Math.hypot(p.x,p.y)+.72*p.scale)*fit<=.901);
+ }
+ for(let i=0;i<hitN;i++){const p=contacts[i],v=r.composition.parts[plan.length+i];assert.ok(Math.abs(v.start-p.contactTime)<.001&&Math.abs(v.x-p.targetX)<.001&&Math.abs(v.y-p.targetY)<.001);assert.ok(p.targetX>0);}
+ if(P.depthMode(id)==="both")for(const side of ["back","front",...(hitN?["hit"]:[])]){
+  const split=P.build(o,side);assert.equal(split.duration,r.duration);assert.deepEqual(split.composition.parts,r.composition.parts.filter((p,i)=>i<plan.length?plan[i].plane===side:side==="hit"));
+ }
+}
+assert.equal(P.brushRecipePlan({attack:"brush-charge"})[0].start,.36);
+assert.equal(P.brushRecipePlan({attack:"brush-dual"})[1].start,.025);
+assert.equal(P.brushRecipePlan({attack:"brush-ranbu"}).length,4);
+assert.ok(P.brushRecipePlan({attack:"brush-return"})[1].start>P.brushRecipePlan({attack:"brush-dual"})[1].start);

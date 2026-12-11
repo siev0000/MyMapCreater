@@ -187,7 +187,7 @@ function setup({defaultSource,onChange,onPreset,onApply,getConfig}){
  const only=a.id==="hit-only",cross=a.id==="cross",rapid=a.id==="rapid",elem=!!a.elemental;
  $("physicalCount").disabled=locked||only||cross||elem;$("physicalHit").disabled=locked||elem;$("physicalStrength").parentElement.hidden=elem&&!a.burstOnly;$("physicalStrength").disabled=locked||(elem&&!a.burstOnly);
  for(const id of ["physicalPrev","physicalNext"])$(id).disabled=locked||$("physicalAttack").options.length<2;
- if(only||elem)$("physicalCount").value="1";if(cross)$("physicalCount").value="2";if(rapid&&Number($("physicalCount").value)<2)$("physicalCount").value="2";if(only&&$("physicalHit").value==="none")$("physicalHit").value="flash";if(elem)$("physicalHit").value="none";
+ if(only||elem)$("physicalCount").value="1";if(cross)$("physicalCount").value="2";if(physical.brushRecipeMinimum(a.id)>1&&Number($("physicalCount").value)<physical.brushRecipeMinimum(a.id))$("physicalCount").value=String(physical.brushRecipeMinimum(a.id));if(rapid&&Number($("physicalCount").value)<2)$("physicalCount").value="2";if(only&&$("physicalHit").value==="none")$("physicalHit").value="flash";if(elem)$("physicalHit").value="none";
  if($("physicalElementalFields")){
   $("physicalElementalFields").hidden=!elem||a.burstOnly;
   $("physicalShapeLabel").hidden=!elem||a.burstOnly;$("physicalImpactLabel").hidden=!elem||a.burstOnly;

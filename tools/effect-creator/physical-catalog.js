@@ -79,6 +79,19 @@ const attacks=[
 ["dash-thrust-spiral","刺突","突進螺旋突き","dash-thrust-spiral",0,0.65],
 ["dash-blunt-flash","打撃","瞬撃","dash-blunt-flash",0,0.52],
 ["dash-blunt-spiral","打撃","螺旋衝撃","dash-blunt-spiral",0,0.72]
+,
+["brush-heavy","斬撃","重斬撃","melee-slash-horizontal-samurai",0,0.46],
+["brush-draw","斬撃","抜刀一閃","melee-slash-horizontal-samurai",0,0.16],
+["brush-scoop","斬撃","掬い斬り","melee-slash-horizontal-samurai",32,0.32],
+["brush-turn","斬撃","反転斬り","melee-slash-horizontal-samurai",-12,0.34],
+["brush-spin-horizontal","斬撃","水平回転斬り","melee-slash-horizontal-samurai",0,0.58],
+["brush-spin-vertical","斬撃","縦回転斬り","melee-slash-horizontal-samurai",-70,0.58],
+["brush-cross","斬撃","十字斬り","melee-slash-horizontal-samurai",0,0.28],
+["brush-scissor","斬撃","交差斬り","melee-slash-horizontal-samurai",0,0.26],
+["brush-dual","斬撃","双剣斬り","melee-slash-horizontal-samurai",0,0.28],
+["brush-return","斬撃","往復斬り","melee-slash-horizontal-samurai",0,0.3],
+["brush-ranbu","斬撃","乱舞斬り","melee-slash-horizontal-samurai",0,0.2],
+["brush-charge","斬撃","溜め斬り","melee-slash-horizontal-samurai",0,0.78]
 ].map(([id,category,name,part,rotation,duration])=>({id,category,name,part,rotation,duration}));
 const hits=[["none","なし"],["flash","瞬間閃光"],["sparks","金属火花"],["ring","衝撃輪"],["dust","粉塵"],["critical","クリティカル"],["heavy-impact","重打・炸裂"],["piercing-impact","貫通・衝突"]].map(([id,name])=>({id,name}));
 const strengths=[["light","小",.72,.75],["normal","通常",1,1],["heavy","大",1.22,1.35]].map(([id,name,scale,power])=>({id,name,scale,power}));
@@ -443,6 +456,70 @@ const brushVariants={
  "brush-fast":{rotation:0,flipY:false},
  "brush-combo":{rotation:0,flipY:false}
 };
+// New brush techniques are recipes over the approved, unchanged brush component.
+// count is the number of strokes for paired/rapid techniques, and the number of cycles for spins.
+const brushRecipes={
+ "brush-heavy":{min:1,step:.30,strokes:[{angle:-18,d:.46,scale:1.10},{angle:-8,d:.41,scale:1.16,delay:.035,opacity:.46,decor:true}]},
+ "brush-draw":{min:1,step:.18,strokes:[{angle:-5,d:.16,x:.05,y:-.13,scale:1.04}]},
+ "brush-scoop":{min:1,step:.23,strokes:[{angle:48,flip:true,d:.32,y:-.09,scale:1.05}]},
+ "brush-turn":{min:1,step:.24,strokes:[{angle:-13,flip:true,d:.34,x:-.09,scale:1.06}]},
+ "brush-spin-horizontal":{min:1,step:.45,spin:true,strokes:[{angle:180,d:.34,opacity:.78,plane:"back",decor:true},{angle:0,d:.34,delay:.20,plane:"front"}]},
+ "brush-spin-vertical":{min:1,step:.45,spin:true,strokes:[{angle:110,d:.34,opacity:.78,plane:"back",decor:true},{angle:-70,d:.34,delay:.20,plane:"front"}]},
+ "brush-cross":{min:2,step:.115,alternate:true,strokes:[{angle:0,d:.28},{angle:-76,d:.28}]},
+ "brush-scissor":{min:2,step:.055,alternate:true,strokes:[{angle:-37,d:.26},{angle:37,flip:true,d:.26}]},
+ "brush-dual":{min:2,step:.025,alternate:true,strokes:[{angle:-22,d:.28,y:.11,scale:.94},{angle:22,flip:true,d:.28,y:-.11,scale:.94}]},
+ "brush-return":{min:2,step:.23,alternate:true,strokes:[{angle:-15,d:.30},{angle:14,flip:true,d:.30}]},
+ "brush-ranbu":{min:4,step:.10,alternate:true,strokes:[{angle:-42,d:.20,y:.08},{angle:28,flip:true,d:.20,y:-.09},{angle:-8,d:.19,x:.04},{angle:51,flip:true,d:.22,scale:1.04}]},
+ "brush-charge":{min:1,step:.64,strokes:[{angle:-24,d:.42,delay:.36,scale:1.14}]}
+};
+function brushRecipeMinimum(id){return brushRecipes[id]?.min||1;}
+function brushRecipePlan(raw){
+ const recipe=brushRecipes[raw?.attack];if(!recipe)return null;
+ const o=options(raw),s=strengths.find(v=>v.id===o.strength),[approach,cx,cy]=sweptContact(sweptSwordTrials["horizontal-samurai"]),out=[];
+ for(let i=0;i<o.count;i++){
+  const candidates=recipe.alternate?[recipe.strokes[i%recipe.strokes.length]]:recipe.strokes;
+  for(const p of candidates){
+   const angle=p.angle+(o.count>1&&!recipe.alternate&&!recipe.spin?impactPatterns[o.count][i][2]*.30:0),rad=angle*Math.PI/180;
+   const scale=s.scale*(p.scale??1),x=(p.x??0)*s.scale,y=(p.y??0)*s.scale,hy=p.flip?-cy:cy;
+   const start=i*recipe.step+(p.delay??0),end=start+p.d;
+   out.push({start,end,rotation:angle,scale,x,y,opacity:p.opacity??1,flipY:!!p.flip,plane:p.plane||"front",contact:!p.decor,contactTime:start+p.d*approach,targetX:x+scale*(cx*Math.cos(rad)-hy*Math.sin(rad)),targetY:y+scale*(cx*Math.sin(rad)+hy*Math.cos(rad))});
+  }
+ }
+ return out;
+}
+function brushRecipeFit(raw,plan){
+ const radius=sweptHitRadius[options(raw).hit]??0;
+ let bound=0;
+ for(const p of plan){
+  bound=Math.max(bound,Math.hypot(p.x,p.y)+.72*p.scale);
+  if(radius&&p.contact)bound=Math.max(bound,Math.hypot(p.targetX,p.targetY)+sweptHitScale*radius*p.scale);
+ }
+ return Math.floor(.90/bound*1000)/1000;
+}
+function buildBrushRecipe(raw,side){
+ const o=options(raw),a=find(attacks,o.attack),h=find(hits,o.hit),s=find(strengths,o.strength),plan=brushRecipePlan(o),recipe=brushRecipes[a.id];
+ const partId="attackfx-melee-slash-horizontal-samurai",special=["heavy-impact","piercing-impact"].includes(h.id),hitId=special?"attackfx-hit-"+h.id:"hit-"+h.id;
+ const defs=definitions.filter(d=>d.id===partId||special&&d.id===hitId);
+ return C.withDefinitions(defs,()=>{
+  const ms=n=>Math.round(n*1000)/1000,parts=[];
+  let duration=.2;
+  function add(id,start,end,p,plane){
+   const v=C.instance(id,"p"+parts.length,ms(start),ms(end),1);
+   v.rotation=p.rotation;v.scale=p.scale;v.opacity=p.opacity;v.x=v.endX=p.x;v.y=v.endY=p.y;if(p.flipY)v.flipY=true;
+   if("powerScale" in v.params)v.params.powerScale=s.power;
+   parts.push({v,plane});duration=Math.max(duration,v.end);
+  }
+  for(const p of plan)add(partId,p.start,p.end,p,p.plane);
+  if(h.id!=="none"){
+   const durationHit=C.get(hitId,1).duration;
+   for(const p of plan.filter(p=>p.contact))add(hitId,p.contactTime,p.contactTime+durationHit,{rotation:special?p.rotation:0,scale:p.scale*sweptHitScale,opacity:1,x:p.targetX,y:p.targetY},"hit");
+  }
+  const name=a.name+(o.count>1?"・"+o.count+"回":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
+  const c=C.create(duration,"SIDE");c.name=name;c.parts=parts.filter(p=>!recipe.spin||side==="combined"||p.plane===side).map(p=>p.v);
+  const compiled=C.compile(c),fit=brushRecipeFit(o,plan),source=compiled.source.replace("p/=max(.1,uSize);","p/=max(.1,min(uSize,"+fl(fit)+"));/* swept-trial-fit */");
+  return {id:idFor(o),name,category:a.category,duration,color:"#d8e3ec",note:"物理攻撃・斬撃 / 筆一閃部品の組み合わせ試作。左から右への攻撃。枠内倍率制限。",options:o,source,composition:compiled.composition};
+ });
+}
 function sweptStyle(id){return sweptSwordTrials[id]||(brushVariants[id]?sweptSwordTrials["horizontal-samurai"]:null);}
 function brushTransform(id,i){
  const v=brushVariants[id];if(!v)return null;
@@ -464,6 +541,7 @@ function sweptContact(style){
 const sweptHitRadius={none:0,flash:.85,sparks:.88,ring:.75,dust:.62,critical:.78,"heavy-impact":1.15,"piercing-impact":1.50};
 const sweptHitScale=.29;
 function sweptTrialFitLimit(raw){
+ const plan=brushRecipePlan(raw);if(plan)return brushRecipeFit(raw,plan);
  const style=sweptStyle(raw?.attack);if(!style)return null;
  const s=strengths.find(x=>x.id===raw.strength)||strengths[1];
  const radius=sweptHitRadius[raw.hit]??0,contact=sweptContact(style);
@@ -540,7 +618,7 @@ const elementalChoices=elementalAttacks.flatMap(a=>a.id==="breath-thunder"?[...e
 const allAttacks=attacks.concat(elementalChoices);
 // Retired slash trials stay addressable by their original IDs for saved projects.
 // Only approved brush, its current derivatives and dash flash are offered for new work.
-const activeSlashIds=new Set(["horizontal-samurai","brush-vertical","brush-diagonal","brush-reverse","brush-fast","brush-combo","dash-slash-flash"]);
+const activeSlashIds=new Set(["horizontal-samurai","brush-vertical","brush-diagonal","brush-reverse","brush-fast","brush-combo","dash-slash-flash",...Object.keys(brushRecipes)]);
 const archivedAttackIds=new Set(attacks.filter(a=>a.category==="斬撃"&&!activeSlashIds.has(a.id)).map(a=>a.id));
 const isArchivedAttack=id=>archivedAttackIds.has(id);
 const selectableAttacks=allAttacks.filter(a=>!isArchivedAttack(a.id));
@@ -578,13 +656,13 @@ function elementalBuild(o,a){
  return {id:idFor(o),name:c.name,category:a.category,duration:c.duration,color:"#ff8634",note:"物理攻撃・"+a.category+" / "+a.name+" / "+(a.burstOnly?blastShapes[o.blastShape]:(o.breathType?C.breathTypes.find(t=>t.id===o.breathType).name:elementalShapes[o.shapeMode])+(o.impact?" ＋ "+blastShapes[o.blastShape]+"着弾炸裂":""))+"。横視点・制作試作。部品制作と共通GLSL。"+((o.displayProfile==="game128-attribute-v29"&&(o.breathType!=="spit"||a.series==="ice")||["game128-edge","game128-flow","game128-line","game128-wide","game128-element-flow","game128-wind-stack","game128-wind-axis","game128-wind-turbulence","game128-wind-drill","game128-wind-dense-drill","game128-wind-vortex-drill","game128-wind-rapid-drill","game128-wind-pulse-drill","game128-wind-distinct-drill","game128-wind-ragged-drill","game128-spiral-line","game128-ring-line"].includes(o.displayProfile)||["game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile)&&o.breathType!=="spit")?" "+C.breathEdgeLabel(o.breathType)+(o.impact?"／炸裂は独立部品（合成枠外可）":""):(["game128-attribute-v29","game128","game128-wind-disk","game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile))?" "+C.breathGameLabel(o.breathType):""),options:o,source:r.source,composition:r.composition,...((o.displayProfile==="game128-attribute-v29"&&(o.breathType!=="spit"||a.series==="ice")||["game128-edge","game128-flow","game128-line","game128-wide","game128-element-flow","game128-wind-stack","game128-wind-axis","game128-wind-turbulence","game128-wind-drill","game128-wind-dense-drill","game128-wind-vortex-drill","game128-wind-rapid-drill","game128-wind-pulse-drill","game128-wind-distinct-drill","game128-wind-ragged-drill","game128-spiral-line","game128-ring-line"].includes(o.displayProfile)||["game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile)&&o.breathType!=="spit")?{gameDisplay:C.breathEdgeInfo(o.breathType)}:(["game128-attribute-v29","game128","game128-wind-disk","game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile))?{gameDisplay:C.breathGameInfo(o.breathType)}:{})};
 }
 
-function options(raw={}){const ea=find(elementalChoices,raw.attack);if(ea)return elementalOptions(raw,ea);const a=find(attacks,raw.attack)||attacks[0],h=find(hits,raw.hit)||hits[0],s=find(strengths,raw.strength)||strengths[1];let count=Math.max(1,Math.min(4,Math.round(Number(raw.count)||1)));if(a.id==="rapid")count=Math.max(2,count);if(a.id==="brush-combo")count=Math.max(3,count);if(a.id==="cross")count=2;if(a.id==="hit-only")count=1;return {attack:a.id,hit:a.id==="hit-only"&&h.id==="none"?"flash":h.id,strength:s.id,count};}
+function options(raw={}){const ea=find(elementalChoices,raw.attack);if(ea)return elementalOptions(raw,ea);const a=find(attacks,raw.attack)||attacks[0],h=find(hits,raw.hit)||hits[0],s=find(strengths,raw.strength)||strengths[1];let count=Math.max(1,Math.min(4,Math.round(Number(raw.count)||1)));if(a.id==="rapid")count=Math.max(2,count);if(a.id==="brush-combo")count=Math.max(3,count);if(brushRecipes[a.id])count=Math.max(brushRecipeMinimum(a.id),count);if(a.id==="cross")count=2;if(a.id==="hit-only")count=1;return {attack:a.id,hit:a.id==="hit-only"&&h.id==="none"?"flash":h.id,strength:s.id,count};}
 function idFor(raw){const o=options(raw);if(o.breathType)return [o.displayProfile==="game128-attribute-v29"?"physical-breath-v29":o.displayProfile==="game128-ring-line"?"physical-breath-v28":o.displayProfile==="game128-spiral-line"?"physical-breath-v27":o.displayProfile==="game128-wind-ragged-drill"?"physical-breath-v26":o.displayProfile==="game128-wind-distinct-drill"?"physical-breath-v25":o.displayProfile==="game128-wind-pulse-drill"?"physical-breath-v24":o.displayProfile==="game128-wind-rapid-drill"?"physical-breath-v23":o.displayProfile==="game128-wind-vortex-drill"?"physical-breath-v22":o.displayProfile==="game128-wind-dense-drill"?"physical-breath-v21":o.displayProfile==="game128-wind-drill"?"physical-breath-v20":o.displayProfile==="game128-wind-turbulence"?"physical-breath-v19":o.displayProfile==="game128-wind-axis"?"physical-breath-v18":o.displayProfile==="game128-wind-stack"?"physical-breath-v17":o.displayProfile==="game128-wind-disk"?"physical-breath-v16":o.displayProfile==="game128-tip-lightning"?"physical-breath-v15":o.displayProfile==="game128-scaled-lightning"?"physical-breath-v14":o.displayProfile==="game128-peripheral-lightning"?"physical-breath-v13":o.displayProfile==="game128-gigantic-lightning"?"physical-breath-v12":o.displayProfile==="game128-spell-lightning"?"physical-breath-v11":o.displayProfile==="game128-lightning"?"physical-breath-v10":o.displayProfile==="game128-wind-vortex"?"physical-breath-v9":o.displayProfile==="game128-element-flow"?"physical-breath-v8":o.displayProfile==="game128-wide"?"physical-breath-v7":o.displayProfile==="game128-line"?"physical-breath-v6":o.displayProfile==="game128-flow"?"physical-breath-v5":o.displayProfile==="game128-edge"?"physical-breath-v4":(["game128-attribute-v29","game128","game128-wind-disk","game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile))?"physical-breath-v3":"physical-breath-v2",o.attack,o.breathType,o.impact?1:0,o.blastShape].join("_");if(find(elementalChoices,o.attack))return ["physical-elemental-v1",o.attack,o.strength,o.shapeMode,o.impact?1:0,o.blastShape].join("_");return ["physical-v1",o.attack,o.hit,o.strength,o.count].join("_");}
 function fromId(id){if(typeof id!=="string")return null;const v2=id.match(/^physical-breath-v(29|28|27|26|25|24|23|22|21|20|19|18|17|16|15|14|13|12|11|10|[23456789])_([a-z-]+)_(spit|breath|wide|line)_([01])_([0-9])$/);if(v2){const a=find(elementalChoices,v2[2]);if(!a||a.burstOnly)return null;const o=elementalOptions({breathType:v2[3],impact:v2[4]==="1",blastShape:Number(v2[5]),displayProfile:v2[1]==="29"?"game128-attribute-v29":v2[1]==="28"?"game128-ring-line":v2[1]==="27"?"game128-spiral-line":v2[1]==="26"?"game128-wind-ragged-drill":v2[1]==="25"?"game128-wind-distinct-drill":v2[1]==="24"?"game128-wind-pulse-drill":v2[1]==="23"?"game128-wind-rapid-drill":v2[1]==="22"?"game128-wind-vortex-drill":v2[1]==="21"?"game128-wind-dense-drill":v2[1]==="20"?"game128-wind-drill":v2[1]==="19"?"game128-wind-turbulence":v2[1]==="18"?"game128-wind-axis":v2[1]==="17"?"game128-wind-stack":v2[1]==="16"?"game128-wind-disk":v2[1]==="15"?"game128-tip-lightning":v2[1]==="14"?"game128-scaled-lightning":v2[1]==="13"?"game128-peripheral-lightning":v2[1]==="12"?"game128-gigantic-lightning":v2[1]==="11"?"game128-spell-lightning":v2[1]==="10"?"game128-lightning":v2[1]==="9"?"game128-wind-vortex":v2[1]==="8"?"game128-element-flow":v2[1]==="7"?"game128-wide":v2[1]==="6"?"game128-line":v2[1]==="5"?"game128-flow":v2[1]==="4"?"game128-edge":v2[1]==="3"?"game128":undefined},a);return idFor(o)===id?o:null;}const e=id.match(/^physical-elemental-v1_([a-z-]+)_(light|normal|heavy)_([0-4])_([01])_([0-9])$/);if(e){const a=find(elementalChoices,e[1]);if(!a||a.variant)return null;const o=elementalOptions({strength:e[2],shapeMode:Number(e[3]),impact:e[4]==="1",blastShape:Number(e[5])},a);return idFor(o)===id?o:null;}const m=id.match(/^physical-v1_([a-z-]+)_([a-z-]+)_([a-z-]+)_([1-4])$/);if(!m||!find(attacks,m[1])||!find(hits,m[2])||!find(strengths,m[3]))return null;return options({attack:m[1],hit:m[2],strength:m[3],count:Number(m[4])});}
 // Depth is local to the authored motion, not the left/right position on screen.
 const depthParts={spin:{part:"melee-slash-spin",split(body,side){const key="float env=smoothstep(0.,.045,h)*(1.-smoothstep(.72,1.,h));";if(!body.includes(key))throw Error("spin depth anchor missing");const mask=side==="back"?"(1.-step(0.,sin(ang)))":"step(0.,sin(ang))";return body.replace(key,key+"env*="+mask+";").replace("birth=max(birth,root);",side==="back"?"birth=max(birth,0.);":"birth=max(birth,root);");}}};
-function depthMode(id){return depthParts[id]?"both":"front";}
-function build(raw={},side="combined"){const ea=find(elementalChoices,raw.attack);if(ea)return elementalBuild(elementalOptions(raw,ea),ea);
+function depthMode(id){return depthParts[id]||brushRecipes[id]?.spin?"both":"front";}
+function build(raw={},side="combined"){if(brushRecipes[raw.attack])return buildBrushRecipe(raw,side);const ea=find(elementalChoices,raw.attack);if(ea)return elementalBuild(elementalOptions(raw,ea),ea);
  const o=options(raw),original=find(attacks,o.attack),a=original.id==="fang"?{...original,part:"fang-side-interlock"}:meleeBase[original.id]?{...original,part:meleeBase[original.id].part}:original,h=find(hits,o.hit),s=find(strengths,o.strength),parts=[],old=a.part.startsWith("physical-"),step=a.id.startsWith("dash-")?a.duration*.22:a.category==="打撃"?.22:a.category==="射撃"?.14:.18;
  // Only stage the additional parts referenced by this attack, not the entire catalog.
  const needed=new Set([a.part==="none"||old?"":"attackfx-"+a.part]);
@@ -619,6 +697,6 @@ function build(raw={},side="combined"){const ea=find(elementalChoices,raw.attack
   return {id:idFor(o),name,category:a.category,duration,color:a.id==="fang"?"#f1bb68":a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。"+(a.id==="fang"?(o.count===1?" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右へ一度だけ噛みつく。":" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右への噛みつきを連続して行う。"):brushVariants[a.id]?" 承認済み筆一閃部品の派生。枠内に収まるよう最大描画倍率を制限。":sweptSwordTrials[a.id]?" 剣の振り抜き・残像面の比較試作。枠内に収まるよう最大描画倍率を制限。":a.category==="斬撃"?" 中心発生・斬撃V2。":meleeBase[a.id]?" 中央ユニット基準・改修初版。":""),options:o,source,composition:compiled.composition};
  });
 }
-return {attacks,allAttacks,selectableAttacks,isArchivedAttack,pickerAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit};
+return {attacks,allAttacks,selectableAttacks,isArchivedAttack,pickerAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit,brushRecipePlan,brushRecipeMinimum};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;
