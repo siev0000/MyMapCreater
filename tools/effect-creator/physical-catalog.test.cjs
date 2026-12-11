@@ -179,3 +179,28 @@ for(const id of ["brush-vertical","brush-diagonal","brush-reverse","brush-fast",
 }
 assert.equal(P.build({attack:"brush-combo"}).options.count,3);
 assert.ok(P.build({attack:"brush-fast"}).duration<P.build({attack:"horizontal-samurai"}).duration);
+
+// Retired slash trials are removed only from the new-work selector, not the ID resolver.
+const keptSlashIds=["horizontal-samurai","brush-vertical","brush-diagonal","brush-reverse","brush-fast","brush-combo","dash-slash-flash"];
+const allSlash=P.attacks.filter(a=>a.category==="斬撃"),archivedSlash=allSlash.filter(a=>!keptSlashIds.includes(a.id));
+assert.equal(allSlash.length,23);assert.equal(archivedSlash.length,16);
+assert.deepEqual(P.pickerAttacks("斬撃").map(a=>a.id),keptSlashIds);
+assert.deepEqual(P.selectableAttacks.filter(a=>a.category!=="斬撃"),P.allAttacks.filter(a=>a.category!=="斬撃"));
+for(const a of archivedSlash){
+ assert.ok(P.isArchivedAttack(a.id));
+ assert.deepEqual(P.pickerAttacks("斬撃",a.id).map(a=>a.id),[...keptSlashIds,a.id]);
+ assert.deepEqual(P.pickerAttacks("刺突",a.id),P.pickerAttacks("刺突"));
+ for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){
+  const r=P.build({attack:a.id,hit:h.id,strength:s.id,count}),saved=JSON.parse(JSON.stringify({id:r.id,composition:r.composition}));
+  assert.deepEqual(P.fromId(saved.id),r.options);
+  assert.deepEqual(P.build(P.fromId(saved.id)).composition,saved.composition);
+ }
+}
+const B=require("./magic-batch-export.js"),L=require("./physical-catalog-legacy.js"),V=require("./effect-preview-settings.js");
+const scope={category:"physical",physical:P,physicalGroup:"斬撃",physicalAttack:"slash",physicalOptions:attack=>({attack,count:1,strength:"normal",hit:"none"}),buildPhysical:o=>P.build(o),physicalVersion:"current",legacy:L,previewSettings:V};
+assert.deepEqual(B.context(scope).list("list").map(r=>P.fromId(r.id).attack),keptSlashIds);
+assert.deepEqual(B.context(scope).list("item").map(r=>P.fromId(r.id).attack),["slash"]);
+const rows=B.selectionCatalog({...scope,magicRecords:[],magicAttribute:"",utility:{categories:[]},auraType:"",wind:null}).rows;
+const slashRows=rows.filter(r=>r.group==="physical:斬撃");
+assert.deepEqual([...new Set(slashRows.map(r=>P.fromId(r.record.id).attack))],keptSlashIds);
+assert.ok(slashRows.every(r=>!P.isArchivedAttack(P.fromId(r.record.id).attack)));

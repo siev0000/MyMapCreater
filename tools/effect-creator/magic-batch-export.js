@@ -6,9 +6,9 @@ const MagicBatchExport=(()=>{
  // Current picker scope: catalog defaults only; do not mutate selections or generate a Cartesian product.
  function context({category,magicRecords,magicAttribute,physical,physicalGroup,physicalAttack,physicalOptions,buildPhysical,physicalVersion,legacy,previewSettings,utility,utilityItem,auraType,auraTypeFor,wind}){
   if(category==="physical"){
-   const attacks=physical.allAttacks.filter(a=>a.category===physicalGroup);
-   const current=attacks.find(a=>a.id===physicalAttack);
-   const list=scope=>(scope==="item"?attacks.filter(a=>a.id===physicalAttack):attacks).flatMap(a=>{
+   const attacks=(physical.selectableAttacks||physical.allAttacks).filter(a=>a.category===physicalGroup);
+   const current=physical.allAttacks.find(a=>a.category===physicalGroup&&a.id===physicalAttack);
+   const list=scope=>(scope==="item"?(current?[current]:[]):attacks).flatMap(a=>{
     const raw=physicalOptions(a.id),o=physical.options(raw);
     const useLegacy=physicalVersion==="legacy"&&previewSettings.isMelee(a)&&legacy.attacks.some(x=>x.id===a.id);
     const split=!useLegacy&&physical.depthMode(a.id)==="both";
@@ -53,8 +53,9 @@ const MagicBatchExport=(()=>{
    const suffix=phase[r.variant],label=r.name+(suffix&&!r.name.endsWith("（"+suffix+"）")?"（"+suffix+"）":"");
    add(r,"magic","magic:"+r.attribute,"魔法 / "+r.attribute,label,category==="magic"&&r.attribute===magicAttribute);
   }
-  for(const group of new Set(physical.allAttacks.map(a=>a.category))){
-   const attacks=physical.allAttacks.filter(a=>a.category===group);
+  const activeAttacks=physical.selectableAttacks||physical.allAttacks;
+  for(const group of new Set(activeAttacks.map(a=>a.category))){
+   const attacks=activeAttacks.filter(a=>a.category===group);
    const combos=group==="ヒット"?physical.hits.filter(h=>h.id!=="none").map(h=>({count:1,hit:h.id})):[1,2,3,4].map(count=>({count}));
    for(const combo of combos){
     const ctx=context({...input,category:"physical",physicalGroup:group,physicalAttack:attacks[0].id,physicalOptions:attack=>({...input.physicalOptions(attack),...combo})});

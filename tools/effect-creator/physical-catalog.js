@@ -538,6 +538,17 @@ const elementalAttacks=C.elementalBreathSeries.flatMap(s=>[
 const elementalVariants=[{...elementalAttacks.find(a=>a.id==="breath-thunder"),id:"breath-thunder-lightning",name:"雷・稲妻型",variant:"lightning"}];
 const elementalChoices=elementalAttacks.flatMap(a=>a.id==="breath-thunder"?[...elementalVariants,a]:[a]);
 const allAttacks=attacks.concat(elementalChoices);
+// Retired slash trials stay addressable by their original IDs for saved projects.
+// Only approved brush, its current derivatives and dash flash are offered for new work.
+const activeSlashIds=new Set(["horizontal-samurai","brush-vertical","brush-diagonal","brush-reverse","brush-fast","brush-combo","dash-slash-flash"]);
+const archivedAttackIds=new Set(attacks.filter(a=>a.category==="斬撃"&&!activeSlashIds.has(a.id)).map(a=>a.id));
+const isArchivedAttack=id=>archivedAttackIds.has(id);
+const selectableAttacks=allAttacks.filter(a=>!isArchivedAttack(a.id));
+function pickerAttacks(group,selectedId=""){
+ const list=selectableAttacks.filter(a=>a.category===group);
+ const previous=allAttacks.find(a=>a.category===group&&a.id===selectedId&&isArchivedAttack(a.id));
+ return previous?[...list,previous]:list;
+}
 const elementalShapes=["直線","扇状","拡散","薙ぎ払い","連射"];
 const blastShapes=["球状","地表","方向性","破片","衝撃波","霧状","爆発","ドーム型","爆発","ドーム型"];
 function elementalOptions(raw,a){
@@ -608,6 +619,6 @@ function build(raw={},side="combined"){const ea=find(elementalChoices,raw.attack
   return {id:idFor(o),name,category:a.category,duration,color:a.id==="fang"?"#f1bb68":a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。"+(a.id==="fang"?(o.count===1?" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右へ一度だけ噛みつく。":" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右への噛みつきを連続して行う。"):brushVariants[a.id]?" 承認済み筆一閃部品の派生。枠内に収まるよう最大描画倍率を制限。":sweptSwordTrials[a.id]?" 剣の振り抜き・残像面の比較試作。枠内に収まるよう最大描画倍率を制限。":a.category==="斬撃"?" 中心発生・斬撃V2。":meleeBase[a.id]?" 中央ユニット基準・改修初版。":""),options:o,source,composition:compiled.composition};
  });
 }
-return {attacks,allAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit};
+return {attacks,allAttacks,selectableAttacks,isArchivedAttack,pickerAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;
