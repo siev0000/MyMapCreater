@@ -12,3 +12,13 @@ assert.ok(src.includes("physicalUnit.rangeContext(adapter,p.width,p.height)"));
 assert.ok(src.includes("return copy(adapter.canvas,c)"));
 assert.ok(src.includes("physicalUnit.activate(p)"));
 console.log("physical unit preview checks passed");
+
+const catalog=require("./physical-catalog.js");
+for(const attack of ["horizontal-ggst","horizontal-samurai"]){
+ const r=catalog.build({attack,strength:"heavy",hit:"piercing-impact",count:4});
+ const project={shaderPresetId:r.id,size:200,shaderLayers:[{code:r.source}]};
+ assert.equal(P.fitTrialPreviewScale(project,2.25,catalog),1);
+ project.size=50;
+ assert.ok(P.fitTrialPreviewScale(project,2.25,catalog)<2.25);
+ assert.equal(P.fitTrialPreviewScale({...project,shaderLayers:[{code:"custom"}]},2.25,catalog),2.25);
+}

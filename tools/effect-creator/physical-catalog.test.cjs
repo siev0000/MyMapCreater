@@ -132,8 +132,27 @@ for(const id of ["horizontal-ggst","horizontal-samurai"]){
  const r=P.build({attack:id,hit:"flash",count:4});
  assert.deepEqual(P.fromId(r.id),r.options);
  assert.equal(r.composition.parts.length,8);
- assert.ok(r.source.includes("vec2(.92533648,-.09365998)"));
+ assert.ok(r.source.includes("/* swept-trial-fit */"));
+ assert.ok(r.source.includes("vec2 grip="));
  const v=P.comboPlacement(a,1,0,1);
- assert.ok(Math.abs(v.targetX-.92533648)<.00001&&Math.abs(v.targetY+.09365998)<.00001);
+ assert.ok(v.targetX>.58&&v.targetX<.62&&Math.abs(v.targetY)<.06);
+ assert.ok(v.approach>0&&v.approach<(id==="horizontal-ggst"?.70:.56));
 }
 assert.ok(P.build({attack:"horizontal-ggst"}).source!==P.build({attack:"horizontal-samurai"}).source);
+
+// Fit is independent of combo rotation; hits are placed at the blade contact.
+for(const id of ["horizontal-ggst","horizontal-samurai"])for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){
+ const o={attack:id,hit:h.id,strength:s.id,count},r=P.build(o),limit=P.sweptTrialFitLimit(o);
+ assert.ok(limit>0&&r.source.includes("min(uSize,"+limit.toFixed(3)+")"));
+ for(let i=0;i<count;i++){
+  const p=r.composition.parts[i],v=P.comboPlacement(P.attacks.find(a=>a.id===id),count,i,s.scale);
+  assert.ok(.72*p.scale*limit<=.901);
+  if(h.id!=="none"){
+   const hit=r.composition.parts[count+i];
+   assert.ok(Math.abs(hit.x-v.targetX)<.001&&Math.abs(hit.y-v.targetY)<.001);
+   assert.ok(Math.abs(hit.start-p.start-P.attacks.find(a=>a.id===id).duration*v.approach)<.002);
+   assert.ok(Math.abs(hit.scale-.29*s.scale)<.001);
+  }
+ }
+}
+assert.equal(P.sweptTrialFitLimit({attack:"horizontal"}),null);

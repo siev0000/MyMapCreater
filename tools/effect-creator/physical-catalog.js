@@ -372,12 +372,12 @@ Object.assign(meleeBase,{"dash-slash-flash":{"part":"melee-slash-dash-slash-flas
 // Two independently authored blade trajectories. Rasterize the swept polygon, not a ring.
 // The visible inner edge is tapered toward the outer edge; the blade itself is never drawn.
 // The same strip renderer is used for both trial styles. All control points are local SIDE coordinates.
-function sweptSwordBody({peak,erase,width,brush,outer1,outer2}){
+function sweptSwordBody({peak,erase,width,brush,startPoint,endPoint,outer1,outer2}){
  const xy=p=>p.map(fl).join(",");
- const start="vec2(-.075,.39)",end="vec2(.92533648,-.09365998)";
+ const start="vec2("+xy(startPoint)+")",end="vec2("+xy(endPoint)+")";
  return `float head=smoothstep(.055,${fl(peak)},q);
 float tail=head*smoothstep(${fl(erase)},.96,q);
-float grow=smoothstep(.0,.12,q);
+float reveal=smoothstep(.045,.12,q);
 float crossings=0.,outerDist=4.,innerDist=4.,capDist=4.;
 vec2 lastTip=vec2(0.),lastRoot=vec2(0.);
 for(int j=0;j<=24;j++){
@@ -385,11 +385,11 @@ for(int j=0;j<=24;j++){
  float v=1.-u;
  // Independent cubic curves for projected blade tip and grip.
  vec2 tip=v*v*v*${start}+3.*v*v*u*vec2(${xy(outer1)})+3.*v*u*u*vec2(${xy(outer2)})+u*u*u*${end};
- vec2 grip=v*v*v*vec2(-.08,.045)+3.*v*v*u*vec2(.05,.12)+3.*v*u*u*vec2(.28,-.15)+u*u*u*vec2(.48,-.12);
+ vec2 grip=v*v*v*vec2(-.17,.07)+3.*v*v*u*vec2(.02,.05)+3.*v*u*u*vec2(.14,-.10)+u*u*u*vec2(.03,-.14);
  float taper=pow(max(0.,sin(3.14159265*u)),.72);
  float brushShape=1.-${fl(brush)}*(.5+.5*sin(u*61.+sin(u*17.)*1.4));
  vec2 root=mix(tip,grip,${fl(width)}*taper*brushShape);
- tip*=grow;root*=grow;
+ // Follow the authored blade path; never inflate the whole trail from zero.
  if(j==0||j==24){
   capDist=min(capDist,seg(p,root,tip));
   if((root.y>p.y)!=(tip.y>p.y)){
@@ -419,19 +419,40 @@ float rim=(1.-smoothstep(.002,.017,outerDist))*face;
 float inner=(1.-smoothstep(.004,.022,innerDist))*face;
 float shade=mix(.35,1.,sat(innerDist/max(.006,innerDist+outerDist)));
 float fine=(1.-smoothstep(.003,.010,abs(outerDist-.025)))*face;
-float live=smoothstep(.0,.07,head-tail);
+float live=smoothstep(.0,.07,head-tail)*reveal;
 float birth=(1.-smoothstep(.004,.036,length(p)))*smoothstep(0.,.028,q)*(1.-smoothstep(.035,.14,q));
-float alpha=(face*shade*(.78-${fl(brush)}*.18)+rim*.57+fine*.15+inner*.06)*live;
-return vec4(mix(uColor,uCore,sat(rim*.94+fine*.28+face*.12+birth)),sat((alpha+birth*.32)*e));`;
+float alpha=(face*shade*(.86-${fl(brush)}*.10)+rim*.66+fine*.20+inner*.07)*live;
+return vec4(mix(uColor,uCore,sat(rim*.94+fine*.28+face*.12+birth)),sat((alpha+birth*.12)*e));`;
 }
 const sweptSwordTrials={
- "horizontal-ggst":{peak:.58,erase:.70,width:.88,brush:0,outer1:[.39,.72],outer2:[1.02,.30]},
- "horizontal-samurai":{peak:.48,erase:.49,width:.55,brush:.26,outer1:[.40,.49],outer2:[1.02,.13]}
+ "horizontal-ggst":{peak:.70,oldPeak:.58,erase:.73,width:.84,brush:0,startPoint:[-.52,.16],outer1:[.31,.61],outer2:[1.13,.05],endPoint:[.16,-.38]},
+ "horizontal-samurai":{peak:.56,oldPeak:.48,erase:.56,width:.53,brush:.32,startPoint:[-.55,.08],outer1:[.35,.45],outer2:[1.13,-.02],endPoint:[.11,-.31]}
 };
+// Contact at the right-front crossing; continue the swing toward the near side.
+function sweptTip(style,u){
+ const v=1-u,w=[v*v*v,3*v*v*u,3*v*u*u,u*u*u],p=[style.startPoint,style.outer1,style.outer2,style.endPoint];
+ return [0,1].map(k=>p.reduce((n,point,i)=>n+w[i]*point[k],0));
+}
+function sweptContact(style){
+ const u=.67;let lo=0,hi=1;
+ for(let i=0;i<24;i++){const t=(lo+hi)/2;if(t*t*(3-2*t)<u)lo=t;else hi=t;}
+ return [.055+(style.peak-.055)*(lo+hi)/2,...sweptTip(style,u)];
+}
+// Uniform fit for the two trials, including rotated combos and the selected impact.
+// The flash tail is bounded at the 8-bit visible-alpha level.
+const sweptHitRadius={none:0,flash:.85,sparks:.88,ring:.75,dust:.62,critical:.78,"heavy-impact":1.15,"piercing-impact":1.50};
+const sweptHitScale=.29;
+function sweptTrialFitLimit(raw){
+ const style=sweptSwordTrials[raw?.attack];if(!style)return null;
+ const s=strengths.find(x=>x.id===raw.strength)||strengths[1];
+ const radius=sweptHitRadius[raw.hit]??0,contact=sweptContact(style);
+ const bound=Math.max(.72,Math.hypot(contact[1],contact[2])+sweptHitScale*radius)*s.scale;
+ return Math.floor(.90/bound*1000)/1000;
+}
 for(const [id,style] of Object.entries(sweptSwordTrials)){
  const part="melee-slash-"+id;
  bodies[part]=sweptSwordBody(style);
- meleeBase[id]={part,contact:[style.peak,.92533648,-.09365998],kind:"swept"};
+ meleeBase[id]={part,contact:sweptContact(style),kind:"swept"};
 }
 // Unit-relative thrusts: visible blade grows from its grip; no detached projectile.
 const meleeThrustSpecs={
@@ -553,15 +574,17 @@ function build(raw={},side="combined"){const ea=find(elementalChoices,raw.attack
   if(h.id!=="none"){const special=["heavy-impact","piercing-impact"].includes(h.id),part=special?"attackfx-hit-"+h.id:"hit-"+h.id,d=C.get(part,1);for(let i=0;i<o.count;i++){
    const ranged=["射撃","投擲","斬撃波"].includes(a.category),placement=comboPlacement(a,o.count,i,s.scale);
    const begin=a.part==="none"?0:i*step+a.duration*(placement?placement.approach:ranged?.82:a.category==="打撃"?.48:.55);
-   add(part,begin,begin+d.duration,special&&placement?placement.rotation:0,(a.part==="none"?1:.74)*(placement?.scale??s.scale),placement?placement.targetX:a.part==="none"?0:ranged?.50:a.category==="打撃"?.14:.04,placement?.targetY??0,placement?.opacity??1);
+   add(part,begin,sweptSwordTrials[a.id]?i*step+a.duration*sweptSwordTrials[a.id].oldPeak+d.duration:begin+d.duration,special&&placement?placement.rotation:0,(a.part==="none"?1:sweptSwordTrials[a.id]?sweptHitScale:.74)*(placement?.scale??s.scale),placement?placement.targetX:a.part==="none"?0:ranged?.50:a.category==="打撃"?.14:.04,placement?.targetY??0,placement?.opacity??1);
   }}
   if((a.id==="bomb"||a.id==="shot-blast")&&h.id==="none"){for(let i=0;i<o.count;i++){const placement=comboPlacement(a,o.count,i,s.scale),begin=i*step+a.duration*(placement?.approach??.8),x=placement?.targetX??.5,y=placement?.targetY??0;add("hit-ring",begin,begin+.40,0,s.scale,x,y);add("hit-dust",begin,begin+.65,0,s.scale,x,y);}}
   if(a.id==="blunt-crater"){for(let i=0;i<o.count;i++){const pos=comboPlacement(a,o.count,i,s.scale),begin=i*step+a.duration*pos.approach;add("attackfx-ground-crater",begin,begin+.72,0,s.scale*.82,pos.targetX,0);}}
   const name=a.name+(o.count>1?"・"+o.count+"連撃":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
   const c=C.create(duration,"SIDE");c.name=name;c.parts=split?parts.filter(p=>side==="hit"?p.partId!=="attackfx-"+depth.part:p.partId==="attackfx-"+depth.part):parts;const compiled=C.compile(c);
-  return {id:idFor(o),name,category:a.category,duration,color:a.id==="fang"?"#f1bb68":a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。"+(a.id==="fang"?(o.count===1?" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右へ一度だけ噛みつく。":" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右への噛みつきを連続して行う。"):sweptSwordTrials[a.id]?" 剣先・剣元の曲線から描く残像面の比較試作。":a.category==="斬撃"?" 中心発生・斬撃V2。":meleeBase[a.id]?" 中央ユニット基準・改修初版。":""),options:o,source:compiled.source,composition:compiled.composition};
+  const fitLimit=sweptTrialFitLimit(o);
+  const source=fitLimit===null?compiled.source:compiled.source.replace("p/=max(.1,uSize);","p/=max(.1,min(uSize,"+fl(fitLimit)+"));/* swept-trial-fit */");
+  return {id:idFor(o),name,category:a.category,duration,color:a.id==="fang"?"#f1bb68":a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。"+(a.id==="fang"?(o.count===1?" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右へ一度だけ噛みつく。":" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右への噛みつきを連続して行う。"):sweptSwordTrials[a.id]?" 剣の振り抜き・残像面の比較試作。枠内に収まるよう最大描画倍率を制限。":a.category==="斬撃"?" 中心発生・斬撃V2。":meleeBase[a.id]?" 中央ユニット基準・改修初版。":""),options:o,source,composition:compiled.composition};
  });
 }
-return {attacks,allAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement};
+return {attacks,allAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;
