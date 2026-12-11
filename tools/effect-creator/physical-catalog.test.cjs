@@ -104,10 +104,21 @@ assert.ok(tailSweepDef.body.includes("vec2(.62,-.25)"));
 assert.ok(P.build({attack:"tail-sweep",hit:"flash"}).source.includes("vec2(.62,.39)"));
 assert.ok(!P.build({attack:"tail",hit:"flash"}).source.includes("vec2(.62,.39)"));
 
-// Horizontal slash: expand the trace toward the unit's side, then hold and fade it in place.
-const horizontalTrail=P.definitions.find(d=>d.id==="attackfx-melee-slash-horizontal").body;
-assert.ok(horizontalTrail.includes("float a0=1.65,a1=-.22"));
-assert.ok(horizontalTrail.includes("float sweep=smoothstep(.15,.58,q)"));
-assert.ok(horizontalTrail.includes("1.-smoothstep(.72,1.,q)"));
-assert.ok(horizontalTrail.includes("vec2(.95,.43)"));
-assert.ok(P.build({attack:"horizontal",count:4,hit:"flash"}).source.includes("float a0=1.65,a1=-.22"));
+// Basic sword trails: three projections reuse the same swept-blade logic.
+// A passed angle remains in place until the oldest portion is erased.
+for(const [id,projection,start,end,peak] of [
+ ["slash","vec2(0.910,0.780)","0.950","-0.580","0.600"],
+ ["horizontal","vec2(0.950,0.430)","1.650","-0.220","0.580"],
+ ["vertical","vec2(0.690,0.940)","1.400","-1.040","0.630"]
+]){
+ const body=P.definitions.find(d=>d.id==="attackfx-melee-slash-"+id).body;
+ assert.ok(body.includes(projection));
+ assert.ok(body.includes("float along=(ang-"+start+")/("+end+"-"+start+");"));
+ assert.ok(body.includes("float head=smoothstep(.12,"+peak+",q);"));
+ assert.ok(body.includes("float tail=head*.97*smoothstep(.70,1.,q);"));
+ assert.ok(body.includes("float inside=radius-rr;"));
+ assert.ok(body.includes("float face=smoothstep(-.006,.010,inside)"));
+ assert.ok(P.build({attack:id,count:4,hit:"flash"}).source.includes(projection));
+ const a=P.attacks.find(a=>a.id===id), v=P.comboPlacement(a,1,0,1);
+ assert.equal(v.approach,Number(peak));
+}
