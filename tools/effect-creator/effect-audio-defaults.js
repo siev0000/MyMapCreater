@@ -2,6 +2,7 @@
 const EffectAudioDefaults=(()=>{
 const attackSounds={
  slash:"slash",horizontal:"slash","horizontal-ggst":"slash","horizontal-samurai":"slash-fast",vertical:"slash-heavy",cross:"slash-fast",spin:"slash",
+ "brush-vertical":"slash-heavy","brush-diagonal":"slash-fast","brush-reverse":"slash-fast","brush-fast":"slash-fast","brush-combo":"slash-fast",
  "slash-thin":"slash-fast","slash-heavy":"slash-heavy","slash-draw":"slash-fast","slash-combo":"slash-combo","slash-arc":"slash","slash-reverse":"slash","slash-cross-heavy":"slash-heavy","slash-charge":"slash-heavy",
  thrust:"thrust",pierce:"pierce","thrust-quick":"thrust","thrust-heavy":"pierce","thrust-drill":"pierce","thrust-multi":"thrust","thrust-drill-multi":"pierce",
  blunt:"punch",smash:"smash",upper:"punch",shock:"shock","blunt-light":"punch","blunt-heavy":"smash","blunt-recoil":"impact","blunt-solid":"impact","blunt-explode":"explosion","blunt-crater":"smash","blunt-hammer":"smash",

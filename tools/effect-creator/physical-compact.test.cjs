@@ -26,3 +26,16 @@ controls.physicalShape.disabled=true;step(1,"physicalShape");assert.equal(contro
 controls.physicalShape.disabled=false;make(true)(1,"physicalShape");assert.equal(controls.physicalShape.selectedIndex,3);
 assert.equal(updates,5);assert.equal(loads,5);
 console.log("physical compact picker checks passed");
+
+// Physical color inputs are the original live controls; moving back restores their original position.
+const Layout=require("./effect-layout.js");
+assert.ok(html.includes('id="physicalColorFields"'));
+assert.equal(html.split('id="extColor"').length,2);assert.equal(html.split('id="extCore"').length,2);
+function host(){return {children:[],insertBefore(node,before){if(node.parentElement)node.parentElement.children.splice(node.parentElement.children.indexOf(node),1);const at=before?this.children.indexOf(before):this.children.length;this.children.splice(at,0,node);node.parentElement=this;}};}
+const fields=host(),physicalFields=host(),colorLabel={},coreLabel={},mixLabel={};
+for(const node of [colorLabel,coreLabel,mixLabel])fields.insertBefore(node,null);
+const color={parentElement:colorLabel,value:"#13579b"},core={parentElement:coreLabel,value:"#fedcba"},mix={parentElement:mixLabel};
+const fake={getElementById:id=>({extFields:fields,physicalColorFields:physicalFields,extColor:color,extCore:core,extAuraMix:mix})[id]};
+Layout.movePhysicalColors(fake,true);assert.deepEqual(physicalFields.children,[colorLabel,coreLabel]);assert.equal(color.value,"#13579b");assert.equal(core.value,"#fedcba");
+Layout.movePhysicalColors(fake,true);assert.equal(physicalFields.children.length,2);
+Layout.movePhysicalColors(fake,false);assert.deepEqual(fields.children,[colorLabel,coreLabel,mixLabel]);assert.equal(physicalFields.children.length,0);

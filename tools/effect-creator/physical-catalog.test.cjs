@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,99);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
+assert.equal(P.attacks.length,104);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
 
 assert.equal(P.hits.length,8);
 for(const attack of ["blunt","smash","upper","shock"]){const r=P.build({attack,count:4});assert.equal(r.composition.parts.length,4);assert.ok(r.source.includes("float rush="));}
@@ -68,7 +68,7 @@ assert.ok(P.build({attack:"dash-blunt-spiral"}).source.includes("float cx=mix(.1
 // All new slash parts are rooted at the unit center; hit anchors match the same transform.
 for(const a of P.attacks.filter(a=>a.category==="斬撃"))for(const strength of P.strengths)for(let count=1;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count;
- for(let i=0;i<n;i++){const p=r.composition.parts[i],v=P.comboPlacement(a,n,i,strength.scale),hit=r.composition.parts[n+i];assert.equal(p.x,0);assert.equal(p.y,0);assert.equal(p.endX,0);assert.equal(p.endY,0);const origin=a.id==="dash-slash-flash"?-.45:0,rad=p.rotation*Math.PI/180;assert.ok(Math.abs(v.originX-origin*p.scale*Math.cos(rad))<.001);assert.ok(Math.abs(v.originY-origin*p.scale*Math.sin(rad))<.001);assert.equal(p.partId,"attackfx-melee-slash-"+a.id);assert.ok(Math.abs(hit.x-v.targetX)<.001&&Math.abs(hit.y-v.targetY)<.001);assert.ok(Math.abs(hit.start-p.start-a.duration*v.approach)<.002);}
+ for(let i=0;i<n;i++){const p=r.composition.parts[i],v=P.comboPlacement(a,n,i,strength.scale),hit=r.composition.parts[n+i];assert.equal(p.x,0);assert.equal(p.y,0);assert.equal(p.endX,0);assert.equal(p.endY,0);const origin=a.id==="dash-slash-flash"?-.45:0,rad=p.rotation*Math.PI/180;assert.ok(Math.abs(v.originX-origin*p.scale*Math.cos(rad))<.001);assert.ok(Math.abs(v.originY-origin*p.scale*Math.sin(rad))<.001);assert.equal(p.partId,"attackfx-melee-slash-"+(a.id.startsWith("brush-")?"horizontal-samurai":a.id));assert.ok(Math.abs(hit.x-v.targetX)<.001&&Math.abs(hit.y-v.targetY)<.001);assert.ok(Math.abs(hit.start-p.start-a.duration*v.approach)<.002);}
  assert.ok(r.source.includes(a.id==="dash-slash-flash"?"length(p-vec2(origin,0.))":"length(p)"));
 }
 
@@ -156,3 +156,26 @@ for(const id of ["horizontal-ggst","horizontal-samurai"])for(const h of P.hits)f
  }
 }
 assert.equal(P.sweptTrialFitLimit({attack:"horizontal"}),null);
+
+// The approved horizontal brush remains the only component used by its five new derivatives.
+for(const id of ["brush-vertical","brush-diagonal","brush-reverse","brush-fast","brush-combo"])for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){
+ const o={attack:id,hit:h.id,strength:s.id,count},r=P.build(o),limit=P.sweptTrialFitLimit(o),n=r.options.count;
+ assert.deepEqual(P.fromId(r.id),r.options);
+ assert.equal(n,id==="brush-combo"?Math.max(3,count):count);
+ assert.ok(r.source.includes("/* swept-trial-fit */"));
+ assert.ok(r.source.includes("min(uSize,"+limit.toFixed(3)+")"));
+ for(let i=0;i<n;i++){
+  const part=r.composition.parts[i],a=P.attacks.find(a=>a.id===id),v=P.comboPlacement(a,n,i,s.scale);
+  assert.equal(part.partId,"attackfx-melee-slash-horizontal-samurai");
+  assert.ok(.72*part.scale*limit<=.901);
+  assert.equal(!!part.flipY,id==="brush-reverse"||id==="brush-combo"&&i%2===1);
+  assert.ok(v.targetX>0);
+  if(h.id!=="none"){
+   const hit=r.composition.parts[n+i];
+   assert.ok(Math.abs(hit.x-v.targetX)<.001&&Math.abs(hit.y-v.targetY)<.001);
+   assert.ok(Math.abs(hit.start-part.start-a.duration*v.approach)<.002);
+  }
+ }
+}
+assert.equal(P.build({attack:"brush-combo"}).options.count,3);
+assert.ok(P.build({attack:"brush-fast"}).duration<P.build({attack:"horizontal-samurai"}).duration);
