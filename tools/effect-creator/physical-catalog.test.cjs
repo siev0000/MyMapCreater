@@ -46,7 +46,7 @@ for(const attack of ["bomb","shot-blast"]){const r=P.build({attack,count:4});for
 
 const addedIds=["slash-combo","slash-arc","slash-reverse","slash-cross-heavy","slash-charge","thrust-multi","thrust-drill-multi","blunt-solid","blunt-explode","blunt-crater","blunt-hammer","shot-laser","claw-combo","counter-fire"];
 for(const id of addedIds){const a=P.attacks.find(a=>a.id===id);assert.ok(a);const r=P.build({attack:id,hit:"flash"});assert.ok(r.source.includes("part_attackfx_"+(a.category==="斬撃"?"melee-slash-"+a.id:a.category==="刺突"?"melee-thrust-"+a.id:a.part).replace(/-/g,"_")+"_v1"));const v=P.comboPlacement(a,1,0,1);assert.ok(v&&Math.abs(r.composition.parts[1].x-v.targetX)<.001);}
-const crater=P.build({attack:"blunt-crater",count:4});assert.equal(crater.composition.parts.filter(p=>p.partId==="attackfx-ground-crater"&&p.rotation===0).length,4);
+const crater=P.build({attack:"blunt-crater",hit:"ring",count:4});assert.equal(crater.composition.parts.filter(p=>p.partId==="attackfx-ground-crater"&&p.rotation===0).length,4);
 
 for(const id of ["claw","fang","tail","tail-sweep","charge","wing","wing-flap","claw-heavy","claw-combo"]){const a=P.attacks.find(a=>a.id===id);assert.equal(a.category,"特殊攻撃");for(const strength of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:id,count,strength:strength.id,hit:"flash"});assert.equal(r.composition.parts.length,count*2);for(let i=0;i<count;i++){const v=P.comboPlacement(a,count,i,strength.scale),p=r.composition.parts[i],h=r.composition.parts[count+i];assert.equal(p.partId,a.id==="charge"?"attackfx-melee-charge-sustain":"attackfx-"+a.part);assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);assert.ok(Math.cos(p.rotation*Math.PI/180)>0);}}}
 
@@ -267,3 +267,7 @@ for(const id of thrustIIIds)for(const [style,peak] of [["base",0.42],["rebuild-s
 
 // No separate center stripe in the standard straight thrust.
 {const part=P.definitions.find(d=>d.id==="attackfx-melee-thrust-ii-trial-rebuild-standard");assert.ok(!part.body.includes("spine"));assert.ok(part.body.includes("float light=sat(.12+rim*.72)"));assert.ok(part.body.includes("float alpha=sat(face*.69+rim*.32)*life*e"));}
+
+// Blunt attack body does not bake in contact VFX; only selected hit adds a hit part.
+for(const a of P.attacks.filter(a=>a.category==="打撃"))for(const strength of P.strengths)for(let count=1;count<=4;count++){const o={attack:a.id,strength:strength.id,count};const no=P.build({...o,hit:"none"});assert.equal(no.composition.parts.length,count);assert.ok(no.composition.parts.every(p=>!p.partId.startsWith("hit-")&&!p.partId.startsWith("attackfx-hit-")&&p.partId!=="attackfx-ground-crater"));for(const hit of P.hits.filter(h=>h.id!=="none")){const yes=P.build({...o,hit:hit.id});assert.equal(yes.composition.parts.filter(p=>p.partId===(["heavy-impact","piercing-impact"].includes(hit.id)?"attackfx-hit-":"hit-")+hit.id).length,count);assert.deepEqual(yes.composition.parts.slice(0,count),no.composition.parts);}}
+for(const id of ["melee-blunt-center","melee-blunt-scoop","melee-blunt-spiral-flight",...P.attacks.filter(a=>a.category==="打撃"&&a.part.startsWith("impact-")).map(a=>a.part)]){const body=P.definitions.find(d=>d.id==="attackfx-"+id).body;assert.ok(!/\b(?:burst|sparks?|ring|smoke|flash)\b/.test(body),id);}
