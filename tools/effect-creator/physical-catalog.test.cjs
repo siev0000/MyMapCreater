@@ -231,13 +231,15 @@ assert.ok(P.brushRecipePlan({attack:"brush-return"})[1].start>P.brushRecipePlan(
 // Thrust II recipes: one new component, no changes to the original thrusts.
 const thrustIIIds=["thrust-ii","thrust-ii-fan","thrust-ii-converge","thrust-ii-dual","thrust-ii-cross","thrust-ii-flurry","thrust-ii-wave","thrust-ii-slice","thrust-ii-rise","thrust-ii-dive","thrust-ii-compress","thrust-ii-burst","thrust-ii-charge"];
 assert.equal(P.pickerAttacks("刺突").length,9);
-assert.deepEqual(P.pickerAttacks("刺突Ⅱ").map(a=>a.id),thrustIIIds);
-for(const id of thrustIIIds)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){
+const thrustTrialIds=["thrust-ii-trial-brush","thrust-ii-trial-blade","thrust-ii-trial-air","thrust-ii-trial-needle","thrust-ii-trial-ribbon","thrust-ii-trial-wedge","thrust-ii-trial-shards","thrust-ii-trial-pulse"];
+assert.deepEqual(P.pickerAttacks("刺突Ⅱ").map(a=>a.id).filter(id=>!thrustTrialIds.includes(id)),thrustIIIds);
+assert.deepEqual(P.pickerAttacks("刺突Ⅱ").map(a=>a.id).filter(id=>thrustTrialIds.includes(id)),thrustTrialIds);
+for(const id of thrustIIIds.concat(thrustTrialIds))for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){
  const o={attack:id,hit:h.id,strength:s.id,count},r=P.build(o),plan=P.thrustRecipePlan(o),contacts=plan.filter(p=>p.contact),fit=P.sweptTrialFitLimit(o);
  assert.deepEqual(P.fromId(r.id),r.options);assert.equal(contacts.length,r.options.count);
  assert.equal(r.composition.parts.length,plan.length+(h.id==="none"?0:contacts.length));
  assert.ok(r.source.includes("/* swept-trial-fit */")&&r.duration<=5&&r.source.length<=100000);
- for(let i=0;i<plan.length;i++){const p=plan[i],v=r.composition.parts[i];assert.equal(v.partId,p.partId);assert.ok(Math.abs(v.start-p.start)<.001&&Math.abs(v.end-p.end)<.001);if(p.partId==="attackfx-melee-thrust-ii"){assert.ok(p.targetX>p.originX);assert.ok(P.thrustIIVisualBound(p)*fit<=.901);}}
+ for(let i=0;i<plan.length;i++){const p=plan[i],v=r.composition.parts[i];assert.equal(v.partId,p.partId);assert.ok(Math.abs(v.start-p.start)<.001&&Math.abs(v.end-p.end)<.001);if(p.partId.startsWith("attackfx-melee-thrust-ii")){assert.ok(p.targetX>p.originX);assert.ok(P.thrustIIVisualBound(p)*fit<=.901);}}
  if(h.id!=="none")for(let i=0;i<contacts.length;i++){const p=contacts[i],v=r.composition.parts[plan.length+i];assert.ok(Math.abs(v.start-p.contactTime)<.001&&Math.abs(v.x-p.targetX)<.001&&Math.abs(v.y-p.targetY)<.001);}
 }
 assert.equal(P.thrustRecipePlan({attack:"thrust-ii-fan"}).length,3);
@@ -248,3 +250,5 @@ assert.equal(P.thrustRecipePlan({attack:"thrust-ii-slice"}).filter(p=>p.partId==
 
 assert.ok(P.thrustRecipePlan({attack:"thrust-ii"})[0].originX<=-.9);
 assert.ok(P.thrustRecipePlan({attack:"thrust-ii"})[0].targetX>=.9);
+
+for(const id of thrustTrialIds){const r=P.build({attack:id,hit:"none",count:1});assert.equal(r.composition.parts[0].partId,"attackfx-melee-"+id);}
