@@ -255,3 +255,6 @@ assert.ok(P.thrustRecipePlan({attack:"thrust-ii"})[0].targetX>=.9);
 for(const id of thrustTrialIds){const r=P.build({attack:id,hit:"none",count:1});assert.equal(r.composition.parts[0].partId,"attackfx-melee-"+id);}
 
 for(const id of thrustIIIds)for(const style of P.thrustStyles){const r=P.build({attack:id,thrustStyle:style.id,hit:"none"});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.composition.parts.some(p=>p.partId===(style.id==="base"?"attackfx-melee-thrust-ii":"attackfx-melee-thrust-ii-trial-"+style.id)));}
+
+// New independent thrust motion trials; old style IDs remain valid.
+for(const [style,peak] of [["sweep-new",0.2],["flash-new",0.2],["compress-new",0.43],["pressure-new",0.32],["fracture-new",0.2],["follow-new",0.26]]){for(const hit of P.hits)for(const strength of P.strengths)for(let count=1;count<=4;count++){const o={attack:"thrust-ii",thrustStyle:style,hit:hit.id,strength:strength.id,count};const result=P.build(o);assert.deepEqual(P.fromId(result.id),result.options);for(const part of P.thrustRecipePlan(o).filter(p=>p.contact))assert.ok(Math.abs(part.contactTime-part.start-(part.end-part.start)*peak)<1e-8);}}
