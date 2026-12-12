@@ -20,6 +20,14 @@ function tracks(record,physical,duration=record?.duration){
  const o=record.options,a=physical.attacks.find(x=>x.id===o.attack),s=physical.strengths.find(x=>x.id===o.strength);if(!a||!s)return [];
  const step=a.category==="打撃"?.22:a.category==="射撃"?.14:.18,scale=duration/record.duration,volume=o.strength==="light"?.48:o.strength==="heavy"?.85:.65,out=[];
  const add=(id,start,gain)=>{if(!id)return;start=Math.max(0,start*scale);if(start>=duration)return;out.push({id:"synth:"+id,start,end:duration,volume:gain,rate:o.strength==="light"?1.12:o.strength==="heavy"?.88:1,loop:false})};
+ const thrustPlan=physical.thrustRecipePlan?.(o);
+ if(thrustPlan){
+  for(const p of thrustPlan){
+   if(p.sound)add(p.sound,p.start,volume);
+   if(p.contact&&o.hit!=="none")add(hitSounds[o.hit],p.contactTime,volume*.72);
+  }
+  return out.sort((a,b)=>a.start-b.start).slice(0,16);
+ }
  const brushPlan=physical.brushRecipePlan?.(o);
  if(brushPlan){
   for(const p of brushPlan.filter(p=>p.contact)){

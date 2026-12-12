@@ -10,6 +10,19 @@ const attacks=[
 ["brush-combo","斬撃","三連斬り・筆一閃","melee-slash-horizontal-samurai",0,0.24],
 ["vertical","斬撃","縦斬り","physical-slash",58,.34],["cross","斬撃","十字斬り","physical-slash",0,.34],["spin","斬撃","回転斬り","spin",0,.48],
 ["thrust","刺突","直線突き","physical-thrust",0,.34],["pierce","刺突","貫通突き","pierce",0,.4],
+ ["thrust-ii","刺突Ⅱ","直線突きⅡ","melee-thrust-ii",0,0.34],
+ ["thrust-ii-fan","刺突Ⅱ","扇状刺突","melee-thrust-ii",0,0.34],
+ ["thrust-ii-converge","刺突Ⅱ","収束刺突","melee-thrust-ii",0,0.34],
+ ["thrust-ii-dual","刺突Ⅱ","双槍刺突","melee-thrust-ii",0,0.34],
+ ["thrust-ii-cross","刺突Ⅱ","交差刺突","melee-thrust-ii",0,0.34],
+ ["thrust-ii-flurry","刺突Ⅱ","乱舞刺突","melee-thrust-ii",0,0.24],
+ ["thrust-ii-wave","刺突Ⅱ","波状刺突","melee-thrust-ii",0,0.3],
+ ["thrust-ii-slice","刺突Ⅱ","切裂き刺突","melee-thrust-ii",0,0.34],
+ ["thrust-ii-rise","刺突Ⅱ","掬い突き","melee-thrust-ii",0,0.34],
+ ["thrust-ii-dive","刺突Ⅱ","飛び込み突き","melee-thrust-ii",0,0.34],
+ ["thrust-ii-compress","刺突Ⅱ","圧縮刺突","melee-thrust-ii",0,0.3],
+ ["thrust-ii-burst","刺突Ⅱ","炸裂刺突","melee-thrust-ii",0,0.34],
+ ["thrust-ii-charge","刺突Ⅱ","溜め貫通突き","melee-thrust-ii",0,0.42],
 ["blunt","打撃","殴打","impact-punch",0,.42],["smash","打撃","叩きつけ","impact-smash",-38,.54],["upper","打撃","振り上げ","impact-upper",38,.54],["shock","打撃","衝撃波","impact-shock",0,.50],
 ["arrow","射撃","矢","arrow",0,.44],["bullet","射撃","銃弾","bullet",0,.30],["scatter","射撃","散弾","scatter",0,.34],["rapid","射撃","連射","bullet",0,.30],["cannon","射撃","砲撃","cannon",0,.54],
 ["knife","投擲","投げナイフ","knife",0,.50],["javelin","投擲","投げ槍","javelin",0,.56],["stone","投擲","投石","stone",0,.65],["bomb","投擲","爆弾","bomb",0,.72],
@@ -541,6 +554,7 @@ function sweptContact(style){
 const sweptHitRadius={none:0,flash:.85,sparks:.88,ring:.75,dust:.62,critical:.78,"heavy-impact":1.15,"piercing-impact":1.50};
 const sweptHitScale=.29;
 function sweptTrialFitLimit(raw){
+ const thrustPlan=thrustRecipePlan(raw);if(thrustPlan)return thrustRecipeFit(raw,thrustPlan);
  const plan=brushRecipePlan(raw);if(plan)return brushRecipeFit(raw,plan);
  const style=sweptStyle(raw?.attack);if(!style)return null;
  const s=strengths.find(x=>x.id===raw.strength)||strengths[1];
@@ -554,6 +568,85 @@ for(const [id,style] of Object.entries(sweptSwordTrials)){
  meleeBase[id]={part,contact:sweptContact(style),kind:"swept"};
 }
 for(const id of Object.keys(brushVariants))meleeBase[id]={...meleeBase["horizontal-samurai"]};
+// Thrust II: a single reusable thrust component; all variants are placement/time recipes.
+// Reference: thrust-comparison-v2.html single thrust (extension, tip extinguishes, rear advances).
+const thrustIIPart="attackfx-melee-thrust-ii",thrustIIRoot=.08,thrustIITip=.80,thrustIIPeak=.20;
+const thrustIIMinimums={"thrust-ii-fan":3,"thrust-ii-converge":3,"thrust-ii-dual":2,"thrust-ii-cross":2,"thrust-ii-flurry":4,"thrust-ii-wave":3};
+function isThrustII(id){return id==="thrust-ii"||typeof id==="string"&&id.startsWith("thrust-ii-");}
+function thrustRecipeMinimum(id){return thrustIIMinimums[id]||1;}
+function recipeMinimum(id){return Math.max(brushRecipeMinimum(id),thrustRecipeMinimum(id));}
+function thrustRecipePlan(raw){
+ if(!isThrustII(raw?.attack)||!attacks.some(a=>a.id===raw.attack))return null;
+ const o=options(raw),a=find(attacks,o.attack),s=find(strengths,o.strength),out=[],n=o.count,kind=o.attack.slice("thrust-ii".length);
+ const point=(x,y,angle,scale,localX,localY=0)=>{const rad=angle*Math.PI/180;return [x+scale*(localX*Math.cos(rad)-localY*Math.sin(rad)),y+scale*(localX*Math.sin(rad)+localY*Math.cos(rad))];};
+ function add({angle=0,x=0,y=0,scale=1,start=0,d=a.duration,opacity=1,contact=true,sound=contact?"thrust":null,partId=thrustIIPart,anchor=null,target=null}){
+  const z=scale*s.scale,rad=angle*Math.PI/180;
+  let px=x*s.scale,py=y*s.scale;
+  if(anchor){px=anchor[0]*s.scale-z*thrustIIRoot*Math.cos(rad);py=anchor[1]*s.scale-z*thrustIIRoot*Math.sin(rad);}
+  if(target){px=target[0]*s.scale-z*thrustIITip*Math.cos(rad);py=target[1]*s.scale-z*thrustIITip*Math.sin(rad);}
+  const [tx,ty]=point(px,py,angle,z,thrustIITip),[ox,oy]=point(px,py,angle,z,thrustIIRoot);
+  out.push({partId,start,end:start+d,rotation:angle,scale:z,x:px,y:py,opacity,contact,sound,contactTime:start+d*thrustIIPeak,targetX:tx,targetY:ty,originX:ox,originY:oy});
+  return out[out.length-1];
+ }
+ for(let i=0;i<n;i++){
+  const k=n===1?0:2*i/(n-1)-1,pattern=impactPatterns[n][i],begin=i*.18;
+  if(kind==="-fan"){add({angle:k*25,anchor:[.08,0],start:i*.018});continue;}
+  if(kind==="-converge"){add({angle:k*24,target:[.78,0],start:i*.018});continue;}
+  if(kind==="-dual"){add({anchor:[.08,(i%2===0?.13:-.13)],start:Math.floor(i/2)*.20+i%2*.012});continue;}
+  if(kind==="-cross"){add({angle:i%2===0?-30:30,anchor:[.08,i%2===0?.18:-.18],start:Math.floor(i/2)*.20+i%2*.022});continue;}
+  if(kind==="-flurry"){add({angle:[-21,18,-8,12][i],anchor:[.08,[.08,-.10,.14,-.04][i]],start:i*.078,scale:[.9,1,.92,1.08][i]});continue;}
+  if(kind==="-wave"){add({angle:0,anchor:[.08,Math.sin(k*Math.PI/2)*.22],start:i*.115,scale:.90+i*.045});continue;}
+  if(kind==="-rise"){add({angle:32+pattern[2]*.20,anchor:[.05,-.22],start:begin});continue;}
+  if(kind==="-dive"){add({angle:-32+pattern[2]*.20,anchor:[.05,.22],start:begin});continue;}
+  if(kind==="-slice"){add({angle:pattern[2]*.35,y:pattern[1]*.28,start:i*.33});add({partId:"attackfx-melee-slash-horizontal-samurai",angle:-35,x:.12,y:pattern[1]*.28,scale:.85,start:i*.33+.105,d:.26,contact:false,sound:"slash-fast"});continue;}
+  if(kind==="-compress"||kind==="-charge"){
+   const charge=kind==="-charge",b=i*(charge?.68:.43),wait=charge?.36:.14;
+   // Short converging accents use the same thrust; the full stroke releases afterwards.
+   for(const side of [-1,1])add({angle:side*48,target:[.14,pattern[1]*.25],scale:charge?.32:.24,start:b+(charge?.07:0),d:charge?.33:.18,opacity:charge?.72:.55,contact:false});
+   add({angle:pattern[2]*.25,y:pattern[1]*.25,start:b+wait,scale:charge?1.12:1});continue;
+  }
+  if(kind==="-burst"){
+   const p=add({angle:pattern[2]*.28,y:pattern[1]*.25,start:i*.34});
+   for(const angle of [-28,0,28])add({angle:p.rotation+angle,anchor:[p.targetX/s.scale,p.targetY/s.scale],scale:.22,d:.17,start:p.contactTime+.035,opacity:.70,contact:false});
+   continue;
+  }
+  add({angle:pattern[2]*.55,y:pattern[1]*.35,start:begin});
+ }
+ return out;
+}
+function thrustRecipeFit(raw,plan){
+ const o=options(raw),radius=sweptHitRadius[o.hit]??0;let bound=0;
+ for(const p of plan){
+  const shape=p.partId===thrustIIPart?Math.max(Math.hypot(p.originX,p.originY),Math.hypot(p.targetX,p.targetY))+.085*p.scale:Math.hypot(p.x,p.y)+.72*p.scale;
+  bound=Math.max(bound,shape);
+  if(p.contact&&radius)bound=Math.max(bound,Math.hypot(p.targetX,p.targetY)+sweptHitScale*radius*p.scale);
+ }
+ return Math.floor(.90/bound*1000)/1000;
+}
+function buildThrustRecipe(raw){
+ const o=options(raw),a=find(attacks,o.attack),h=find(hits,o.hit),s=find(strengths,o.strength),plan=thrustRecipePlan(o);
+ const special=["heavy-impact","piercing-impact"].includes(h.id),hitId=special?"attackfx-hit-"+h.id:"hit-"+h.id;
+ const needed=new Set(plan.map(p=>p.partId));if(special)needed.add(hitId);
+ return C.withDefinitions(definitions.filter(d=>needed.has(d.id)),()=>{
+  const ms=n=>Math.round(n*1000)/1000,parts=[];
+  function add(partId,start,end,p){
+   const v=C.instance(partId,"p"+parts.length,ms(start),ms(end),1);
+   v.x=v.endX=p.x;v.y=v.endY=p.y;v.rotation=p.rotation;v.scale=p.scale;v.opacity=p.opacity;
+   if("powerScale" in v.params)v.params.powerScale=s.power;
+   parts.push(v);
+  }
+  for(const p of plan)add(p.partId,p.start,p.end,p);
+  if(h.id!=="none")for(const p of plan.filter(p=>p.contact)){
+   add(hitId,p.contactTime,p.contactTime+C.get(hitId,1).duration,{x:p.targetX,y:p.targetY,scale:p.scale*sweptHitScale,rotation:special?p.rotation:0,opacity:1});
+  }
+  const duration=Math.max(.2,...parts.map(p=>p.end)),name=a.name+(o.count>1?"・"+o.count+"回":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
+  const c=C.create(duration,"SIDE");c.name=name;c.parts=parts;
+  const compiled=C.compile(c),fit=thrustRecipeFit(o,plan),source=compiled.source.replace("p/=max(.1,uSize);","p/=max(.1,min(uSize,"+fl(fit)+"));/* swept-trial-fit */");
+  return {id:idFor(o),name,category:a.category,duration,color:"#d8e3ec",note:"物理攻撃・刺突Ⅱ / 共通刺突部品の配置・時間差合成。左から右への攻撃。枠内倍率制限。",options:o,source,composition:compiled.composition};
+ });
+}
+
+ bodies["melee-thrust-ii"]="// Shared thrust II, adapted from the existing V2 motion, with finite support.\n// Fast extension at fixed grip; tip stops, flash extinguishes first, rear shrinks forward.\nfloat root=.08,tip=.80;\nfloat grow=smoothstep(.015,.20,q);\nfloat head=mix(root,tip,grow);\nfloat rear=mix(root,tip-.006,smoothstep(.25,.93,q));\nfloat u=sat((p.x-rear)/max(.002,head-rear));\nfloat mask=smoothstep(rear,rear+.018,p.x)*(1.-smoothstep(head-.014,head,p.x))*smoothstep(.01,.08,grow);\nfloat taper=pow(max(0.,1.-u),.72);\nfloat width=.008+.048*taper;\nfloat fade=1.-smoothstep(.24,.94,q);\nfloat blade=(1.-smoothstep(width*.22,width,abs(p.y)))*mask*fade;\nfloat core=(1.-smoothstep(.002,.010+.004*taper,abs(p.y)))*mask*fade;\nfloat streak=0.;\nfor(int j=0;j<5;j++){\n float k=float(j)-2.;\n float yy=k*.019*taper;\n streak=max(streak,(1.-smoothstep(.002,.005,abs(p.y-yy)))*mask*fade*(.36+.12*abs(k)));\n}\nfloat glow=(1.-smoothstep(.012, .044,length((p-vec2(head,0.))/vec2(1.,.70))))*smoothstep(.05,.20,q)*(1.-smoothstep(.20,.36,q));\nfloat alpha=sat((blade*.88+core*.55+streak*.30+glow)*e);\nvec3 col=mix(uColor,uCore,sat(core+.2*blade));\ncol=mix(col,mix(uCore,vec3(1.),.75),sat(glow));\nreturn vec4(col,alpha);";
 // Unit-relative thrusts: visible blade grows from its grip; no detached projectile.
 const meleeThrustSpecs={
  thrust:[.10,.87,.105,.60,0,1,.06],
@@ -656,13 +749,13 @@ function elementalBuild(o,a){
  return {id:idFor(o),name:c.name,category:a.category,duration:c.duration,color:"#ff8634",note:"物理攻撃・"+a.category+" / "+a.name+" / "+(a.burstOnly?blastShapes[o.blastShape]:(o.breathType?C.breathTypes.find(t=>t.id===o.breathType).name:elementalShapes[o.shapeMode])+(o.impact?" ＋ "+blastShapes[o.blastShape]+"着弾炸裂":""))+"。横視点・制作試作。部品制作と共通GLSL。"+((o.displayProfile==="game128-attribute-v29"&&(o.breathType!=="spit"||a.series==="ice")||["game128-edge","game128-flow","game128-line","game128-wide","game128-element-flow","game128-wind-stack","game128-wind-axis","game128-wind-turbulence","game128-wind-drill","game128-wind-dense-drill","game128-wind-vortex-drill","game128-wind-rapid-drill","game128-wind-pulse-drill","game128-wind-distinct-drill","game128-wind-ragged-drill","game128-spiral-line","game128-ring-line"].includes(o.displayProfile)||["game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile)&&o.breathType!=="spit")?" "+C.breathEdgeLabel(o.breathType)+(o.impact?"／炸裂は独立部品（合成枠外可）":""):(["game128-attribute-v29","game128","game128-wind-disk","game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile))?" "+C.breathGameLabel(o.breathType):""),options:o,source:r.source,composition:r.composition,...((o.displayProfile==="game128-attribute-v29"&&(o.breathType!=="spit"||a.series==="ice")||["game128-edge","game128-flow","game128-line","game128-wide","game128-element-flow","game128-wind-stack","game128-wind-axis","game128-wind-turbulence","game128-wind-drill","game128-wind-dense-drill","game128-wind-vortex-drill","game128-wind-rapid-drill","game128-wind-pulse-drill","game128-wind-distinct-drill","game128-wind-ragged-drill","game128-spiral-line","game128-ring-line"].includes(o.displayProfile)||["game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile)&&o.breathType!=="spit")?{gameDisplay:C.breathEdgeInfo(o.breathType)}:(["game128-attribute-v29","game128","game128-wind-disk","game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile))?{gameDisplay:C.breathGameInfo(o.breathType)}:{})};
 }
 
-function options(raw={}){const ea=find(elementalChoices,raw.attack);if(ea)return elementalOptions(raw,ea);const a=find(attacks,raw.attack)||attacks[0],h=find(hits,raw.hit)||hits[0],s=find(strengths,raw.strength)||strengths[1];let count=Math.max(1,Math.min(4,Math.round(Number(raw.count)||1)));if(a.id==="rapid")count=Math.max(2,count);if(a.id==="brush-combo")count=Math.max(3,count);if(brushRecipes[a.id])count=Math.max(brushRecipeMinimum(a.id),count);if(a.id==="cross")count=2;if(a.id==="hit-only")count=1;return {attack:a.id,hit:a.id==="hit-only"&&h.id==="none"?"flash":h.id,strength:s.id,count};}
+function options(raw={}){const ea=find(elementalChoices,raw.attack);if(ea)return elementalOptions(raw,ea);const a=find(attacks,raw.attack)||attacks[0],h=find(hits,raw.hit)||hits[0],s=find(strengths,raw.strength)||strengths[1];let count=Math.max(1,Math.min(4,Math.round(Number(raw.count)||1)));if(a.id==="rapid")count=Math.max(2,count);if(a.id==="brush-combo")count=Math.max(3,count);if(brushRecipes[a.id]||isThrustII(a.id))count=Math.max(recipeMinimum(a.id),count);if(a.id==="cross")count=2;if(a.id==="hit-only")count=1;return {attack:a.id,hit:a.id==="hit-only"&&h.id==="none"?"flash":h.id,strength:s.id,count};}
 function idFor(raw){const o=options(raw);if(o.breathType)return [o.displayProfile==="game128-attribute-v29"?"physical-breath-v29":o.displayProfile==="game128-ring-line"?"physical-breath-v28":o.displayProfile==="game128-spiral-line"?"physical-breath-v27":o.displayProfile==="game128-wind-ragged-drill"?"physical-breath-v26":o.displayProfile==="game128-wind-distinct-drill"?"physical-breath-v25":o.displayProfile==="game128-wind-pulse-drill"?"physical-breath-v24":o.displayProfile==="game128-wind-rapid-drill"?"physical-breath-v23":o.displayProfile==="game128-wind-vortex-drill"?"physical-breath-v22":o.displayProfile==="game128-wind-dense-drill"?"physical-breath-v21":o.displayProfile==="game128-wind-drill"?"physical-breath-v20":o.displayProfile==="game128-wind-turbulence"?"physical-breath-v19":o.displayProfile==="game128-wind-axis"?"physical-breath-v18":o.displayProfile==="game128-wind-stack"?"physical-breath-v17":o.displayProfile==="game128-wind-disk"?"physical-breath-v16":o.displayProfile==="game128-tip-lightning"?"physical-breath-v15":o.displayProfile==="game128-scaled-lightning"?"physical-breath-v14":o.displayProfile==="game128-peripheral-lightning"?"physical-breath-v13":o.displayProfile==="game128-gigantic-lightning"?"physical-breath-v12":o.displayProfile==="game128-spell-lightning"?"physical-breath-v11":o.displayProfile==="game128-lightning"?"physical-breath-v10":o.displayProfile==="game128-wind-vortex"?"physical-breath-v9":o.displayProfile==="game128-element-flow"?"physical-breath-v8":o.displayProfile==="game128-wide"?"physical-breath-v7":o.displayProfile==="game128-line"?"physical-breath-v6":o.displayProfile==="game128-flow"?"physical-breath-v5":o.displayProfile==="game128-edge"?"physical-breath-v4":(["game128-attribute-v29","game128","game128-wind-disk","game128-wind-vortex","game128-lightning","game128-spell-lightning","game128-gigantic-lightning","game128-peripheral-lightning","game128-scaled-lightning","game128-tip-lightning"].includes(o.displayProfile))?"physical-breath-v3":"physical-breath-v2",o.attack,o.breathType,o.impact?1:0,o.blastShape].join("_");if(find(elementalChoices,o.attack))return ["physical-elemental-v1",o.attack,o.strength,o.shapeMode,o.impact?1:0,o.blastShape].join("_");return ["physical-v1",o.attack,o.hit,o.strength,o.count].join("_");}
 function fromId(id){if(typeof id!=="string")return null;const v2=id.match(/^physical-breath-v(29|28|27|26|25|24|23|22|21|20|19|18|17|16|15|14|13|12|11|10|[23456789])_([a-z-]+)_(spit|breath|wide|line)_([01])_([0-9])$/);if(v2){const a=find(elementalChoices,v2[2]);if(!a||a.burstOnly)return null;const o=elementalOptions({breathType:v2[3],impact:v2[4]==="1",blastShape:Number(v2[5]),displayProfile:v2[1]==="29"?"game128-attribute-v29":v2[1]==="28"?"game128-ring-line":v2[1]==="27"?"game128-spiral-line":v2[1]==="26"?"game128-wind-ragged-drill":v2[1]==="25"?"game128-wind-distinct-drill":v2[1]==="24"?"game128-wind-pulse-drill":v2[1]==="23"?"game128-wind-rapid-drill":v2[1]==="22"?"game128-wind-vortex-drill":v2[1]==="21"?"game128-wind-dense-drill":v2[1]==="20"?"game128-wind-drill":v2[1]==="19"?"game128-wind-turbulence":v2[1]==="18"?"game128-wind-axis":v2[1]==="17"?"game128-wind-stack":v2[1]==="16"?"game128-wind-disk":v2[1]==="15"?"game128-tip-lightning":v2[1]==="14"?"game128-scaled-lightning":v2[1]==="13"?"game128-peripheral-lightning":v2[1]==="12"?"game128-gigantic-lightning":v2[1]==="11"?"game128-spell-lightning":v2[1]==="10"?"game128-lightning":v2[1]==="9"?"game128-wind-vortex":v2[1]==="8"?"game128-element-flow":v2[1]==="7"?"game128-wide":v2[1]==="6"?"game128-line":v2[1]==="5"?"game128-flow":v2[1]==="4"?"game128-edge":v2[1]==="3"?"game128":undefined},a);return idFor(o)===id?o:null;}const e=id.match(/^physical-elemental-v1_([a-z-]+)_(light|normal|heavy)_([0-4])_([01])_([0-9])$/);if(e){const a=find(elementalChoices,e[1]);if(!a||a.variant)return null;const o=elementalOptions({strength:e[2],shapeMode:Number(e[3]),impact:e[4]==="1",blastShape:Number(e[5])},a);return idFor(o)===id?o:null;}const m=id.match(/^physical-v1_([a-z-]+)_([a-z-]+)_([a-z-]+)_([1-4])$/);if(!m||!find(attacks,m[1])||!find(hits,m[2])||!find(strengths,m[3]))return null;return options({attack:m[1],hit:m[2],strength:m[3],count:Number(m[4])});}
 // Depth is local to the authored motion, not the left/right position on screen.
 const depthParts={spin:{part:"melee-slash-spin",split(body,side){const key="float env=smoothstep(0.,.045,h)*(1.-smoothstep(.72,1.,h));";if(!body.includes(key))throw Error("spin depth anchor missing");const mask=side==="back"?"(1.-step(0.,sin(ang)))":"step(0.,sin(ang))";return body.replace(key,key+"env*="+mask+";").replace("birth=max(birth,root);",side==="back"?"birth=max(birth,0.);":"birth=max(birth,root);");}}};
 function depthMode(id){return depthParts[id]||brushRecipes[id]?.spin?"both":"front";}
-function build(raw={},side="combined"){if(brushRecipes[raw.attack])return buildBrushRecipe(raw,side);const ea=find(elementalChoices,raw.attack);if(ea)return elementalBuild(elementalOptions(raw,ea),ea);
+function build(raw={},side="combined"){if(isThrustII(raw.attack)&&find(attacks,raw.attack))return buildThrustRecipe(raw);if(brushRecipes[raw.attack])return buildBrushRecipe(raw,side);const ea=find(elementalChoices,raw.attack);if(ea)return elementalBuild(elementalOptions(raw,ea),ea);
  const o=options(raw),original=find(attacks,o.attack),a=original.id==="fang"?{...original,part:"fang-side-interlock"}:meleeBase[original.id]?{...original,part:meleeBase[original.id].part}:original,h=find(hits,o.hit),s=find(strengths,o.strength),parts=[],old=a.part.startsWith("physical-"),step=a.id.startsWith("dash-")?a.duration*.22:a.category==="打撃"?.22:a.category==="射撃"?.14:.18;
  // Only stage the additional parts referenced by this attack, not the entire catalog.
  const needed=new Set([a.part==="none"||old?"":"attackfx-"+a.part]);
@@ -697,6 +790,6 @@ function build(raw={},side="combined"){if(brushRecipes[raw.attack])return buildB
   return {id:idFor(o),name,category:a.category,duration,color:a.id==="fang"?"#f1bb68":a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。"+(a.id==="fang"?(o.count===1?" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右へ一度だけ噛みつく。":" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右への噛みつきを連続して行う。"):brushVariants[a.id]?" 承認済み筆一閃部品の派生。枠内に収まるよう最大描画倍率を制限。":sweptSwordTrials[a.id]?" 剣の振り抜き・残像面の比較試作。枠内に収まるよう最大描画倍率を制限。":a.category==="斬撃"?" 中心発生・斬撃V2。":meleeBase[a.id]?" 中央ユニット基準・改修初版。":""),options:o,source,composition:compiled.composition};
  });
 }
-return {attacks,allAttacks,selectableAttacks,isArchivedAttack,pickerAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit,brushRecipePlan,brushRecipeMinimum};
+return {attacks,allAttacks,selectableAttacks,isArchivedAttack,pickerAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit,brushRecipePlan,brushRecipeMinimum,thrustRecipePlan,thrustRecipeMinimum,recipeMinimum};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;

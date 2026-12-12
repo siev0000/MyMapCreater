@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,116);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
+assert.equal(P.attacks.length,129);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
 
 assert.equal(P.hits.length,8);
 for(const attack of ["blunt","smash","upper","shock"]){const r=P.build({attack,count:4});assert.equal(r.composition.parts.length,4);assert.ok(r.source.includes("float rush="));}
@@ -27,7 +27,7 @@ for(const a of impacts)for(const strength of P.strengths)for(let count=1;count<=
  assert.equal(points.size,count);assert.ok(count===1||angles.size>1);
 }
 
-for(const a of P.attacks.filter(a=>a.id!=="hit-only"&&!P.brushRecipePlan({attack:a.id})))for(const strength of P.strengths)for(let count=2;count<=4;count++){
+for(const a of P.attacks.filter(a=>a.id!=="hit-only"&&!P.brushRecipePlan({attack:a.id})&&!P.thrustRecipePlan({attack:a.id})))for(const strength of P.strengths)for(let count=2;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count,ps=r.composition.parts;
  assert.equal(ps.length,n*(a.id==='blunt-crater'?3:2));
  const points=new Set();
@@ -227,3 +227,21 @@ assert.equal(P.brushRecipePlan({attack:"brush-charge"})[0].start,.36);
 assert.equal(P.brushRecipePlan({attack:"brush-dual"})[1].start,.025);
 assert.equal(P.brushRecipePlan({attack:"brush-ranbu"}).length,4);
 assert.ok(P.brushRecipePlan({attack:"brush-return"})[1].start>P.brushRecipePlan({attack:"brush-dual"})[1].start);
+
+// Thrust II recipes: one new component, no changes to the original thrusts.
+const thrustIIIds=["thrust-ii","thrust-ii-fan","thrust-ii-converge","thrust-ii-dual","thrust-ii-cross","thrust-ii-flurry","thrust-ii-wave","thrust-ii-slice","thrust-ii-rise","thrust-ii-dive","thrust-ii-compress","thrust-ii-burst","thrust-ii-charge"];
+assert.equal(P.pickerAttacks("刺突").length,9);
+assert.deepEqual(P.pickerAttacks("刺突Ⅱ").map(a=>a.id),thrustIIIds);
+for(const id of thrustIIIds)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){
+ const o={attack:id,hit:h.id,strength:s.id,count},r=P.build(o),plan=P.thrustRecipePlan(o),contacts=plan.filter(p=>p.contact),fit=P.sweptTrialFitLimit(o);
+ assert.deepEqual(P.fromId(r.id),r.options);assert.equal(contacts.length,r.options.count);
+ assert.equal(r.composition.parts.length,plan.length+(h.id==="none"?0:contacts.length));
+ assert.ok(r.source.includes("/* swept-trial-fit */")&&r.duration<=5&&r.source.length<=100000);
+ for(let i=0;i<plan.length;i++){const p=plan[i],v=r.composition.parts[i];assert.equal(v.partId,p.partId);assert.ok(Math.abs(v.start-p.start)<.001&&Math.abs(v.end-p.end)<.001);if(p.partId==="attackfx-melee-thrust-ii"){assert.ok(p.targetX>p.originX);assert.ok((Math.max(Math.hypot(p.originX,p.originY),Math.hypot(p.targetX,p.targetY))+.085*p.scale)*fit<=.901);}}
+ if(h.id!=="none")for(let i=0;i<contacts.length;i++){const p=contacts[i],v=r.composition.parts[plan.length+i];assert.ok(Math.abs(v.start-p.contactTime)<.001&&Math.abs(v.x-p.targetX)<.001&&Math.abs(v.y-p.targetY)<.001);}
+}
+assert.equal(P.thrustRecipePlan({attack:"thrust-ii-fan"}).length,3);
+assert.equal(P.thrustRecipePlan({attack:"thrust-ii-flurry"}).length,4);
+assert.ok(P.thrustRecipePlan({attack:"thrust-ii-converge"}).every(p=>Math.abs(p.targetX-.78)<.001&&Math.abs(p.targetY)<.001));
+assert.equal(P.thrustRecipePlan({attack:"thrust-ii-charge"}).find(p=>p.contact).start,.36);
+assert.equal(P.thrustRecipePlan({attack:"thrust-ii-slice"}).filter(p=>p.partId==="attackfx-melee-slash-horizontal-samurai").length,1);

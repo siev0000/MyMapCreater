@@ -1,7 +1,7 @@
 /* Presentation controls only. Legacy routing is limited to reviewed melee categories. */
 const EffectPreviewSettings=(()=>{
  const meleeSpecial=new Set(["claw","fang","tail","tail-sweep","charge","wing","claw-heavy","charge-heavy","crush","claw-combo"]);
- function isMelee(a){return !!a&&(["斬撃","刺突","打撃"].includes(a.category)&&a.id!=="shock"||a.category==="特殊攻撃"&&meleeSpecial.has(a.id)||a.category==="触手攻撃"&&!a.id.endsWith("-field"));}
+ function isMelee(a){return !!a&&(["斬撃","刺突","刺突Ⅱ","打撃"].includes(a.category)&&a.id!=="shock"||a.category==="特殊攻撃"&&meleeSpecial.has(a.id)||a.category==="触手攻撃"&&!a.id.endsWith("-field"));}
  function build(catalog,legacy,raw,version){const a=catalog.attacks.find(a=>a.id===raw.attack);return version==="legacy"&&isMelee(a)&&(!legacy.attacks||legacy.attacks.some(a=>a.id===raw.attack))?legacy.build(raw):catalog.build(raw);}
  // Move the original controls rather than cloning them; listeners and selected values stay attached.
  function setupCompactHeader(doc,media){
