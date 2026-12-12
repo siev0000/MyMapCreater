@@ -237,7 +237,7 @@ for(const id of thrustIIIds)for(const h of P.hits)for(const s of P.strengths)for
  assert.deepEqual(P.fromId(r.id),r.options);assert.equal(contacts.length,r.options.count);
  assert.equal(r.composition.parts.length,plan.length+(h.id==="none"?0:contacts.length));
  assert.ok(r.source.includes("/* swept-trial-fit */")&&r.duration<=5&&r.source.length<=100000);
- for(let i=0;i<plan.length;i++){const p=plan[i],v=r.composition.parts[i];assert.equal(v.partId,p.partId);assert.ok(Math.abs(v.start-p.start)<.001&&Math.abs(v.end-p.end)<.001);if(p.partId==="attackfx-melee-thrust-ii"){assert.ok(p.targetX>p.originX);assert.ok((Math.max(Math.hypot(p.originX,p.originY),Math.hypot(p.targetX,p.targetY))+.085*p.scale)*fit<=.901);}}
+ for(let i=0;i<plan.length;i++){const p=plan[i],v=r.composition.parts[i];assert.equal(v.partId,p.partId);assert.ok(Math.abs(v.start-p.start)<.001&&Math.abs(v.end-p.end)<.001);if(p.partId==="attackfx-melee-thrust-ii"){assert.ok(p.targetX>p.originX);assert.ok(P.thrustIIVisualBound(p)*fit<=.901);}}
  if(h.id!=="none")for(let i=0;i<contacts.length;i++){const p=contacts[i],v=r.composition.parts[plan.length+i];assert.ok(Math.abs(v.start-p.contactTime)<.001&&Math.abs(v.x-p.targetX)<.001&&Math.abs(v.y-p.targetY)<.001);}
 }
 assert.equal(P.thrustRecipePlan({attack:"thrust-ii-fan"}).length,3);
@@ -245,3 +245,6 @@ assert.equal(P.thrustRecipePlan({attack:"thrust-ii-flurry"}).length,4);
 assert.ok(P.thrustRecipePlan({attack:"thrust-ii-converge"}).every(p=>Math.abs(p.targetX-.78)<.001&&Math.abs(p.targetY)<.001));
 assert.equal(P.thrustRecipePlan({attack:"thrust-ii-charge"}).find(p=>p.contact).start,.36);
 assert.equal(P.thrustRecipePlan({attack:"thrust-ii-slice"}).filter(p=>p.partId==="attackfx-melee-slash-horizontal-samurai").length,1);
+
+assert.ok(P.thrustRecipePlan({attack:"thrust-ii"})[0].originX<=-.9);
+assert.ok(P.thrustRecipePlan({attack:"thrust-ii"})[0].targetX>=.9);

@@ -570,7 +570,7 @@ for(const [id,style] of Object.entries(sweptSwordTrials)){
 for(const id of Object.keys(brushVariants))meleeBase[id]={...meleeBase["horizontal-samurai"]};
 // Thrust II: a single reusable thrust component; all variants are placement/time recipes.
 // Reference: thrust-comparison-v2.html single thrust (extension, tip extinguishes, rear advances).
-const thrustIIPart="attackfx-melee-thrust-ii",thrustIIRoot=.08,thrustIITip=.80,thrustIIPeak=.20;
+const thrustIIPart="attackfx-melee-thrust-ii",thrustIIRoot=-.90,thrustIITip=.90,thrustIIPeak=.20,thrustIIGrip=.08;
 const thrustIIMinimums={"thrust-ii-fan":3,"thrust-ii-converge":3,"thrust-ii-dual":2,"thrust-ii-cross":2,"thrust-ii-flurry":4,"thrust-ii-wave":3};
 function isThrustII(id){return id==="thrust-ii"||typeof id==="string"&&id.startsWith("thrust-ii-");}
 function thrustRecipeMinimum(id){return thrustIIMinimums[id]||1;}
@@ -582,7 +582,7 @@ function thrustRecipePlan(raw){
  function add({angle=0,x=0,y=0,scale=1,start=0,d=a.duration,opacity=1,contact=true,sound=contact?"thrust":null,partId=thrustIIPart,anchor=null,target=null}){
   const z=scale*s.scale,rad=angle*Math.PI/180;
   let px=x*s.scale,py=y*s.scale;
-  if(anchor){px=anchor[0]*s.scale-z*thrustIIRoot*Math.cos(rad);py=anchor[1]*s.scale-z*thrustIIRoot*Math.sin(rad);}
+  if(anchor){const pivot=contact?thrustIIGrip:thrustIIRoot;px=anchor[0]*s.scale-z*pivot*Math.cos(rad);py=anchor[1]*s.scale-z*pivot*Math.sin(rad);}
   if(target){px=target[0]*s.scale-z*thrustIITip*Math.cos(rad);py=target[1]*s.scale-z*thrustIITip*Math.sin(rad);}
   const [tx,ty]=point(px,py,angle,z,thrustIITip),[ox,oy]=point(px,py,angle,z,thrustIIRoot);
   out.push({partId,start,end:start+d,rotation:angle,scale:z,x:px,y:py,opacity,contact,sound,contactTime:start+d*thrustIIPeak,targetX:tx,targetY:ty,originX:ox,originY:oy});
@@ -614,10 +614,16 @@ function thrustRecipePlan(raw){
  }
  return out;
 }
+// Conservative rectangular support for body and speed lines, plus the tip flare.
+function thrustIIVisualBound(p){
+ const rad=p.rotation*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+ const hull=[[-.90,-.33],[-.90,.33],[.90,-.33],[.90,.33],[.946,0]];
+ return Math.max(...hull.map(([x,y])=>Math.hypot(p.x+p.scale*(x*c-y*s),p.y+p.scale*(x*s+y*c))));
+}
 function thrustRecipeFit(raw,plan){
  const o=options(raw),radius=sweptHitRadius[o.hit]??0;let bound=0;
  for(const p of plan){
-  const shape=p.partId===thrustIIPart?Math.max(Math.hypot(p.originX,p.originY),Math.hypot(p.targetX,p.targetY))+.085*p.scale:Math.hypot(p.x,p.y)+.72*p.scale;
+  const shape=p.partId===thrustIIPart?thrustIIVisualBound(p):Math.hypot(p.x,p.y)+.72*p.scale;
   bound=Math.max(bound,shape);
   if(p.contact&&radius)bound=Math.max(bound,Math.hypot(p.targetX,p.targetY)+sweptHitScale*radius*p.scale);
  }
@@ -646,7 +652,7 @@ function buildThrustRecipe(raw){
  });
 }
 
- bodies["melee-thrust-ii"]="// Fighting-game style thrust: a broad asymmetric swept face, pointed edge and torn speed streaks.\n// Keep grip .08, contact .80 at q=.20; all Thrust II recipes share this single body.\nfloat root=.08,tip=.80;\nfloat grow=smoothstep(.015,.20,q);\nfloat head=mix(root,tip,grow);\nfloat rear=mix(root,tip-.008,smoothstep(.28,.82,q));\nfloat span=max(.002,head-root);\nfloat u=sat((p.x-root)/span);\nfloat birth=smoothstep(.03,.14,q);\nfloat fade=1.-smoothstep(.28,.85,q);\nfloat mask=smoothstep(rear,rear+.030,p.x)*(1.-smoothstep(head-.009,head,p.x))*birth;\nfloat shoulder=smoothstep(0.,.17,u)*pow(max(0.,1.-u),.66);\nfloat width=(.010+.155*shoulder)*sqrt(grow);\nfloat mid=.018*sin(3.14159*u)*grow;\nfloat y=p.y-mid;\nfloat asym=y>0.?1.:.72;\nfloat edge=abs(y)/asym;\nfloat bite=.012*pow(abs(sin(u*37.+1.8)),6.)*(1.-u)*grow;\nfloat outline=max(.003,width-bite);\nfloat face=(1.-smoothstep(outline-.007,outline,edge))*mask;\nfloat rim=(1.-smoothstep(.002,.010,abs(edge-outline+.005)))*mask;\nfloat inner=(1.-smoothstep(.006,.027,abs(y+.016*sin(3.14159*u))))*mask;\nfloat wedge=(1.-smoothstep(.003,.016+width*.32,abs(y)))*mask*smoothstep(.25,.86,u);\nfloat streak=0.;\nfor(int j=0;j<4;j++){\n float k=float(j);float side=mod(k,2.)*2.-1.;\n float s=.075+k*.021;\n float yy=side*s*(1.-u)*sqrt(grow);\n float line=(1.-smoothstep(.002,.007,abs(p.y-yy)));\n float strip=smoothstep(.035+k*.025,.13+k*.025,u)*(1.-smoothstep(.59+k*.055,.71+k*.055,u));\n streak=max(streak,line*strip*mask);\n}\nfloat flare=1.-smoothstep(.60,1.,abs(p.x-head)/.046+abs(p.y)/.041);\nflare*=smoothstep(.09,.20,q)*(1.-smoothstep(.20,.34,q));\nfloat alpha=sat((face*.68+rim*.64+inner*.60+wedge*.68+streak*.75)*fade+flare)*e;\nvec3 base=mix(uColor,uCore,sat(rim*.90+inner*.60+wedge*.95+streak*.55));\nbase=mix(base,vec3(1.),sat(flare*.90+wedge*.34));\nreturn vec4(base,alpha);";
+ bodies["melee-thrust-ii"]="// Full-width fighting-game thrust. Rear silhouette is wind/afterimage, not a weapon.\nfloat root=-.90,tip=.90;\nfloat grow=smoothstep(.015,.20,q);\nfloat head=mix(root,tip,grow);\nfloat rear=mix(root,tip-.008,smoothstep(.27,.83,q));\nfloat span=max(.002,head-root);\nfloat u=sat((p.x-root)/span);\nfloat birth=smoothstep(.02,.105,q);\nfloat fade=1.-smoothstep(.28,.88,q);\nfloat mask=smoothstep(rear,rear+.045,p.x)*(1.-smoothstep(head-.012,head,p.x))*birth;\n// Broad swept face, uneven brush edges, long taper to a single sharp tip.\nfloat shoulder=smoothstep(0.,.18,u)*pow(max(0.,1.-u),.78);\nfloat width=(.008+.365*shoulder)*sqrt(grow);\nfloat mid=.025*sin(3.14159*u)*grow;\nfloat y=p.y-mid;\nfloat asym=y>0.?1.:.82;\nfloat edge=abs(y)/asym;\nfloat bite=.025*pow(abs(sin(u*42.+1.8)),6.)*(1.-u)*grow;\nfloat outline=max(.003,width-bite);\nfloat face=(1.-smoothstep(max(.001,outline-.012),outline,edge))*mask;\nfloat rim=(1.-smoothstep(.003,.017,abs(edge-outline+.006)))*mask;\nfloat inner=(1.-smoothstep(.012,.068,abs(y+.022*sin(3.14159*u))))*mask;\nfloat wedge=(1.-smoothstep(.004,.021+width*.35,abs(y)))*mask*smoothstep(.18,.84,u);\nfloat streak=0.;\nfor(int j=0;j<6;j++){\n float k=float(j);float side=mod(k,2.)*2.-1.;\n float yy=side*(.21+k*.020)*sin(3.14159*u)*pow(max(0.,1.-u),.38)*sqrt(grow);\n float line=(1.-smoothstep(.003,.011,abs(p.y-yy)));\n float strip=smoothstep(.035+k*.018,.11+k*.018,u)*(1.-smoothstep(.57+k*.045,.69+k*.045,u));\n streak=max(streak,line*strip*mask);\n}\nfloat flare=1.-smoothstep(.55,1.,abs(p.x-head)/.046+abs(p.y)/.040);\nflare*=smoothstep(.09,.20,q)*(1.-smoothstep(.20,.34,q));\nfloat alpha=sat((face*.77+rim*.65+inner*.55+wedge*.68+streak*.78)*fade+flare)*e;\nvec3 base=mix(uColor,uCore,sat(rim*.90+inner*.52+wedge*.94+streak*.45));\nbase=mix(base,vec3(1.),sat(flare*.90+wedge*.34));\nreturn vec4(base,alpha);";
 // Unit-relative thrusts: visible blade grows from its grip; no detached projectile.
 const meleeThrustSpecs={
  thrust:[.10,.87,.105,.60,0,1,.06],
@@ -790,6 +796,6 @@ function build(raw={},side="combined"){if(isThrustII(raw.attack)&&find(attacks,r
   return {id:idFor(o),name,category:a.category,duration,color:a.id==="fang"?"#f1bb68":a.id.startsWith("slime-tentacle-")?"#52cbb3":a.id.startsWith("tentacle-")?"#a65b9b":"#d8e3ec",note:"物理攻撃・"+a.category+" / "+o.count+"回 / "+s.name+" / ヒット："+h.name+"。横視点・左から右。制作試作。"+(a.id==="fang"?(o.count===1?" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右へ一度だけ噛みつく。":" 右向きの横から見た上下の顎が左端を支点に開閉し、左から右への噛みつきを連続して行う。"):brushVariants[a.id]?" 承認済み筆一閃部品の派生。枠内に収まるよう最大描画倍率を制限。":sweptSwordTrials[a.id]?" 剣の振り抜き・残像面の比較試作。枠内に収まるよう最大描画倍率を制限。":a.category==="斬撃"?" 中心発生・斬撃V2。":meleeBase[a.id]?" 中央ユニット基準・改修初版。":""),options:o,source,composition:compiled.composition};
  });
 }
-return {attacks,allAttacks,selectableAttacks,isArchivedAttack,pickerAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit,brushRecipePlan,brushRecipeMinimum,thrustRecipePlan,thrustRecipeMinimum,recipeMinimum};
+return {attacks,allAttacks,selectableAttacks,isArchivedAttack,pickerAttacks,elementalAttacks,elementalVariants,elementalShapes,breathTypes:C.breathTypes,breathGameLabel:C.breathGameLabel,breathEdgeSeries:C.breathEdgeSeries,breathSpiralLineSeries:C.breathSpiralLineSeries,breathAttributeV29Target:C.breathAttributeV29Target,burstV31Shapes:C.burstV31Shapes,breathEdgeLabel:C.breathEdgeLabel,blastShapes,hits,strengths,definitions,options,idFor,fromId,build,depthMode,impactPlacement,comboPlacement,sweptTrialFitLimit,brushRecipePlan,brushRecipeMinimum,thrustRecipePlan,thrustRecipeMinimum,recipeMinimum,thrustIIVisualBound};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalCatalog;
