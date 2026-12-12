@@ -264,3 +264,6 @@ for(const id of thrustIIIds)for(const [style,peak] of [["base",0.42],["rebuild-s
 
 // Standard thrust must use exact straight half-planes, not oscillating or sampled outlines.
 {const part=P.definitions.find(d=>d.id==="attackfx-melee-thrust-ii-trial-rebuild-standard");assert.ok(part.body.includes("y=abs(p.y)"));assert.ok(part.body.includes("float sd=max(d0,d1)"));assert.ok(!/\b(?:sin|cos|hash|fb|seg)\s*\(|\bfor\s*\(/.test(part.body));}
+
+// No separate center stripe in the standard straight thrust.
+{const part=P.definitions.find(d=>d.id==="attackfx-melee-thrust-ii-trial-rebuild-standard");assert.ok(!part.body.includes("spine"));assert.ok(part.body.includes("float light=sat(.12+rim*.72)"));assert.ok(part.body.includes("float alpha=sat(face*.69+rim*.32)*life*e"));}
