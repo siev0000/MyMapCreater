@@ -1,7 +1,14 @@
 const EffectExport=(()=>{
 // File labels are separate from project IDs and image contents.
-function magicName(r){if(!r||typeof r.name!=="string")return "";const name=r.name.trim();if(!name)return "";const label={activation:"発動",sustain:"持続",attack:"攻撃"}[r.variant];return label&&!name.endsWith("（"+label+"）")&&!name.endsWith("("+label+")")?name+"（"+label+"）":name;}
-function recordName(r,category=""){const name=category==="magic"?magicName(r):typeof r?.name==="string"?r.name.trim():"";return name&&category==="physical"&&r.attackCount===1&&!name.endsWith("（1回）")?name+"（1回）":name;}
+// Export only the asset label. Technical descriptions and revision tags remain in catalog/manifest metadata.
+function assetName(value){return String(value||"").normalize("NFC")
+ .replace(/[（(][^（）()]*?(?:表示用|調整)[^（）()]*?[）)]/g,"")
+ .replace(/[（(](?:試作|雷魔法方式|巨大雷噴流方式)[）)]/g,"")
+ .replace(/\s*(?:\[\s*v\d+(?:\.\d+)*\s*\]|［\s*v\d+(?:\.\d+)*\s*］|[（(]\s*v\d+(?:\.\d+)*\s*[）)])/gi,"")
+ .replace(/\s+v\d+(?:\.\d+)*(?=\s*$)/gi,"")
+ .replace(/\s*[／/]\s*/g,"・").replace(/\s*＋\s*/g,"＋").trim();}
+function magicName(r){if(!r||typeof r.name!=="string")return "";const name=assetName(r.name);if(!name)return "";const label={activation:"発動",sustain:"持続",attack:"攻撃"}[r.variant];return label&&!name.endsWith("（"+label+"）")&&!name.endsWith("("+label+")")?name+"（"+label+"）":name;}
+function recordName(r,category=""){const name=category==="magic"?magicName(r):typeof r?.name==="string"?assetName(r.name):"";return name&&category==="physical"&&r.attackCount===1&&!name.endsWith("（1回）")?name+"（1回）":name;}
 function safeName(value){let s=Array.from(String(value||"").normalize("NFC").replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g,"_").replace(/^[ .]+|[ .]+$/g,"")).slice(0,64).join("").replace(/[ .]+$/g,"");if(/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(s))s="_"+s;return s||"effect";}
 function prefixFor(p,name){return safeName(name)+(p.physicalDepthSide?"-"+safeName(name?({front:"前面",back:"背面",hit:"ヒット"}[p.physicalDepthSide]||p.physicalDepthSide):p.physicalDepthSide):"");}
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
@@ -21,5 +28,5 @@ async function packageExport(p,progress,provider,wav,settings,sources,name){
  const enc=new TextEncoder(),png=new Uint8Array(await (await blob(sheet)).arrayBuffer());
  download(zip([{name:imageName,bytes:png},{name:"effect-audio.wav",bytes:wav},{name:"effect.json",bytes:enc.encode(JSON.stringify(settings,null,2))},{name:"audio-sources.json",bytes:enc.encode(JSON.stringify(sources,null,2))}]),prefix+"-package.zip");
 }
-return {run,download,zip,crc32,package:packageExport,magicName,recordName,safeName,prefixFor};})();
+return {run,download,zip,crc32,package:packageExport,magicName,recordName,assetName,safeName,prefixFor};})();
 if(typeof module!=='undefined')module.exports=EffectExport;

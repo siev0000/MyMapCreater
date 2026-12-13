@@ -18,7 +18,13 @@ async function main(){
  assert.equal(E.magicName(undefined),"");
  assert.equal(E.recordName({name:"立体・瞬撃",attackCount:1},"physical"),"立体・瞬撃（1回）");
  assert.equal(E.recordName({name:"殴打（1回）",attackCount:1},"physical"),"殴打（1回）");
- assert.equal(E.recordName({name:"炎／唾（玉）"},"physical"),"炎／唾（玉）");
+ assert.equal(E.recordName({name:"炎／唾（玉）"},"physical"),"炎・唾（玉）");
+ assert.equal(E.recordName({name:"炎／唾（玉）（1倍表示用・横幅調整） [v29]"},"physical"),"炎・唾（玉）");
+ assert.equal(E.recordName({name:"雷・稲妻型（巨大雷噴流方式）／大きい直線（3倍表示用・噴流調整） ＋ 爆発 [v31]"},"physical"),"雷・稲妻型・大きい直線＋爆発");
+ assert.equal(E.recordName({name:"炎／爆発 [v30]"},"physical"),"炎・爆発");
+ assert.equal(E.recordName({name:"氷／ドーム型炸裂 [v31]"},"physical"),"氷・ドーム型炸裂");
+ assert.equal(E.recordName({name:"月狂（持続） [v2]",variant:"sustain"},"magic"),"月狂（持続）");
+ assert.equal(E.recordName({name:"回転斬り（3回）（前面）"},"physical"),"回転斬り（3回）（前面）");
  assert.equal(E.recordName({name:"炎オーラ（前面）"}),"炎オーラ（前面）");
  assert.equal(E.recordName({name:"月狂",variant:"activation"},"magic"),"月狂（発動）");
  assert.equal(E.prefixFor({physicalDepthSide:"front"},"回転斬り"),"回転斬り-前面");
