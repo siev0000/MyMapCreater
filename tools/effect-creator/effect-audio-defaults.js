@@ -14,7 +14,7 @@ const attackSounds={
  crack:"ground",ground:"ground",debris:"ground","ground-crater":"ground","ground-spray":"ground","ground-dust":"ground",
  "guard-weapon":"metal","guard-shield":"shield",parry:"parry",deflect:"parry","guard-break":"smash","parry-flash":"parry",counter:"parry","counter-fire":"parry"
 };
-const hitSounds={flash:"impact",sparks:"metal",ring:"shock",dust:"ground",critical:"slash-heavy","heavy-impact":"smash","piercing-impact":"pierce","spatial-hit":"impact","spatial-smash":"smash","spatial-pierce":"pierce"};
+const hitSounds={flash:"impact",sparks:"metal",ring:"shock",dust:"ground",critical:"slash-heavy","heavy-impact":"smash","piercing-impact":"pierce","spatial-hit":"impact","spatial-smash":"smash","spatial-pierce":"pierce","spatial-pop":"impact","spatial-flare":"impact","spatial-star":"metal","spatial-blunt":"smash","spatial-crush":"smash","spatial-rift":"slash-heavy","spatial-stab":"pierce","spatial-hole":"pierce","spatial-grand":"smash","spatial-layer":"slash-heavy"};
 function tracks(record,physical,duration=record?.duration){
  if(!record?.options||!Number.isFinite(duration)||duration<=0)return [];
  const o=record.options,a=physical.attacks.find(x=>x.id===o.attack),s=physical.strengths.find(x=>x.id===o.strength);if(!a||!s)return [];
