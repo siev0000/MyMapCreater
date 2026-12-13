@@ -22,7 +22,7 @@ async function main(){
  const settings={width:8,height:8,fps:2,columns:2,seed:1,shape:"lightning"},saved=JSON.stringify(settings);
  const shader={sources:{},presetDefaults:r=>({duration:r.duration,color:r.color}),layer:r=>r,createRenderer:(p,source)=>({canvas:{},render(){assert.equal(p.shaderLayers[0].code,source)},dispose(){}})};
  const engine={plan:p=>({frames:2,cols:2,rows:1,width:p.width*2,height:p.height})};
- const exporter={safeName:E.safeName,magicName:E.magicName,zip:files=>files};
+ const exporter={safeName:E.safeName,magicName:E.magicName,recordName:E.recordName,zip:files=>files};
  const canvas=()=>({width:0,height:0,getContext:()=>({drawImage(){}}),toBlob:cb=>cb({type:"image/png",size:2,arrayBuffer:async()=>new Uint8Array([1,2]).buffer})});
  const batch=B.prepare({records:pc.list("list"),attribute:B.ALL,category:pc.category,label:pc.label("list"),settings,kind:"png",shader,engine,exporter,normalize:x=>x});
  assert.equal(new Set(batch.jobs.map(j=>j.file)).size,4);
@@ -39,3 +39,6 @@ async function main(){
  assert.equal(errorResult.items[0].error,"test failure");assert.equal(errorResult.exported,0);
 }
 main().catch(e=>{throw e});
+
+// The modal must forward each breath type into the profile resolver, not the active picker shape.
+{const types=[{id:"spit",name:"唾（玉）"},{id:"breath",name:"吐息"},{id:"wide",name:"大きい拡散"},{id:"line",name:"大きい直線"}];const attacks=[{id:"breath-fire",name:"炎",category:"ブレス",elemental:true},{id:"breath-wind",name:"風",category:"ブレス",elemental:true}];const physical={allAttacks:attacks,breathTypes:types,options:x=>({...x}),idFor:x=>[x.attack,x.breathType,x.displayProfile,x.impact].join("_"),depthMode:()=>"front",build:x=>({id:physical.idFor(x),name:x.attack+"／"+types.find(t=>t.id===x.breathType).name,options:x,source:"test",duration:1})};const input={category:"physical",magicRecords:[],physical,physicalGroup:"ブレス",physicalAttack:attacks[0].id,physicalOptions:(attack,breathType="breath")=>({attack,breathType,displayProfile:"latest-"+breathType,impact:true,count:1,hit:"none"}),buildPhysical:physical.build,physicalVersion:"current",legacy:{attacks:[]},previewSettings:{isMelee:()=>false},utility:{categories:[]}};const rows=B.selectionCatalog(input).rows;assert.equal(rows.length,8);assert.equal(rows.filter(r=>r.initial).length,8);assert.equal(B.context(input).list("item").length,4);for(const row of rows){const record=row.record.resolve();assert.equal(record.options.impact,false);assert.equal(record.options.displayProfile,"latest-"+record.options.breathType);assert.ok(row.label.includes(types.find(t=>t.id===record.options.breathType).name));}}

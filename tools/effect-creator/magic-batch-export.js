@@ -8,16 +8,17 @@ const MagicBatchExport=(()=>{
   if(category==="physical"){
    const attacks=(physical.selectableAttacks||physical.allAttacks).filter(a=>a.category===physicalGroup&&!a.id.startsWith("thrust-ii-trial-"));
    const current=physical.allAttacks.find(a=>a.category===physicalGroup&&a.id===physicalAttack);
-   const list=scope=>(scope==="item"?(current?[current]:[]):attacks).flatMap(a=>{
-    const raw=physicalOptions(a.id),o=physical.options(raw);
+   const isBreath=physicalGroup==="ブレス";
+   const list=scope=>(scope==="item"?(current?[current]:[]):attacks).flatMap(a=>(isBreath?physical.breathTypes:[null]).flatMap(type=>{
+    const raw=type?{...physicalOptions(a.id,type.id),breathType:type.id,impact:false}:physicalOptions(a.id),o=physical.options(raw);
     const useLegacy=physicalVersion==="legacy"&&previewSettings.isMelee(a)&&legacy.attacks.some(x=>x.id===a.id);
     const split=!useLegacy&&physical.depthMode(a.id)==="both";
     const sides=split?["back","front",...(o.hit!=="none"?["hit"]:[])]:["combined"];
-    return sides.map(side=>({id:physical.idFor(o),name:a.name,attribute:physicalGroup,side,attackCount:a.elemental?null:o.count,hit:o.hit,physicalVersion:useLegacy?"legacy":"current",
+    return sides.map(side=>({id:physical.idFor(o),name:a.name+(type?"／"+type.name:""),attribute:physicalGroup,side,...(type?{breathType:type.id}:{}),attackCount:a.elemental?null:o.count,hit:o.hit,physicalVersion:useLegacy?"legacy":"current",
      resolve(){const r=side==="combined"?buildPhysical(raw):physical.build(raw,side);
-      return {...r,attribute:physicalGroup,physicalVersion:useLegacy?"legacy":"current",
+      return {...r,attribute:physicalGroup,...(type?{breathType:type.id}:{}),physicalVersion:useLegacy?"legacy":"current",
        ...(side==="combined"?{}:{side,variant:side,name:r.name+"（"+({back:"背面",front:"前面",hit:"ヒット"})[side]+"）"})};}}));
-   });
+   }));
    return {key:"physical:"+physicalGroup,category,defaultValue:"list",label:scope=>scope==="item"?physicalGroup+"-"+current?.name:physicalGroup,
     options:[["list","現在の攻撃一覧："+physicalGroup],["item","現在の攻撃だけ："+(current?.name||"なし")]],list};
   }
@@ -56,9 +57,9 @@ const MagicBatchExport=(()=>{
   const activeAttacks=(physical.selectableAttacks||physical.allAttacks).filter(a=>!a.id.startsWith("thrust-ii-trial-"));
   for(const group of new Set(activeAttacks.map(a=>a.category))){
    const attacks=activeAttacks.filter(a=>a.category===group);
-   const combos=group==="ヒット"?physical.hits.filter(h=>h.id!=="none").map(h=>({count:1,hit:h.id})):[1,2,3,4].map(count=>({count}));
+   const combos=group==="ブレス"?[{}]:group==="ヒット"?physical.hits.filter(h=>h.id!=="none").map(h=>({count:1,hit:h.id})):[1,2,3,4].map(count=>({count}));
    for(const combo of combos){
-    const ctx=context({...input,category:"physical",physicalGroup:group,physicalAttack:attacks[0].id,physicalOptions:attack=>({...input.physicalOptions(attack),...combo})});
+    const ctx=context({...input,category:"physical",physicalGroup:group,physicalAttack:attacks[0].id,physicalOptions:(attack,breathType)=>({...input.physicalOptions(attack,breathType),...combo})});
     for(const r of ctx.list("list")){
      const hit=physical.hits.find(h=>h.id===r.hit)?.name;
      const sideLabel=({back:"背面",front:"前面",hit:"ヒット"})[r.side];
@@ -114,7 +115,7 @@ const MagicBatchExport=(()=>{
     project=normalize({...shared,duration:1,engine:"shader",shaderLayers:[]});
    }
    const a=engine.plan(project);
-   const base=exporter.safeName(((entry.batchCategory||category)==="magic"?exporter.magicName(r):r.name)||r.id);
+   const base=exporter.safeName(exporter.recordName(r,entry.batchCategory||category)||r.id);
    let name=base,n=1;
    while(used.has(name.toLowerCase()))name=base+"-"+(++n);
    used.add(name.toLowerCase());
@@ -159,7 +160,7 @@ const MagicBatchExport=(()=>{
   for(let g=0;g<groups.length;g++){
   for(const {r,source,project,a,file,error} of groups[g]){
    if(isCanceled()){stopped=true;reason="中止";break}
-   const item={id:r.id,name:r.name,attribute:r.attribute,variant:r.variant||"single",...(r.batchCategory?{category:r.batchCategory}:{}),...(r.attackCount!=null?{attackCount:r.attackCount}:{}),...(r.hit?{hit:r.hit}:{}),...(r.side?{side:r.side}:{}),...(r.physicalVersion?{physicalVersion:r.physicalVersion}:{}),outputMode:"catalog",duration:project.duration,loop:!!r.loop,width:project.width,height:project.height,fps:project.fps,columns:a.cols,rows:a.rows,frames:a.frames,color:project.color,core:project.core};
+   const item={id:r.id,name:r.name,attribute:r.attribute,variant:r.variant||"single",...(r.batchCategory?{category:r.batchCategory}:{}),...(r.attackCount!=null?{attackCount:r.attackCount}:{}),...(r.breathType?{breathType:r.breathType}:{}),...(r.hit?{hit:r.hit}:{}),...(r.side?{side:r.side}:{}),...(r.physicalVersion?{physicalVersion:r.physicalVersion}:{}),outputMode:"catalog",duration:project.duration,loop:!!r.loop,width:project.width,height:project.height,fps:project.fps,columns:a.cols,rows:a.rows,frames:a.frames,color:project.color,core:project.core};
    let renderer=null,sheet=null;
    try{
     if(error)throw Error(error);

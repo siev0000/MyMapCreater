@@ -6,7 +6,7 @@ const records=[{id:"a",name:"月狂",attribute:"月",variant:"activation",durati
 let disposed=0,rendered=0,drawn=0,downloads=[],archives=[],progress=0;
 const shader={sources:{a:"A",b:"B",c:"C",d:"D"},presetDefaults:r=>({duration:r.duration,color:"#ffff00",core:"#ffffff",size:88,glow:65,speed:1}),preset:r=>({name:r.name,code:r.id}),createRenderer(p,s){if(s==="C")throw Error("mock shader failure");return {canvas:{},render(t){assert.ok(t>=0&&t<p.duration);rendered++},dispose(){disposed++}}}};
 const engine={plan(p){const frames=Math.max(1,Math.round(p.duration*p.fps)),cols=p.columns?Math.min(frames,p.columns):frames,rows=Math.ceil(frames/cols);return {frames,cols,rows,width:p.width*cols,height:p.height*rows}}};
-const exporter={safeName:E.safeName,magicName:E.magicName,zip(files){archives.push(files);return files},download(files,name){downloads.push(name)}};
+const exporter={safeName:E.safeName,magicName:E.magicName,recordName:E.recordName,zip(files){archives.push(files);return files},download(files,name){downloads.push(name)}};
 const settings={width:16,height:16,fps:2,columns:2,seed:42,shape:"burst",shaderPresetId:"editing",duration:5},original=JSON.stringify(settings);
 const createCanvas=()=>({width:0,height:0,getContext:()=>({drawImage(){drawn++}}),toBlob(cb,mime){cb({type:mime,size:3,arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer})}});
 const prepare=(attribute,kind="png",s=settings)=>B.prepare({records,attribute,settings:s,kind,shader,engine,exporter,normalize:x=>x});

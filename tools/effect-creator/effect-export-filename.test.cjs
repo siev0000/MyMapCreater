@@ -16,6 +16,12 @@ async function main(){
  assert.equal(E.magicName({name:"太陽の矢（攻撃）",variant:"attack"}),"太陽の矢（攻撃）");
  assert.equal(E.magicName({name:"月刃",variant:"single"}),"月刃");
  assert.equal(E.magicName(undefined),"");
+ assert.equal(E.recordName({name:"立体・瞬撃",attackCount:1},"physical"),"立体・瞬撃（1回）");
+ assert.equal(E.recordName({name:"殴打（1回）",attackCount:1},"physical"),"殴打（1回）");
+ assert.equal(E.recordName({name:"炎／唾（玉）"},"physical"),"炎／唾（玉）");
+ assert.equal(E.recordName({name:"炎オーラ（前面）"}),"炎オーラ（前面）");
+ assert.equal(E.recordName({name:"月狂",variant:"activation"},"magic"),"月狂（発動）");
+ assert.equal(E.prefixFor({physicalDepthSide:"front"},"回転斬り"),"回転斬り-前面");
  assert.equal(E.safeName("A/B: C?"),"A_B_ C_");assert.equal(E.safeName("CON"),"_CON");
  assert.equal(E.safeName("..."),"effect");assert.equal(E.safeName("月狂"),"月狂");
  assert.equal(E.prefixFor({physicalDepthSide:"back"}),"effect-back");
