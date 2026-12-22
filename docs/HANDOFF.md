@@ -1,5 +1,11 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-22 JST 対面プレビューの着弾確認・落下射撃の接地
+- MyMapCreater / main、開始時点 2e429888（Pages配信成功を確認）。tools/effect-creator/physical-unit-preview.js で落下射撃の対面表示に限り、着弾Yを両人影の接地位置に反映。標準128px・サイズ88%で約13pxのずれを修正。極端な倍率では枠内表示を優先。中央1体・弾道・素材出力は変更なし。index.html でキャッシュ更新。
+- physical-unit-preview.test.cjs に上下限と実際のヒット部品座標との照合を追加。同テストと effect-preview-layout、shooting-view-state、utility-integrated が成功。
+- ブラウザ外のMesa EGL / OpenGL ESで既存GLSLを描画しCanvasと合成。斬撃、刺突Ⅱ、打撃、通常射撃、落下を128px、瞬間閃光ありで各3時点確認。WebGL実機確認と全倍率の目視確認は未実施。
+- 死霊2件は未制作を維持。次は具体的な形・動きの承認後に着手。ゲーム本体・シート・画像登録に変更なし。
+
 ## 2026-12-22 JST 死霊の未制作枠と対面プレビュー
 - MyMapCreater / main、作業開始時点 56b84648。既存の tools/effect-creator/ 内で対応。承認範囲は仮枠2件と既存人影の対面表示まで。
 - utility-catalog.js、effect-view-state.js、index.html に「死霊」の怨霊飛翔・骸骨飛翔（髑髏）を追加。未制作のため再生・画像出力なし。新規画像、ゲーム本体、シートは変更なし。

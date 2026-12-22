@@ -41,6 +41,19 @@ for(const attack of catalog.attacks){
 const slash=P.anchors({shaderPresetId:catalog.idFor({attack:"slash",hit:"none"})},catalog);
 assert.equal(slash.target,catalog.build({attack:"slash",hit:"ring"}).composition.parts.find(p=>p.partId==="hit-ring").x);
 assert.equal(P.anchors({shaderPresetId:"shooting-trial_bullet_fall_stop_none_normal_1"},catalog).target,.26);
+const shooting=require("./shooting-trial.js");
+for(const launch of ["fall","direct"]){
+ const shot=shooting.build({launch,hit:"flash"});
+ const points=P.anchors({shaderPresetId:shot.id},catalog);
+ const hit=shot.composition.parts.find(r=>r.partId==="hit-flash");
+ for(const [unit,power] of [[100,100],[50,50],[150,150]]){
+  const v=P.layout(128,128,unit,power);
+  const d=P.duelLayout(128,128,v,points,88,v.effectScale);
+  assert.ok(d.cy-d.height/2>=0&&d.cy+d.height/2<=128);
+  if(launch==="direct")assert.equal(d.cy,v.cy);
+  else if(unit===100)assert.ok(Math.abs(d.cy+d.height/2-(64-64*.88*hit.y))<.001);
+ }
+}
 assert.equal(P.isPhysical({engine:"shader",shaderPresetId:"magic-cs-153"}),false);
 assert.equal(P.isPhysical({engine:"shader",shaderPresetId:"utility-aura-fire-v1-front"}),false);
 global.PhysicalCatalog=catalog;

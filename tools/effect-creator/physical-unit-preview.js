@@ -10,7 +10,10 @@ const PhysicalUnitPreview=(()=>{
  // Read contact coordinates once on activation. Never attach synthetic hits to the project.
  function anchors(p,catalog,legacy=false){
   const id=p.shaderPresetId||"";
-  if(id.startsWith("shooting-trial_"))return {origin:-.8,target:id.split("_")[2]==="fall"?.26:.8};
+  if(id.startsWith("shooting-trial_")){
+   // Falling shots use a ground contact at (.26, -.80) in shooting-trial.js.
+   return id.split("_")[2]==="fall" ? {origin:-.8,target:.26,groundY:-.8} : {origin:-.8,target:.8};
+  }
   if(id.startsWith("utility-pending-undead-"))return {origin:-.72,target:.72};
   const o=catalog.fromId(id),a=catalog.attacks.find(r=>r.id===o?.attack);
   if(!a)return {origin:-.65,target:.65};
@@ -28,7 +31,8 @@ const PhysicalUnitPreview=(()=>{
   const height=Math.min(v.height,w*.66),margin=height*.29,gap=height*.76;
   const target=clamp(v.cx+span*points.target,margin+gap,w-margin,w-margin);
   const attacker=clamp(v.cx+span*points.origin,margin,target-gap,margin);
-  return {attacker,target,height};
+  const cy=points.groundY==null ? v.cy : clamp(v.cy-span*points.groundY-height/2,height/2,h-height/2,v.cy);
+  return {attacker,target,height,cy};
  }
  function layout(w,h,unitPercent=100,powerPercent=100){
   const unit=clamp(unitPercent,50,150,100)/100,power=clamp(powerPercent,50,150,100)/100;
@@ -77,8 +81,8 @@ const PhysicalUnitPreview=(()=>{
     if(!visible.checked)return;
     if(placement.value!=="duel"){silhouette(g,v.cx,v.cy,v.height);return;}
     const pair=duelLayout(w,h,v,points,p.size,actual);
-    silhouette(g,pair.attacker,v.cy,pair.height);
-    g.save();g.translate(pair.target,v.cy);g.scale(-1,1);
+    silhouette(g,pair.attacker,pair.cy,pair.height);
+    g.save();g.translate(pair.target,pair.cy);g.scale(-1,1);
     silhouette(g,0,0,pair.height);g.restore();
    }
    if(planes&&splitProject===p){for(const item of AuraIntegrated.order(mode.value)){if(item==="unit"){drawUnits();}else{planes[item].render(time);draw(planes[item].canvas);}}if(mode.value==="combined"&&planes.hit){planes.hit.render(time);draw(planes.hit.canvas);}return true;}
