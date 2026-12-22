@@ -564,9 +564,9 @@ for(const id of Object.keys(brushVariants))meleeBase[id]={...meleeBase["horizont
 const thrustIIPart="attackfx-melee-thrust-ii",thrustIIRoot=-.90,thrustIITip=.90,thrustIIPeak=.20,thrustIIGrip=.08;
 const thrustIIMinimums={"thrust-ii-fan":3,"thrust-ii-converge":3,"thrust-ii-dual":2,"thrust-ii-cross":2,"thrust-ii-flurry":4,"thrust-ii-wave":3};
 const retiredThrustStyles=[{"id":"base","name":"現行"},{"id":"brush","name":"筆一閃"},{"id":"blade","name":"剣身残像"},{"id":"air","name":"空気切裂き"},{"id":"needle","name":"細剣閃光"},{"id":"ribbon","name":"双帯残像"},{"id":"wedge","name":"三角衝撃面"},{"id":"shards","name":"裂片残像"},{"id":"pulse","name":"圧縮閃撃"},{"id":"sweep-new","name":"掃引刺突"},{"id":"flash-new","name":"瞬間貫通"},{"id":"compress-new","name":"圧縮刺突"},{"id":"pressure-new","name":"空間貫通"},{"id":"fracture-new","name":"破砕残像刺突"},{"id":"follow-new","name":"多層追従刺突"}];
-const thrustStyles=[{"id":"base","name":"標準刺突"},{"id":"rebuild-sweep","name":"掃突"},{"id":"rebuild-dual","name":"双流刺突"},{"id":"rebuild-gather","name":"収束刺突"},{"id":"rebuild-break","name":"破断刺突"}];
+const thrustStyles=[{"id":"base","name":"標準刺突"},{"id":"rebuild-sweep","name":"掃突"},{"id":"rebuild-dual","name":"双流刺突"},{"id":"rebuild-gather","name":"収束刺突"},{"id":"rebuild-break","name":"破断刺突"},{"id":"split-wake","name":"穿風突き"},{"id":"spiral-lunge","name":"螺旋突進突き"},{"id":"profile","name":"自由形状刺突"}];
 const thrustStyleIds=new Set([...thrustStyles,...retiredThrustStyles].map(v=>v.id));
-const thrustRebuildPeaks={"attackfx-melee-thrust-ii-trial-rebuild-standard":0.42,"attackfx-melee-thrust-ii-trial-rebuild-sweep":0.46,"attackfx-melee-thrust-ii-trial-rebuild-dual":0.36,"attackfx-melee-thrust-ii-trial-rebuild-gather":0.58,"attackfx-melee-thrust-ii-trial-rebuild-break":0.4};
+const thrustRebuildPeaks={"attackfx-melee-thrust-ii-trial-rebuild-standard":0.42,"attackfx-melee-thrust-ii-trial-rebuild-sweep":0.46,"attackfx-melee-thrust-ii-trial-rebuild-dual":0.36,"attackfx-melee-thrust-ii-trial-rebuild-gather":0.58,"attackfx-melee-thrust-ii-trial-rebuild-break":0.4,"attackfx-melee-thrust-ii-trial-split-wake":0.36,"attackfx-melee-thrust-ii-trial-spiral-lunge":0.36,"attackfx-melee-thrust-ii-trial-profile":0.36};
 function isThrustIITrialAttack(id){return typeof id==="string"&&id.startsWith("thrust-ii-trial-");}
 function isThrustIITrialPart(id){return typeof id==="string"&&id.startsWith("attackfx-melee-thrust-ii-trial-");}
 function isThrustII(id){return id==="thrust-ii"||typeof id==="string"&&id.startsWith("thrust-ii-");}
@@ -614,7 +614,8 @@ function thrustRecipePlan(raw){
 // Conservative rectangular support for body and speed lines, plus the tip flare.
 function thrustIIVisualBound(p){
  const rad=p.rotation*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
- const hull=[[-.90,-.33],[-.90,.33],[.90,-.33],[.90,.33],[.946,0]];
+ const half=p.partId==="attackfx-melee-thrust-ii-trial-profile" ? .48 : .33;
+ const hull=[[-.90,-half],[-.90,half],[.90,-half],[.90,half],[.946,0]];
  return Math.max(...hull.map(([x,y])=>Math.hypot(p.x+p.scale*(x*c-y*s),p.y+p.scale*(x*s+y*c))));
 }
 function thrustRecipeFit(raw,plan){
@@ -644,7 +645,7 @@ function buildThrustRecipe(raw){
   }
   const duration=Math.max(.2,...parts.map(p=>p.end)),name=a.name+(o.count>1?"・"+o.count+"回":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
   const c=C.create(duration,"SIDE");c.name=name;c.parts=parts;
-  const compiled=C.compile(c),fit=thrustRecipeFit(o,plan),source=compiled.source.replace("p/=max(.1,uSize);","p/=max(.1,min(uSize,"+fl(fit)+"));/* swept-trial-fit */");
+  const compiled=C.compile(c,{editableThrust:o.thrustStyle==="profile"}),fit=thrustRecipeFit(o,plan),source=compiled.source.replace("p/=max(.1,uSize);","p/=max(.1,min(uSize,"+fl(fit)+"));/* swept-trial-fit */");
   return {id:idFor(o),name,category:a.category,duration,color:"#d8e3ec",note:"物理攻撃・刺突Ⅱ / 共通刺突部品の配置・時間差合成。左から右への攻撃。枠内倍率制限。",options:o,source,composition:compiled.composition};
  });
 }

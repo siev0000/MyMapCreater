@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "shapes": [
+    {
+      "type": "sword",
+      "name": "剣",
+      "reach": 0.9,
+      "peakAt": 0.25,
+      "radius": 0.085,
+      "bend": 0.22
+    },
+    {
+      "type": "sword",
+      "name": "短剣",
+      "reach": 0.56,
+      "peakAt": 0.36,
+      "radius": 0.075,
+      "bend": 0.32
+    },
+    {
+      "type": "sword",
+      "name": "長剣",
+      "reach": 1,
+      "peakAt": 0.21,
+      "radius": 0.075,
+      "bend": 0.19
+    },
+    {
+      "type": "sword",
+      "name": "大剣",
+      "reach": 1,
+      "peakAt": 0.26,
+      "radius": 0.15,
+      "bend": 0.2
+    },
+    {
+      "type": "hammer",
+      "name": "ハンマー",
+      "reach": 0.9,
+      "peakAt": 0.72,
+      "radius": 0.31,
+      "bend": 0.25
+    },
+    {
+      "type": "warhammer",
+      "name": "戦槌",
+      "reach": 0.95,
+      "peakAt": 0.755,
+      "radius": 0.35,
+      "bend": 0.5
+    },
+    {
+      "type": "hammer",
+      "name": "大槌",
+      "reach": 1,
+      "peakAt": 0.67,
+      "radius": 0.42,
+      "bend": 0.15
+    },
+    {
+      "type": "thrust",
+      "name": "尖形・細身",
+      "reach": 0.94,
+      "peakAt": 0.32,
+      "radius": 0.075,
+      "bend": -0.35
+    },
+    {
+      "type": "thrust",
+      "name": "尖形・太身",
+      "reach": 0.95,
+      "peakAt": 0.25,
+      "radius": 0.14,
+      "bend": 0.15
+    },
+    {
+      "type": "single",
+      "name": "片刃剣",
+      "reach": 0.9,
+      "peakAt": 0.25,
+      "radius": 0.15,
+      "bend": 0.56
+    },
+    {
+      "type": "katana",
+      "name": "刀",
+      "reach": 0.99,
+      "peakAt": 0.255,
+      "radius": 0.15,
+      "bend": 0.44
+    },
+    {
+      "type": "spear",
+      "name": "槍",
+      "reach": 1,
+      "peakAt": 0.8,
+      "radius": 0.052,
+      "bend": 0.34
+    },
+    {
+      "type": "axe",
+      "name": "斧",
+      "reach": 0.78,
+      "peakAt": 0.65,
+      "radius": 0.32,
+      "bend": 0.48
+    },
+    {
+      "type": "club",
+      "name": "棍棒",
+      "reach": 0.84,
+      "peakAt": 0.32,
+      "radius": 0.16,
+      "bend": 0.52
+    },
+    {
+      "type": "staff",
+      "name": "杖",
+      "reach": 0.98,
+      "peakAt": 0.73,
+      "radius": 0.215,
+      "bend": 0.54
+    },
+    {
+      "type": "halberd",
+      "name": "斧槍",
+      "reach": 1,
+      "peakAt": 0.63,
+      "radius": 0.29,
+      "bend": 0.48
+    },
+    {
+      "type": "trident",
+      "name": "三叉槍",
+      "reach": 1,
+      "peakAt": 0.665,
+      "radius": 0.22,
+      "bend": 0.5
+    },
+    {
+      "type": "battleaxe",
+      "name": "戦斧",
+      "reach": 0.93,
+      "peakAt": 0.735,
+      "radius": 0.405,
+      "bend": 0.49
+    },
+    {
+      "type": "whip",
+      "name": "鞭",
+      "reach": 1,
+      "peakAt": 0.235,
+      "radius": 0.265,
+      "bend": 0.69
+    },
+    {
+      "type": "katar",
+      "name": "拳刃",
+      "reach": 0.58,
+      "peakAt": 0.38,
+      "radius": 0.21,
+      "bend": 0.44
+    }
+  ]
+}

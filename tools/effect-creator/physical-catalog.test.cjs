@@ -1,7 +1,10 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,128);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
+assert.equal(P.attacks.length,128);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);
+assert.deepEqual(C.definitions().filter(d=>d.id.startsWith("attackfx-")).map(d=>d.id).sort(),
+ ["profile","spiral-lunge","split-wake"].map(id=>"attackfx-melee-thrust-ii-trial-"+id));
+console.log(n+" physical configurations generated");
 
 assert.equal(P.hits.length,21);
 for(const attack of ["blunt","smash","upper","shock"]){const r=P.build({attack,count:4});assert.equal(r.composition.parts.length,4);assert.ok(r.source.includes("float rush="));}
@@ -272,8 +275,30 @@ for(const id of thrustIIIds)for(const style of P.thrustStyles){const r=P.build({
 // New independent thrust motion trials; old style IDs remain valid.
 for(const [style,peak] of [["sweep-new",0.2],["flash-new",0.2],["compress-new",0.43],["pressure-new",0.32],["fracture-new",0.2],["follow-new",0.26]]){for(const hit of P.hits)for(const strength of P.strengths)for(let count=1;count<=4;count++){const o={attack:"thrust-ii",thrustStyle:style,hit:hit.id,strength:strength.id,count};const result=P.build(o);assert.deepEqual(P.fromId(result.id),result.options);for(const part of P.thrustRecipePlan(o).filter(p=>p.contact))assert.ok(Math.abs(part.contactTime-part.start-(part.end-part.start)*peak)<1e-8);}}
 
-assert.deepEqual(P.thrustStyles.map(s=>s.id),["base","rebuild-sweep","rebuild-dual","rebuild-gather","rebuild-break"]);
+assert.deepEqual(P.thrustStyles.map(s=>s.id),["base","rebuild-sweep","rebuild-dual","rebuild-gather","rebuild-break","split-wake","spiral-lunge","profile"]);
 for(const id of thrustIIIds)for(const [style,peak] of [["base",0.42],["rebuild-sweep",0.46],["rebuild-dual",0.36],["rebuild-gather",0.58],["rebuild-break",0.4]])for(const hit of P.hits)for(const strength of P.strengths)for(let count=1;count<=4;count++){const o={attack:id,thrustStyle:style,hit:hit.id,strength:strength.id,count};const result=P.build(o);assert.deepEqual(P.fromId(result.id),result.options);assert.ok(result.source.includes(style==="base"?"analytic symmetric half-planes":"crossings"));assert.ok(result.source.length<=100000);for(const part of P.thrustRecipePlan(o).filter(p=>p.contact))assert.ok(Math.abs(part.contactTime-part.start-(part.end-part.start)*peak)<1e-8);}
+
+// The library and all thrust recipes share each wake definition.
+for(const wake of ["split-wake","spiral-lunge","profile"]){
+ const id="attackfx-melee-thrust-ii-trial-"+wake,components=require("./effect-components.js");
+ const d=components.get(id,1),view=require("./effect-view-state.js");
+ assert.equal(components.definitions().filter(x=>x.id===id).length,1);
+ const c=components.create(d.duration,"SIDE");c.parts=[components.instance(id,"wake")];
+ assert.ok(components.compile(c).source.includes(d.body));
+ for(const attack of thrustIIIds){
+  const o={attack,thrustStyle:wake,hit:"flash"},r=P.build(o);
+  for(const style of P.thrustStyles){
+   const saved=P.idFor({...o,thrustStyle:style.id});
+   const restored=view.normalize({shaderPhysical:saved,shaderLoaded:saved});
+   assert.equal(restored.shaderPhysical,saved);assert.equal(restored.shaderLoaded,saved);
+  }
+  assert.ok(r.source.includes(d.body));
+  const contacts=P.thrustRecipePlan(o).filter(p=>p.contact);
+  const hits=r.composition.parts.filter(p=>p.partId==="hit-flash");
+  assert.equal(hits.length,contacts.length);
+  contacts.forEach((p,i)=>assert.ok(Math.abs(hits[i].start-(p.start+.36*(p.end-p.start)))<.001));
+ }
+}
 
 // Standard thrust must use exact straight half-planes, not oscillating or sampled outlines.
 {const part=P.definitions.find(d=>d.id==="attackfx-melee-thrust-ii-trial-rebuild-standard");assert.ok(part.body.includes("y=abs(p.y)"));assert.ok(part.body.includes("float sd=max(d0,d1)"));assert.ok(!/\b(?:sin|cos|hash|fb|seg)\s*\(|\bfor\s*\(/.test(part.body));}

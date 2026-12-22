@@ -7,8 +7,8 @@ assert.equal(P.build(catalog,legacy,{attack:"slash"},"current"),1);
 const h=read("index.html"),s=read("shader-studio.js"),l=read("effect-layout.js");
 const ids=[...h.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(ids.length,new Set(ids).size);
 const left=h.slice(h.indexOf('id="previewContextControls"'),h.indexOf('id="canvasStage"'));
-for(const id of ["physicalVersion","physicalUnitPreviewPanel","auraUnitPanel","externalRangeToggle"])assert.ok(left.includes('id="'+id+'"'));
-assert.ok(h.includes('dialog id="effectSettingsDialog"'));assert.ok(s.includes('EffectPreviewSettings.build(physical,PhysicalCatalogLegacy,o,physicalVersion)'));assert.ok(l.includes("EffectPreviewSettings.setup()"));
+for(const id of ["physicalUnitPreviewPanel","auraUnitPanel","externalRangeToggle"])assert.ok(left.includes('id="'+id+'"'));
+assert.ok(h.includes('dialog id="effectSettingsDialog"'));assert.doesNotMatch(h,/physicalVersion|physical-catalog-legacy/);assert.match(s,/physicalBuild=o=>physical\.build\(o\)/);assert.ok(l.includes("EffectPreviewSettings.setup()"));
 const current=require("./physical-catalog.js"),old=require("./physical-catalog-legacy.js");
 for(const id of ["slash","blunt"]){const input={attack:id,hit:"flash"};assert.notEqual(current.build(input).source,old.build(input).source);assert.equal(current.build(input).id,old.build(input).id);}
 // The old snapshot has no Thrust II. Verify the actual version switch for every attack.

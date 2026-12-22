@@ -6,9 +6,16 @@ const shape=html.slice(html.indexOf('<div id="physicalElementalFields"'),html.in
 for(const id of ["physicalShape","physicalShapePrev","physicalShapeNext"])assert.ok(shape.includes('id="'+id+'"'),id);
 const row=html.slice(html.indexOf('<div class="physical-compact-fields"'),html.indexOf('<p id="physicalGameDisplay"'));
 for(const id of ["physicalCount","physicalStrength","physicalHit","physicalImpact","physicalBlast"])assert.ok(row.includes('id="'+id+'"'),id);
-assert.ok(css.includes(".physical-compact-fields{display:flex;flex-wrap:nowrap"));
-assert.ok(css.includes(".physical-count-field{flex:0 0 56px}"));
-assert.ok(css.includes(".physical-hit-field{flex:0 1 100px"));
+assert.ok(css.includes(".physical-compact-fields{display:flex;flex-wrap:wrap"));
+for(const id of ["physicalCount","physicalStrength","shootingCount","shootingStrength"]){
+ assert.match(html,new RegExp('<div data-choice="[^"]+"><select id="'+id+'">'));
+}
+const limit=new Function(js.match(/function limitAttackCount\(select,min\)\{[^}]+\}/)[0]+";return limitAttackCount")();
+const count={value:"1",options:["1","2","3","4"].map(value=>({value,matches(){return this.disabled}}))};
+limit(count,2);assert.equal(count.value,"2");
+assert.equal(require("./effect-layout.js").nextChoice({...count,selectedIndex:1},-1),3);
+limit(count,1);assert.equal(count.options[0].disabled,false);
+assert.ok(css.includes(".physical-hit-field{flex:1 1 185px"));
 assert.ok(js.includes('$("physicalShapePrev").onclick=()=>stepPhysical(-1,"physicalShape")'));
 assert.ok(js.includes('$("physicalShapeNext").onclick=()=>stepPhysical(1,"physicalShape")'));
 assert.ok(js.includes('$(id).disabled=$("physicalShape").disabled||$("physicalShape").options.length<2'));

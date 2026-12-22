@@ -1,7 +1,11 @@
 const ComponentStudio=(()=>{"use strict";
-function setupTabs(root,initialTab){const tabs=[...root.querySelectorAll('[data-studio-tab]')],scroll=root.querySelector('.studio-scroll');function select(tab,focus=false){for(const t of tabs){const active=t===tab;t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;root.getElementById(t.getAttribute('aria-controls')).hidden=!active}root.getElementById('studioMiniWrap').hidden=!['library','group','part'].includes(tab.dataset.studioTab);try{localStorage.setItem('effect-component-studio-tab-v1',tab.dataset.studioTab)}catch(e){}scroll.scrollTop=0;if(focus)tab.focus();tab.scrollIntoView({block:'nearest',inline:'nearest'})}for(const t of tabs){t.addEventListener('click',()=>select(t));t.addEventListener('keydown',e=>{const i=tabs.indexOf(t);let n;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();select(tabs[n],true)})}try{const key=initialTab||localStorage.getItem('effect-component-studio-tab-v1'),tab=tabs.find(t=>t.dataset.studioTab===key);if(tab)select(tab)}catch(e){}return key=>{const tab=tabs.find(t=>t.dataset.studioTab===key);if(tab)select(tab)};
+function setupTabs(root,initialTab){const tabs=[...root.querySelectorAll('[data-studio-tab]')],scroll=root.querySelector('.studio-scroll');function select(tab,focus=false){for(const t of tabs){const active=t===tab;t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;root.getElementById(t.getAttribute('aria-controls')).hidden=!active}root.getElementById('studioMiniWrap').hidden=!['library','group','part'].includes(tab.dataset.studioTab);try{localStorage.setItem('effect-component-studio-tab-v1',tab.dataset.studioTab)}catch(e){}scroll.scrollTop=0;if(focus)tab.focus({preventScroll:true});
+ const strip=tab.parentElement,view=strip.getBoundingClientRect(),item=tab.getBoundingClientRect();
+ if(item.left<view.left)strip.scrollLeft+=item.left-view.left;
+ else if(item.right>view.right)strip.scrollLeft+=item.right-view.right;
+}for(const t of tabs){t.addEventListener('click',()=>select(t));t.addEventListener('keydown',e=>{const i=tabs.indexOf(t);let n;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();select(tabs[n],true)})}try{const key=initialTab||localStorage.getItem('effect-component-studio-tab-v1'),tab=tabs.find(t=>t.dataset.studioTab===key);if(tab)select(tab)}catch(e){}return key=>{const tab=tabs.find(t=>t.dataset.studioTab===key);if(tab)select(tab)};
 }
-function setup(root=document,{initialTab,active=true}={}){
+function setup(root=document,{initialTab,active=true,shared=null}={}){
 const selectTab=setupTabs(root,initialTab);
 const C=EffectComponents,$=id=>root.getElementById(id);
 let composition=C.sample("convergence"),selected=composition.parts[0].uid,serial=0,renderer=null,miniRenderer=null,applied=null,dirty=true,playing=false,position=0,last=0,busy=false,miniStart=0,miniPosition=0,miniDuration=1,changed=false;
@@ -83,9 +87,16 @@ const newId=()=>{let id;do{id="part-"+(++serial)}while(composition.parts.some(p=
 function status(message,error=false){$("status").textContent=message;$("status").classList.toggle("error",error)}
 function config(){const n=(id,min,max)=>{const v=Number($(id).value);if($(id).value===""||!Number.isInteger(v)||v<min||v>max)throw Error(id+" の範囲が不正");return v};return {width:n("width",16,512),height:n("height",16,512),fps:n("fps",1,60),columns:n("columns",0,300),color:$("color").value,core:$("core").value}}
 function renderConfig(c,source,settings){return {...settings,engine:"shader",shape:"burst",duration:c.duration,seed:c.seed,size:88,glow:65,speed:1,shaderLayers:[{name:c.name,code:source}],notes:"GLSL部品構成"}}
-function buttons(){for(const b of exports)b.disabled=busy||dirty||!renderer||!!applied?.previewOnly;$("source").disabled=busy||dirty||!applied||!!applied?.previewOnly;$("play").disabled=busy||!renderer;$("compile").disabled=busy;$("play").textContent=playing?"停止":"再生"}
-function draw(r,canvas,t){r.render(t);if(canvas.width!==r.canvas.width||canvas.height!==r.canvas.height){canvas.width=r.canvas.width;canvas.height=r.canvas.height}const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(r.canvas,0,0)}
-function updatePosition(){const d=applied?.composition.duration??composition.duration;$("seek").value=String(Math.round(1000*position/d));$("time").textContent=position.toFixed(2)+" / "+d.toFixed(2)+" 秒";for(const n of root.querySelectorAll(".cursor"))n.style.left=Math.min(100,position/Math.max(.001,composition.duration)*100)+"%"}
+function buttons(){for(const b of exports)b.disabled=busy||dirty||!renderer||!!applied?.previewOnly;$("source").disabled=busy||dirty||!applied||!!applied?.previewOnly;$("play").disabled=busy||!renderer;$("compile").disabled=busy;$("play").textContent=playing?"停止":"再生";if(active&&shared){shared.play.disabled=shared.seek.disabled=shared.rewind.disabled=busy||!renderer;shared.play.textContent=$("play").textContent}}
+function draw(r,canvas,t){
+ r.render(t);
+ if(active&&shared&&canvas===$("preview"))canvas=shared.canvas;
+ if(canvas.width!==r.canvas.width||canvas.height!==r.canvas.height){
+  canvas.width=r.canvas.width;canvas.height=r.canvas.height;
+  if(canvas===shared?.canvas)shared.resize();
+ }
+const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(r.canvas,0,0)}
+function updatePosition(){const d=applied?.composition.duration??composition.duration;$("seek").value=String(Math.round(1000*position/d));$("time").textContent=position.toFixed(2)+" / "+d.toFixed(2)+" 秒";if(active&&shared){shared.seek.max=1000;shared.seek.value=$("seek").value;shared.time.textContent=$("time").textContent}for(const n of root.querySelectorAll(".cursor"))n.style.left=Math.min(100,position/Math.max(.001,composition.duration)*100)+"%"}
 function outputInfo(){try{const p={...config(),duration:composition.duration};if(!Number.isFinite(p.duration)||p.duration<.05||p.duration>30)throw Error("秒数が不正");const a=EffectEngine.plan(p);$("outputInfo").textContent=a.frames+" コマ / "+a.cols+"×"+a.rows+" / "+a.width+"×"+a.height+" px（透過）"}catch(e){$("outputInfo").textContent=e.message}}
 function refresh(){if(busy)return;cancelTimeDrag();dirty=true;buttons();outputInfo();let next=null;
  try{const legacy=!!magicId&&composition.parts.length===0,rec=legacy?A.record(magicId):null;const c=legacy?{composition:{...composition,duration:rec.duration},source:ShaderStudio.sources[rec.id],previewOnly:true}:C.compile(composition);if(!c.source)throw Error("旧個別GLSLがありません");const settings=config(),p=renderConfig(c.composition,c.source,settings);next=ShaderStudio.createRenderer(p,c.source);const t=Math.min(position,c.composition.duration);draw(next,$("preview"),t);const old=renderer;renderer=next;next=null;applied={...c,settings,p};position=t;dirty=false;old?.dispose();status(c.previewOnly?"旧個別GLSLを再生中（部品構成未作成）":"反映済み / "+c.composition.parts.length+" 部品 / GLSL "+c.source.length+" 文字"+(c.composition.loop?" / ループの継ぎ目は要確認":""));updatePosition()}catch(e){next?.dispose();status("未反映（前回の正常なプレビューを保持）\n"+e.message,true)}finally{buttons();magicSync()}}
@@ -200,22 +211,60 @@ $("authorTest").onclick=testAuthor;$("authorRegister").onclick=registerAuthor;
 $("authorExport").onclick=()=>{if(!busy)EffectExport.download(new Blob([JSON.stringify(registryData(),null,2)],{type:"application/json"}),"glsl-part-registry.json")};
 $("authorImport").onchange=async()=>{try{if(busy)return;const file=$("authorImport").files[0];if(!file)return;const raw=parseRegistry(JSON.parse(await file.text())),added=verifyAdditions(raw),count=persistAdditions(added);authorStatus(count+"版を追加しました（既存版は変更なし）")}catch(e){authorStatus("読込失敗: "+e.message,true)}finally{$("authorImport").value=""}};
 
-let libraryChoice=null;
+let libraryChoice=null,weaponDraft=null;
+function previewWeapon(){
+ const part=weaponDraft;
+ if(!part||busy)return;
+ let renderer;
+ try{
+  const x=compileChoice(libraryChoice,part.params);
+  const config=renderConfig(x.composition,x.source,{width:640,height:640,fps:12,columns:0,color:$("color").value,core:$("core").value});
+  config.size=100;
+  renderer=ShaderStudio.createRenderer(config,x.source);
+  WeaponShapes.renderStill(renderer,config.duration);
+  shared.showWeapon(part,renderer.canvas,(shape,savedName)=>{
+   if(part!==weaponDraft||busy)return;
+   Object.assign(part.params,shape);
+   if(savedName){
+    part.displayName=savedName;
+    libraryChoice={...libraryChoice,name:savedName,localShape:true,weaponParams:{...part.params}};
+    $("libraryChoice").textContent=savedName+"（端末保存）";
+    if($("category").value==="形状・武器"){
+     $("search").value="";showLibrary(false,true);
+    }
+   }
+   previewWeapon();
+  });
+ }catch(error){$("libraryChoice").textContent=error.message}
+ finally{renderer?.dispose()}
+}
 function clearLibraryChoice(){
+ if(weaponDraft){shared.endSolo();weaponDraft=null}
+ if($("libraryShapeEdit"))$("libraryShapeEdit").hidden=true;
+ if($("libraryThrust"))$("libraryThrust").hidden=true;
  libraryChoice=null;
  const label=$("libraryChoice"),add=$("libraryAdd"),cancel=$("libraryCancel");
  if(label)label.textContent="部品名を選択して試写";
+ if($("libraryLayerAdd"))$("libraryLayerAdd").hidden=true;
  if(add)add.hidden=true;if(cancel)cancel.hidden=true;
  const box=$("library");if(box.querySelectorAll)for(const el of box.querySelectorAll(".selected"))el.classList.remove("selected");
 }
 function chooseLibraryPart(d,button){
  if(busy)return;
- clearLibraryChoice();libraryChoice=d;button.classList.add("selected");mini(d);
+ clearLibraryChoice();libraryChoice=d;button.classList.add("selected");
+ if(shared?.showWeapon&&d.category==="形状・武器"){
+  miniRenderer?.dispose();miniRenderer=null;
+  weaponDraft=C.instance(d.id,"preview",0,d.duration,d.version);
+  weaponDraft.displayName=d.name;
+  if(d.weaponParams)Object.assign(weaponDraft.params,d.weaponParams);
+ }else mini(d);
  const label=$("libraryChoice"),add=$("libraryAdd"),cancel=$("libraryCancel");
  const compatible=d.view==="BOTH"||d.view===composition.view;
- if(label)label.textContent=compatible?d.name+" v"+d.version+" を追加しますか？":d.name+"：視点を "+d.view+" に変更すると追加できます";
+ if(shared?.addPart){$("libraryLayerAdd").hidden=false;label.textContent=d.localShape?d.name+"（端末保存）":d.name+" v"+d.version}
+ else if(label)label.textContent=compatible?d.name+" v"+d.version+" を追加しますか？":d.name+"：視点を "+d.view+" に変更すると追加できます";
  if(add){add.hidden=false;add.disabled=!compatible||composition.parts.length>=C.MAX_PARTS}
  if(cancel)cancel.hidden=false;
+ if(weaponDraft){$("libraryShapeEdit").hidden=false;previewWeapon()}
 }
 // Batch export uses the same standalone component setup as the library preview.
 function batchDefinitions(){
@@ -334,24 +383,68 @@ async function batchSheets(kind="png",target="parts"){
  finally{if(states.length){busy=false;for(const [e,v] of states)e.disabled=v;$(prefix+"Stop").disabled=true;playing=wasPlaying;last=miniStart=performance.now();buttons();batchUpdate();magicBatchUpdate()}}
 }
 if($("batchCount")){$("batchJson").onclick=batchCatalog;$("batchPng").onclick=()=>batchSheets("png");if($("batchWebp"))$("batchWebp").onclick=()=>batchSheets("webp");$("batchStop").onclick=()=>{batchCanceled=true;batchMessage("中止中…")}}
-function showLibrary(){
+function showLibrary(selectFirst=false,keepDraft=false){
+ const weapons=shared?.showWeapon&&$("category").value==="形状・武器";
+ if(shared?.showWeapon){
+  $("studio-pane-library").classList.toggle("weapons",!!weapons);
+  if(weapons)$("libraryAction").before($("library"));
+  else $("libraryAction").after($("library"));
+ }
  const box=$("library"),scroll=box.scrollTop;
- clearLibraryChoice();box.replaceChildren();
- for(const d of batchDefinitions()){
+ if(!keepDraft)clearLibraryChoice();
+ box.replaceChildren();
+ let preferred=null;
+ const presets=weapons?WeaponShapes.library($("search").value.trim().toLowerCase()):null;
+ for(const d of presets??batchDefinitions()){
   const row=document.createElement("div");row.className="part";
-  const name=document.createElement("button");name.type="button";name.textContent=d.name+" v"+d.version;name.title=d.name+" v"+d.version+"：単体試写";name.onclick=()=>chooseLibraryPart(d,name);
+  const name=document.createElement("button");name.type="button";name.textContent=weapons?d.name.replace(/^自由形状・?/,""):d.name+" v"+d.version;name.title=d.name+" v"+d.version+"：単体試写";name.onclick=()=>chooseLibraryPart(d,name);
+  if(weapons){
+   if(d.localShape){name.textContent=d.name;name.title=d.name+"（端末保存）";name.classList.add("saved-shape")}
+   if(d.lastSaved)preferred=name;
+   if(keepDraft&&libraryChoice?.id===d.id&&libraryChoice.name===d.name)name.classList.add("selected");
+  }
   const desc=document.createElement("small");desc.textContent=d.description||"説明なし";desc.title=d.view+" / "+d.duration+"秒 / "+desc.textContent;
   row.append(name,desc);box.append(row);
  }
- box.scrollTop=scroll;batchUpdate();
+ box.scrollTop=weapons&&!keepDraft?0:scroll;batchUpdate();
+ if(weapons&&selectFirst===true){
+  root.querySelector(".studio-scroll").scrollTop=0;
+  (preferred||box.querySelector("button"))?.click();
+ }
+ if(weapons&&(keepDraft||selectFirst===true)){
+  const picked=box.querySelector(".selected");
+  if(picked){
+   const rect=picked.getBoundingClientRect(),area=box.getBoundingClientRect();
+   if(rect.bottom>area.bottom)box.scrollTop+=rect.bottom-area.bottom;
+   else if(rect.top<area.top)box.scrollTop+=rect.top-area.top;
+  }
+ }
 }
+if($("libraryThrust"))$("libraryThrust").onclick=()=>{
+ if(!weaponDraft||busy)return;
+ try{shared.applyWeapon(weaponDraft);$("libraryChoice").textContent=weaponDraft.displayName+" を攻撃に反映しました"}
+ catch(e){$("libraryChoice").textContent=e.message}
+};
+if($("libraryShapeEdit"))$("libraryShapeEdit").onclick=()=>{
+ if(!weaponDraft||busy)return;
+ previewWeapon();shared.editWeapon();
+};
 if($("libraryCancel"))$("libraryCancel").onclick=()=>clearLibraryChoice();
+if(shared?.addPart){
+ $("libraryAdd").textContent="部品構成に追加";$("libraryAdd").classList.remove("primary");
+ $("libraryLayerAdd").onclick=()=>{
+  if(!libraryChoice||busy)return;
+  try{shared.addPart(compileChoice(libraryChoice,weaponDraft?.params));$("libraryChoice").textContent=libraryChoice.name+" をレイヤーに追加しました"}
+  catch(e){$("libraryChoice").textContent=e.message}
+ };
+}
 if($("libraryAdd"))$("libraryAdd").onclick=()=>{
  const d=libraryChoice;if(!d||busy||composition.parts.length>=C.MAX_PARTS||d.view!=="BOTH"&&d.view!==composition.view)return;
- addPart(d);const tab=$("studio-tab-part");if(tab)tab.click();
+ addPart(d,weaponDraft?.params);const tab=$("studio-tab-part");if(tab)tab.click();
 };
-function mini(d){if(busy)return;let next=null;try{const c=C.create(d.duration,d.view==="BOTH"?composition.view:d.view);c.name=d.name;c.parts=[C.instance(d.id,"preview",0,d.duration,d.version)];if(C.isComposite(d))c.loop=d.composition.loop;else if(d.category==="氷・持続")c.loop=true;if(d.id==="fire-smoky-flight"){c.parts[0].x=c.parts[0].endX=-.4;c.parts[0].y=c.parts[0].endY=.175}else if(!C.isComposite(d)&&d.category==="飛翔"){c.parts[0].x=-.65;c.parts[0].endX=.65}if(d.id==="shockwave"||d.id==="electric-wave")c.parts[0].params.squash=c.view==="TOP"?1:.34;const x=C.compile(c);const p=renderConfig(x.composition,x.source,{width:128,height:128,fps:12,columns:0,color:$("color").value,core:$("core").value});next=ShaderStudio.createRenderer(p,x.source);draw(next,$("mini"),0);miniRenderer?.dispose();miniRenderer=next;next=null;miniPosition=0;miniStart=performance.now();miniDuration=d.duration;$("miniTitle").textContent=d.name+" v"+d.version;$("miniStatus").textContent="単体再生中"}catch(e){next?.dispose();$("miniStatus").textContent=e.message}}
-function addPart(d){if(busy||composition.parts.length>=C.MAX_PARTS){status("部品数の上限です",true);return}const start=0,end=Math.min(composition.duration,d.duration);const p=C.instance(d.id,newId(),start,end,d.version);if(d.id==="fire-smoky-flight"){p.x=p.endX=-.4;p.y=p.endY=.175}else if(!C.isComposite(d)&&d.category==="飛翔"){p.x=-.65;p.endX=.65}if(d.id==="shockwave"||d.id==="electric-wave"||d.id==="ice-ground-freeze"||d.id==="ice-freeze-front")p.params.squash=composition.view==="TOP"?1:.34;composition.parts.push(p);selected=p.uid;drawEditor();mark()}
+function compileChoice(d,params){const c=C.create(d.duration,d.view==="BOTH"?composition.view:d.view);c.name=d.name;c.parts=[C.instance(d.id,"preview",0,d.duration,d.version)];if(params)Object.assign(c.parts[0].params,params);if(C.isComposite(d))c.loop=d.composition.loop;else if(d.category==="氷・持続")c.loop=true;if(d.id==="fire-smoky-flight"){c.parts[0].x=c.parts[0].endX=-.4;c.parts[0].y=c.parts[0].endY=.175}else if(!C.isComposite(d)&&d.category==="飛翔"){c.parts[0].x=-.65;c.parts[0].endX=.65}if(d.id==="shockwave"||d.id==="electric-wave")c.parts[0].params.squash=c.view==="TOP"?1:.34;return C.compile(c,{editableThrust:true})}
+function mini(d){if(busy)return;let next=null;try{const x=compileChoice(d);const p=renderConfig(x.composition,x.source,{width:128,height:128,fps:12,columns:0,color:$("color").value,core:$("core").value});next=ShaderStudio.createRenderer(p,x.source);draw(next,$("mini"),0);miniRenderer?.dispose();miniRenderer=next;next=null;miniPosition=0;miniStart=performance.now();miniDuration=d.duration;$("miniTitle").textContent=d.name+" v"+d.version;$("miniStatus").textContent="単体再生中"}catch(e){next?.dispose();$("miniStatus").textContent=e.message}}
+function addPart(d,params){if(busy||composition.parts.length>=C.MAX_PARTS){status("部品数の上限です",true);return}const start=0,end=Math.min(composition.duration,d.duration);const p=C.instance(d.id,newId(),start,end,d.version);if(params)Object.assign(p.params,params);if(d.id==="fire-smoky-flight"){p.x=p.endX=-.4;p.y=p.endY=.175}else if(!C.isComposite(d)&&d.category==="飛翔"){p.x=-.65;p.endX=.65}if(d.id==="shockwave"||d.id==="electric-wave"||d.id==="ice-ground-freeze"||d.id==="ice-freeze-front")p.params.squash=composition.view==="TOP"?1:.34;composition.parts.push(p);selected=p.uid;drawEditor();mark()}
 function current(){return composition.parts.find(p=>p.uid===selected)}
 function selectPart(id){selected=id;drawEditor()}
 
@@ -432,7 +525,16 @@ window.addEventListener("keydown",e=>{if(e.key==="Escape")cancelTimeDrag()});
 const numericFields=[["start","開始秒",0,30,.01],["end","終了秒",0,30,.01],["x","開始 X",-2,2,.01],["y","開始 Y",-2,2,.01],["endX","終了 X",-2,2,.01],["endY","終了 Y",-2,2,.01],["arc","弧の高さ Y",-2,2,.01],["arcX","弧の幅 X",-2,2,.01],["scale","倍率",.05,4,.01],["rotation","回転角",-360,360,1],["opacity","透明度",0,1,.01],["speed","模様の速度",.05,10,.05],["tintMix","色の適用量",0,1,.01]];
 function field(box,title,input){const l=document.createElement("label");l.textContent=title;l.append(input);box.append(l);return input}
 function numberField(box,title,value,min,max,step,cb){const i=document.createElement("input");i.type="number";i.min=min;i.max=max;i.step=step;i.value=value;field(box,title,i);i.onchange=()=>{if(busy)return;const n=Number(i.value);if(i.value===""||!Number.isFinite(n)||n<min||n>max){i.value=value;status(title+" の入力範囲が不正",true);return}cb(n)};return i}
-function inspector(){const p=current(),box=$("partFields"),picker=$("studioPartSelect");if(picker){picker.replaceChildren();for(const [i,part] of composition.parts.entries()){const def=C.get(part.partId,part.version);option(picker,part.uid,(i+1)+". "+def.name+" v"+part.version)}picker.value=selected||"";picker.disabled=!p}$("inspector").hidden=!p;$("empty").hidden=!!p;box.replaceChildren();if(!p)return;const d=C.get(p.partId,p.version);$("partName").textContent=d.name+" v"+p.version;for(const [k,label,min,max,step] of numericFields)numberField(box,label,p[k]??0,min,k==="start"||k==="end"?composition.duration:max,step,n=>{if(k==="start"||k==="end"){try{const c=C.changeTiming(composition,p.uid,k==="start"?n:p.start,k==="end"?n:p.end);composition=c;playing=false;drawEditor();mark();timeStatus("時間を反映しました")}catch(e){inspector();status(e.message,true)}return}p[k]=n;timeline();mark()});for(const [key,label] of [["flipX","左右反転（部品）"],["flipY","上下反転（部品）"]]){
+function syncThrustProfile(){
+ if(!shared?.profileEditor)return;
+ if(!active){shared.profileEditor.usePart(null,null);return}
+ const p=current();
+ shared.profileEditor.usePart(!busy&&p&&Object.hasOwn(C.profilePrefixes,p.partId)&&p.version===1?p:null,shape=>{
+  if(busy||p!==current())return;
+  Object.assign(p.params,shape);inspector();mark();
+ });
+}
+function inspector(){if(active)syncThrustProfile();const p=current(),box=$("partFields"),picker=$("studioPartSelect");if(picker){picker.replaceChildren();for(const [i,part] of composition.parts.entries()){const def=C.get(part.partId,part.version);option(picker,part.uid,(i+1)+". "+def.name+" v"+part.version)}picker.value=selected||"";picker.disabled=!p}$("inspector").hidden=!p;$("empty").hidden=!!p;box.replaceChildren();if(!p)return;const d=C.get(p.partId,p.version);$("partName").textContent=d.name+" v"+p.version;for(const [k,label,min,max,step] of numericFields)numberField(box,label,p[k]??0,min,k==="start"||k==="end"?composition.duration:max,step,n=>{if(k==="start"||k==="end"){try{const c=C.changeTiming(composition,p.uid,k==="start"?n:p.start,k==="end"?n:p.end);composition=c;playing=false;drawEditor();mark();timeStatus("時間を反映しました")}catch(e){inspector();status(e.message,true)}return}p[k]=n;timeline();mark()});for(const [key,label] of [["flipX","左右反転（部品）"],["flipY","上下反転（部品）"]]){
  const flip=document.createElement("input");flip.type="checkbox";flip.checked=!!p[key];field(box,label,flip);flip.onchange=()=>{if(busy)return;p[key]=flip.checked;mark()};
  }
  const tint=document.createElement("input");tint.type="color";tint.value=p.tint;field(box,"色補正",tint);tint.onchange=()=>{p.tint=tint.value;mark()};const mode=document.createElement("select");option(mode,"local","部品内");option(mode,"scene","全体と同期");mode.value=p.timeMode;field(box,"模様の時間",mode);mode.onchange=()=>{p.timeMode=mode.value;mark()};const show=document.createElement("input");show.type="checkbox";show.checked=p.enabled;field(box,"表示",show);show.onchange=()=>{p.enabled=show.checked;timeline();mark()};for(const a of d.params)parameterField(box,a,p)}
@@ -451,7 +553,7 @@ function move(delta){const i=composition.parts.indexOf(current()),j=i+delta;if(i
 $("up").onclick=()=>move(-1);$("down").onclick=()=>move(1);
 $("duplicate").onclick=()=>{const p=current();if(!p||composition.parts.length>=C.MAX_PARTS)return;const copy=JSON.parse(JSON.stringify(p));copy.uid=newId();composition.parts.splice(composition.parts.indexOf(p)+1,0,copy);selected=copy.uid;drawEditor();mark()};
 $("delete").onclick=()=>{composition.parts=composition.parts.filter(p=>p.uid!==selected);selected=composition.parts[0]?.uid;drawEditor();mark()};
-$("category").onchange=showLibrary;$("search").oninput=showLibrary;
+$("category").onchange=()=>showLibrary(true);$("search").oninput=()=>showLibrary(true);
 for(const k of ["name","duration","view","seed","loop"])$(k).onchange=()=>{if(busy)return;const el=$(k),prev=composition[k],v=k==="loop"?el.checked:k==="duration"||k==="seed"?Number(el.value):el.value;if(k==="duration"&&(el.value===""||!Number.isFinite(v)||v<.05||v>30||composition.parts.some(p=>p.end>v))){el.value=prev;status("全体時間は部品の終了時刻以上、0.05〜30秒にしてください",true);return}if(k==="view"&&composition.parts.some(p=>{const d=C.get(p.partId,p.version);return d.view!=="BOTH"&&d.view!==v})){el.value=prev;status("現在の部品に対応しない視点です",true);return}if(k==="name"&&!v.trim()||k==="seed"&&(el.value===""||!Number.isInteger(v)||v<0||v>2147483647)){el.value=prev;status("設定値が不正です",true);return}composition[k]=v;drawEditor();mark()};
 for(const id of settingsIds)$(id).onchange=mark;
 $("compile").onclick=refresh;
@@ -484,7 +586,7 @@ $("localLoad").onclick=()=>{try{const raw=localStorage.getItem(storageKey);if(!r
 $("source").onclick=()=>{if(!dirty&&applied&&!applied.previewOnly)EffectExport.download(new Blob([applied.source],{type:"text/plain"}),"effect.frag")};
 async function exportImage(kind){if(busy||dirty||!renderer||!applied||applied.previewOnly||timeDrag)return;busy=true;playing=false;const states=[...root.querySelectorAll("button,input,select,textarea")].map(e=>[e,e.disabled]);for(const [e] of states)e.disabled=true;buttons();const p=applied.p,r=renderer,t=position;try{const plan=EffectEngine.plan(p),frame=Math.min(plan.frames-1,Math.floor(t*p.fps));await EffectExport.run(p,kind,frame,(i,n)=>status("出力中 "+i+"/"+n),async(_p,i,c)=>{r.render(i/p.fps);const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(r.canvas,0,0);return c},magicId?EffectExport.recordName(A.record(magicId),"magic"):EffectExport.recordName(applied.composition));status("画像出力完了")}catch(e){status("出力失敗: "+e.message,true)}finally{busy=false;for(const [e,v] of states)e.disabled=v;position=t;renderAt();buttons()}}
 for(const b of exports)b.onclick=()=>exportImage(b.dataset.export);
-function tick(now){if(!active){last=miniStart=now;requestAnimationFrame(tick);return}if(!busy&&playing&&renderer){const delta=document.hidden?0:Math.max(0,(now-last)/1000);position+=delta*playbackRate;const d=applied.composition.duration;if(position>=d){if($("repeat").checked)position%=d;else{position=d;playing=false;buttons()}}renderAt()}last=now;if(!busy&&miniRenderer){try{miniPosition=(miniPosition+(document.hidden?0:Math.max(0,(now-miniStart)/1000))*playbackRate)%miniDuration;miniStart=now;draw(miniRenderer,$("mini"),miniPosition)}catch(e){miniRenderer.dispose();miniRenderer=null;$("miniStatus").textContent=e.message;invalidateAuthor()}}else{miniStart=now}requestAnimationFrame(tick)}
+function tick(now){if(!active&&!shared?.showMini()){last=miniStart=now;requestAnimationFrame(tick);return}if(active&&!busy&&playing&&renderer){const delta=document.hidden?0:Math.max(0,(now-last)/1000);position+=delta*(shared?Number(shared.speed.value):playbackRate);const d=applied.composition.duration;if(position>=d){if((shared?.loop||$("repeat")).checked)position%=d;else{position=d;playing=false;buttons()}}renderAt()}last=now;if(!busy&&miniRenderer){try{miniPosition=(miniPosition+(document.hidden?0:Math.max(0,(now-miniStart)/1000))*(shared?Number(shared.speed.value):playbackRate))%miniDuration;miniStart=now;draw(miniRenderer,$("mini"),miniPosition)}catch(e){miniRenderer.dispose();miniRenderer=null;$("miniStatus").textContent=e.message;invalidateAuthor()}}else{miniStart=now}requestAnimationFrame(tick)}
 document.addEventListener("visibilitychange",()=>{last=miniStart=performance.now()});
 window.addEventListener("beforeunload",e=>{if(changed){e.preventDefault();e.returnValue=""}});
 
@@ -586,7 +688,22 @@ if([...$("magicAttribute").options].some(o=>o.value===savedView.attribute))$("ma
 const restored=typeof savedView.magicId==="string"&&A.records.some(r=>r.id===savedView.magicId)&&selectMagic(savedView.magicId);
 if(!restored){magicList();magicSync();refresh()}
 if(renderer){playing=true;last=performance.now();if(restored){if(Number.isFinite(savedView.position)){position=Math.max(0,Math.min(applied.composition.duration,savedView.position));playing=savedView.playing!==false;if(playing&&position>=applied.composition.duration)position=0;renderAt()}}buttons()}saveView();requestAnimationFrame(tick);
-return {setActive(value){active=!!value;last=miniStart=performance.now();if(!active)cancelTimeDrag()},canSwitch(){return !busy},selectTab,editMagic(id){if(!A.records.some(r=>r.id===id))return false;const ok=selectMagic(id);if(ok)selectTab("magic");return ok}};
+function resumeWeapon(){
+ if(!shared?.showWeapon||$("studio-pane-library").hidden)return;
+ if(weaponDraft)previewWeapon();
+ else if($("category").value==="形状・武器")showLibrary(true);
+}
+if(shared?.showWeapon){
+ $("studio-tab-library").addEventListener("click",resumeWeapon);
+ document.addEventListener("weapon-library-updated",()=>{
+  if($("category").value==="形状・武器")showLibrary(false,true);
+ });
+}
+return {resumeWeapon,setActive(value){active=!!value;syncThrustProfile();last=miniStart=performance.now();if(!active)cancelTimeDrag();else if(shared){
+ if(renderer)renderAt();
+ else{shared.canvas.getContext("2d").clearRect(0,0,shared.canvas.width,shared.canvas.height);shared.seek.value=0;shared.time.textContent="未反映"}
+ buttons();
+}},canSwitch(){return !busy},selectTab,editMagic(id){if(!A.records.some(r=>r.id===id))return false;const ok=selectMagic(id);if(ok)selectTab("magic");return ok}};
 }
 return {setup};
 })();

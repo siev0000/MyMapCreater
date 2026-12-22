@@ -13,7 +13,7 @@ const PhysicalUnitPreview=(()=>{
    /^shooting-trial_/.test(id)||isUndead(id);
  }
  // Read contact coordinates once on activation. Never attach synthetic hits to the project.
- function anchors(p,catalog,legacy=false){
+ function anchors(p,catalog){
   const id=p.shaderPresetId||"";
   if(id.startsWith("shooting-trial_")){
    // Falling shots use a ground contact at (.26, -.80) in shooting-trial.js.
@@ -24,7 +24,7 @@ const PhysicalUnitPreview=(()=>{
   if(!a)return {origin:-.65,target:.65};
   const ranged=["射撃","投擲","斬撃波"].includes(a.category);
   const origin=ranged?-.68:0;
-  const recipe=legacy?EffectPreviewSettings.build(catalog,PhysicalCatalogLegacy,{...o,hit:"flash"},"legacy"):catalog.build({...o,hit:"flash"});
+  const recipe=catalog.build({...o,hit:"flash"});
   const hits=recipe.composition.parts.filter(r=>r.partId==="hit-flash");
   const target=hits.length?hits.reduce((sum,r)=>sum+r.x,0)/hits.length:.55;
   const limit=p.shaderLayers?.some(l=>l.code?.includes("/* swept-trial-fit */"))?catalog.sweptTrialFitLimit(o):null;
@@ -76,7 +76,7 @@ const PhysicalUnitPreview=(()=>{
   const scratch=document.createElement("canvas");
   function update(){placement.disabled=!visible.checked;const v=layout(1,1,unit.value,power.value);unitValue.textContent=unit.value+"%";powerValue.textContent=power.value+"%";const actual=fitTrialPreviewScale(activeProject,v.effectScale,PhysicalCatalog);total.textContent=Math.round(actual*100)+"%"+(actual<v.effectScale?"（枠内上限）":"");}
   function activate(p){release();active=isPhysical(p);activeProject=active?p:null;panel.hidden=!active;update();if(!active)return;
-   points=anchors(p,PhysicalCatalog,$("physicalVersion").value==="legacy");
+   points=anchors(p,PhysicalCatalog);
    const records=splitRecords(p);if(!records)return;planes={};try{for(const [side,r] of Object.entries(records)){const project=sideProject(p,r),renderer=ShaderStudio.createRenderer(project,r.source);planes[side]={...renderer,project};}splitProject=p;depthPanel.hidden=false;mode.value="combined";exportSide.value="front";$("physicalHitExport").disabled=!planes.hit;depthStatus.textContent="同一軌道の前後分割・ヒット別出力";}catch(e){release();depthPanel.hidden=false;depthStatus.textContent="前後分割失敗："+e.message;mode.value="combined";exportSide.value="front";}}
   function dispose(){release();active=false;activeProject=null;panel.hidden=true;}
   function compose(adapter,p,time=0){

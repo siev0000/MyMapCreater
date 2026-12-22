@@ -52,7 +52,7 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 
 .settings-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.settings-tabs button{font-size:12px}#extStatus{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#b6ddff;margin:6px 0}#extFields{margin-top:8px}#externalTime{margin-left:auto;font-size:11px}#extNotes{resize:vertical}.external-offscreen{position:fixed;left:-2000px;top:0;pointer-events:none;overflow:hidden}
 
-.app-header #engineSelect{margin-left:auto;min-width:0;width:clamp(108px,37vw,190px);height:28px;padding:2px 5px;font-size:12px}.app-header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}.settings-tabs[data-engine-mode=external],.settings-tabs[data-engine-mode=code]{grid-template-columns:minmax(0,1fr)}.settings-tabs[data-engine-mode=canvas]{grid-template-columns:repeat(4,minmax(0,1fr))}.comparison-picker .row{flex-wrap:nowrap}.comparison-picker select{flex:1;min-width:0}.comparison-picker button{flex:none}#extComparePrevious{font-size:12px;margin:0 0 5px}#extEngineInfo{margin:3px 0 6px}
+.app-header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}.settings-tabs[data-engine-mode=external],.settings-tabs[data-engine-mode=code]{grid-template-columns:minmax(0,1fr)}.settings-tabs[data-engine-mode=canvas]{grid-template-columns:repeat(4,minmax(0,1fr))}.comparison-picker .row{flex-wrap:nowrap}.comparison-picker select{flex:1;min-width:0}.comparison-picker button{flex:none}#extEngineInfo{margin:3px 0 6px}
 
 #extDiagnostic{width:100%;font-size:11px;font-family:monospace;white-space:pre-wrap;margin:5px 0}#extCopyDiagnostic{font-size:12px}
 
@@ -75,24 +75,22 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 /* Physical picker: keep the existing attack controls and elemental blast controls on one row. */
 #shaderStudio .physical-shape-picker{grid-template-columns:minmax(0,1fr) auto auto}
 #shaderStudio .physical-shape-picker button{min-width:32px;padding:4px 6px}
-#shaderStudio .physical-compact-fields{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:4px;margin:6px 0;min-width:0}
+#shaderStudio .physical-compact-fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin:6px 0;min-width:0}
 #shaderStudio .physical-compact-fields>label{min-width:0;white-space:nowrap;font-size:11px}
 #shaderStudio .physical-compact-fields>label>select{height:28px;min-width:0;max-width:100%;font-size:12px;padding:2px 3px;margin-top:2px}
-#shaderStudio .physical-count-field{flex:0 0 56px}
-#shaderStudio .physical-strength-field{flex:0 1 88px}
-#shaderStudio .physical-hit-field{flex:0 1 100px;min-width:60px}
+#shaderStudio .physical-count-field,#shaderStudio .physical-strength-field{flex:1 1 144px;min-width:0;max-width:200px}
+#shaderStudio .physical-hit-field{flex:1 1 185px;min-width:0;max-width:300px}
 #shaderStudio #physicalImpactLabel{flex:0 0 64px}
-#shaderStudio #physicalBlastLabel{flex:1 1 100px;max-width:160px}
+#shaderStudio #physicalBlastLabel{flex:1 1 185px;min-width:0;max-width:300px}
 
-.settings-tabs[data-engine-mode=shader]{grid-template-columns:repeat(5,minmax(0,1fr))}#shaderCategoryPicker{margin:0 0 8px}#shaderCategoryPicker select{width:100%}
+.settings-tabs[data-engine-mode=shader]{grid-template-columns:repeat(5,minmax(0,1fr))}
 
 /* Shared settings dialog and context-specific controls above the preview. */
 #effectSettingsOpen{flex:none;margin-left:auto;display:grid;place-items:center;width:30px;height:30px;padding:3px}
 #effectSettingsDialog{color:#e8f1f7;background:#192735;border:1px solid #50667a;border-radius:9px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px}
-#effectSettingsDialog::backdrop{background:#0008}.settings-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.settings-dialog-head h2{font-size:16px;margin:0}#effectSettingsDialog #engineSelect{width:100%;margin-top:5px}#effectSettingsDialog a{color:#a9d9ff}
+#effectSettingsDialog::backdrop{background:#0008}.settings-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.settings-dialog-head h2{font-size:16px;margin:0}#effectSettingsDialog a{color:#a9d9ff}
 .preview-context{flex:none;display:grid;gap:3px;max-height:30%;overflow:auto;overscroll-behavior:contain;border:1px solid #3b5064;border-radius:5px;padding:4px 6px;background:#152432;font-size:12px}
 .preview-context details{min-width:0}.preview-context summary{cursor:pointer;color:#b9e0ff}.preview-context .fields{margin:5px 0}.preview-context label>input[type=checkbox]{width:auto}.preview-context .hint{margin:3px 0;font-size:11px}.preview-context #auraSheetView{max-height:100px;object-fit:contain;object-position:left top}
-.preview-version{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.preview-version select{padding:3px 5px;font-size:12px}.preview-version label{white-space:nowrap}
 
 /* Effect audio: keep save controls in the settings scroll viewport; edit tracks first. */
 #effectAudioPanel{min-width:0}
@@ -189,10 +187,28 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 
 /* One editor entry point, two persistent in-page workspaces. */
 #effectModeBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px 8px;border-bottom:1px solid #3b5064;flex:none}
-#effectModeBar button{font-size:12px;padding:4px 10px;white-space:nowrap}#effectModeBar button[aria-pressed="true"]{background:#29445a;border-color:#8ac9ff;font-weight:bold}
-#effectModeStatus{font-size:12px;overflow-wrap:anywhere;color:#e8f1f7}#effectModeStatus a{color:#a9d9ff}
-#effectPartsWorkspace{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
-body[data-effect-mode="parts"] .app-header .header-preview-controls,body[data-effect-mode="parts"] .app-header .header-resolution,body[data-effect-mode="parts"] #effectSettingsOpen{display:none!important}
+#effectModeBar button,#effectModeBar select{font-size:15px;min-height:34px;padding:4px 9px;white-space:nowrap}#effectModeBar button[aria-expanded="true"]{background:#29445a;border-color:#8ac9ff;font-weight:bold}
+#shaderCategoryPicker{display:flex;align-items:center;gap:6px;margin-left:6px;font-size:15px}
+#shaderCategoryPicker select{width:auto;min-width:7em}
+@media(max-width:420px){#shaderCategoryPicker{margin-left:0}#effectModeBar button,#effectModeBar select{padding-inline:5px}#shaderCategoryPicker select{min-width:0}}
+#effectModeStatus{font-size:14px;overflow-wrap:anywhere;color:#e8f1f7}
+#effectEditors{display:grid;overflow:clip;min-height:0;min-width:0;gap:6px;grid-template-rows:minmax(0,1fr)}
+#effectPartsWorkspace{display:flex;flex-direction:column;contain:size;align-self:stretch;height:auto;min-width:0;min-height:0;overflow:hidden;border:1px solid #3b5064;border-radius:8px}
+#previewOwner{font-size:14px;color:#b9dcff}
+#effectMainWorkspace.parts-open #effectEditors{grid-template-rows:repeat(2,minmax(0,1fr))}
+#effectMainWorkspace.parts-open #effectSettings{border-color:#8ac9ff}
+body[data-preview-owner="parts"] #effectMainWorkspace #effectSettings{border-color:#3b5064}
+body[data-preview-owner="parts"] #effectPartsWorkspace{border-color:#8ac9ff}
+body[data-preview-owner="parts"] :is(#previewContextControls,#externalRangeOverlay,#headerResolution){display:none!important}
+@media(min-width:1200px){
+ #effectMainWorkspace.parts-open{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+ #effectMainWorkspace.parts-open #effectEditors{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+}
+@media(max-height:620px) and (max-width:1199px), (max-width:760px){
+ #effectMainWorkspace.parts-open #effectEditors{grid-template-rows:auto minmax(0,1fr)}
+ #effectMainWorkspace.parts-open #settingsScroll{display:none}
+ #effectMainWorkspace.parts-open #effectSettings{min-height:0}
+}
 
 /* Batch selection dialog: compact checkboxes for existing categories. */
 #batchSelectionDialog{box-sizing:border-box;width:min(760px,94vw);max-height:92dvh;padding:16px;background:var(--panel,#202c3c);color:var(--text,#edf3ff);border:1px solid #748398;border-radius:10px;overflow:auto}
@@ -207,3 +223,51 @@ body[data-effect-mode="parts"] .app-header .header-preview-controls,body[data-ef
 .batch-selection-row span{min-width:0;flex:1}
 .batch-selection-row small{font-size:11px;opacity:.8;white-space:nowrap}
 @media(max-width:580px){.batch-selection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Profile handles are HTML controls over the preview, never exported pixels. */
+#effectMainWorkspace .preview{position:relative}
+#editThrust{font-size:15px;min-height:36px}
+#thrustEditor{position:absolute;inset:0;z-index:5;border-radius:8px;background:#101d2a;display:flex;flex-direction:column;gap:4px;padding:6px;overflow:auto}
+.thrust-actions{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+
+.thrust-actions :is(select,button){font-size:15px;min-height:36px;padding:4px 7px}
+#thrustBoard{position:relative;flex:1;min-height:148px;background:linear-gradient(#213346 1px,transparent 1px),linear-gradient(90deg,#213346 1px,transparent 1px);background-size:24px 24px;overflow:hidden}
+#thrustBoard svg{position:absolute;inset:0;pointer-events:none}
+#thrustAxis,#thrustGuides{fill:none;stroke:#819bb3;stroke-dasharray:4 3}
+#thrustContour{fill:#86c6ff;fill-opacity:.68;stroke:#e9f7ff;stroke-width:1.5}
+#thrustBoard button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;border:2px solid #a1d8ff;background:#1d5276;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:15px;cursor:grab}
+#thrustBoard button:active{background:#8b5413;border-color:#ffcf72;cursor:grabbing}
+#thrustReadout,#thrustMessage{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#thrustMessage:empty{display:none}
+
+#weaponLibrary{min-width:0;margin:8px 0;padding:6px;border:1px solid #49647c;border-radius:6px}
+#weaponLibrary .row{flex-wrap:wrap;gap:5px}
+#weaponLibrary :is(button,select){font-size:15px;min-height:40px}
+
+#weaponStatus:empty{display:none}
+
+#effectMainWorkspace .preview.weapon-solo :is(#externalStage,#externalControls,#previewContextControls){display:none!important}
+#weaponSoloCanvas{width:100%;height:100%;object-fit:contain}
+#weaponSolo{overflow:hidden}
+
+.vertex-bar,#vertexTools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.vertex-bar label{font-size:15px}
+
+.vertex-bar :is(select,button){min-height:38px;font-size:15px;padding:4px 7px}
+#vertexTools button{min-width:44px;min-height:44px}
+#thrustBoard.vertex-mode{touch-action:none;cursor:crosshair}
+.vertex-mode #thrustContour{fill-opacity:.2;stroke:#6886a1}
+#vertexFocus{stroke:#b7e7ff;stroke-width:1.7;fill:#317bbf;fill-opacity:.7}
+#vertexDots circle{fill:#e1f4ff;stroke:#102131;stroke-width:1.5}
+#vertexDots .picked{fill:#ffb44c;stroke:#fff;stroke-width:2}
+#thrustEditor{overscroll-behavior:contain}
+#thrustMessage:empty{display:none}
+
+/* Shared material and shape navigation */
+[data-choice]{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;min-width:0;margin:3px 0}
+[data-choice] select{min-width:0;width:100%;margin:0}
+[data-choice] button{min-width:36px;min-height:36px;padding:4px 6px;touch-action:manipulation}
+:is(.thrust-actions,.vertex-bar,#weaponLibrary .row)>[data-choice]{flex:1 1 215px}
+#shootingInline .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+#shaderStudio .physical-compact-fields [data-choice]{margin:2px 0 0}
+#shaderStudio .physical-compact-fields [data-choice] select{font-size:13px;padding:2px 3px}

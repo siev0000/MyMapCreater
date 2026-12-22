@@ -20,7 +20,7 @@ const EffectPreviewSettings=(()=>{
   function sync(){
    const external=!$("externalStage").hidden,engine=$("engineSelect").value,shader=engine==="shader",tab=document.querySelector('[data-settings-tab][aria-selected="true"]')?.dataset.settingsTab;
    $("previewRangePanel").hidden=!(external&&(tab==="shader-output"||tab==="external"));
-   host.hidden=!external||[$("physicalVersionPanel"),$("physicalUnitPreviewPanel"),$("auraUnitPanel"),$("previewRangePanel")].every(el=>el.hidden);
+   host.hidden=!external||[$("physicalUnitPreviewPanel"),$("auraUnitPanel"),$("previewRangePanel")].every(el=>el.hidden);
    host.dataset.engine=shader?"shader":engine;
   }
   if(typeof window.matchMedia==="function")setupCompactHeader(document,window.matchMedia("(max-width: 760px)"));
@@ -36,7 +36,7 @@ const EffectPreviewSettings=(()=>{
   };
   document.addEventListener("effect-tab-change",sync);
   document.addEventListener("effect-engine-change",sync);
-  const observer=new MutationObserver(sync);for(const id of ["physicalVersionPanel","physicalUnitPreviewPanel","auraUnitPanel","externalStage"])observer.observe($(id),{attributes:true,attributeFilter:["hidden"]});
+  const observer=new MutationObserver(sync);for(const id of ["physicalUnitPreviewPanel","auraUnitPanel","externalStage"])observer.observe($(id),{attributes:true,attributeFilter:["hidden"]});
   sync();
  }
  return {isMelee,build,setup,setupCompactHeader};

@@ -13,6 +13,102 @@ const iceCommon="float swift(float f){return 1.-pow(1.-sat(f),3.);}\nfloat activ
 const thunderModule=typeof ThunderComponents!=="undefined"?ThunderComponents:typeof module!=="undefined"?require("./thunder-components.js"):null;
 const thunderBuiltins=deepFreeze(thunderModule?thunderModule.definitions:[]);
 // Fixed v1 drafts: physical attacks, hit overlays and summon/gacha effects.
+const outlines=typeof WeaponOutlines!=="undefined"?WeaponOutlines:require("./weapon-outlines.js");
+const mesh=typeof WeaponVertices!=="undefined"?WeaponVertices:require("./weapon-vertices.js");
+const extraWeapons=Object.values(outlines.shapes);
+const profilePrefixes=Object.freeze({
+ ...Object.fromEntries(extraWeapons.map(d=>[d.id,d.prefix])),
+ "attackfx-melee-thrust-ii-trial-profile":"uThrust_",
+ "weapon-point-profile":"uThrust_",
+ "weapon-sword-profile":"uSword_",
+ "weapon-hammer-profile":"uHammer_"
+});
+function weaponShape(hammer){
+ return {
+  id:hammer?"weapon-hammer-profile":"weapon-sword-profile",version:1,
+  name:hammer?"自由形状ハンマー":"自由形状剣",category:"形状・武器",
+  view:"BOTH",duration:1,description:"武器単体の静止形状。共通プレビューで輪郭を編集。",dependencies:["fire-common@1"],
+  params:[
+   {id:"reach",name:"全長",min:.5,max:1,default:.9,step:.01},
+   {id:"peakAt",name:"柄の長さ（全長比）",min:hammer ? .48 : .16,max:hammer ? .87 : .46,default:hammer ? .72 : .25,step:.01},
+   {id:"radius",name:hammer?"ヘッドの半幅":"刀身の半幅",min:hammer ? .13 : .045,max:hammer ? .46 : .19,default:hammer ? .31 : .085,step:.005},
+   {id:"bend",name:hammer?"角の面取り":"切っ先の長さ（刀身比）",min:hammer?0:.05,max:hammer ? .70 : .65,default:hammer ? .25 : .22,step:.01}
+  ],
+  body:`
+float x=p.x+.90;
+float y=abs(p.y);
+float len=reach*1.80;
+float grip=len*peakAt;
+float shaft=max(max(-x,x-grip),y-.034);
+float cap=max(max(abs(x-.035)-.035,y-.055),(abs(x-.035)+y-.074)*.7071);
+float metal;
+`+(hammer?`
+float bevel=.5*bend*min(radius,(len-grip)*.5);
+float endDist=max(grip-x,x-len);
+float gap=(len-grip)*.12;
+shaft=max(max(-x,x-grip-gap-.005),y-.034);
+float head=max(endDist+gap,y-.68*radius);
+float hammerFace=max(.62*radius-y,max(max(endDist,y-radius),(endDist+y-radius+bevel)*.7071));
+metal=min(head,hammerFace);
+`:`
+float pointLen=(len-grip)*bend;
+float point=((x-len)*.74*radius+y*pointLen)/length(vec2(.74*radius,pointLen));
+float baseWidth=radius*(1.-.26*sat((x-grip)/(len-grip-pointLen)));
+float blade=max(max(grip-x,y-baseWidth),point);
+float guard=max(abs(x-grip)-.032,y-radius-.065);
+metal=min(blade,guard);
+`)+`
+metal=min(metal,cap);
+float sd=min(shaft,metal);
+float edge=1.-smoothstep(.0,.018,abs(sd));
+vec3 leather=mix(uColor*.22,uColor*.5,step(.45,fract(x*16.)));
+vec3 steel=mix(uColor*.62,uCore,.16+.45*(1.-smoothstep(-.015,.015,p.y)));
+vec3 face=mix(leather,steel,1.-smoothstep(-.006,.006,metal));
+return vec4(mix(face,uCore,.8*edge),1.-smoothstep(-.008,.008,sd));`
+ };
+}
+const thrustTravel=`float root=.90-1.80*reach;
+float tip=mix(root,.90,smoothstep(.035,.36,q));
+float rear=mix(root,.90,smoothstep(.51,.94,q));
+float span=tip-rear;
+if(span<=.001||p.x<rear||p.x>tip)return vec4(0.);
+`;
+const pointedOutline=`float u=sat((x-peakAt)/(1.-peakAt));
+float profile=min(x/peakAt,(1.-u)*(1.+bend*u));
+`;
+const thrustProfile={
+    id:"attackfx-melee-thrust-ii-trial-profile",version:1,
+    name:"自由形状刺突",category:"物理・刺突",view:"BOTH",duration:.34,
+    description:"伸び切った輪郭を制御点で調整。長さを変えても命中点は固定。到達36%、ヒットは別部品。",
+    dependencies:["fire-common@1"],
+    params:[
+      {id:"reach",name:"全長",min:.35,max:1,default:.94,step:.01},
+      {id:"peakAt",name:"最大幅の位置",min:.12,max:.80,default:.32,step:.01},
+      {id:"radius",name:"太さ（半幅）",min:.025,max:.26,default:.075,step:.005},
+      {id:"bend",name:"先端の丸み",min:-.95,max:.95,default:-.35,step:.05}
+    ],
+    body:`
+if(q<=0.||q>=1.||abs(p.y)>.28||abs(p.x)>.90)return vec4(0.);
+`+thrustTravel+`float x=(p.x-rear)/span;
+`+pointedOutline+`float sd=abs(p.y)-radius*profile*min(1.,span/.40);
+float edge=1.-smoothstep(.001,.024,abs(sd));
+float life=smoothstep(.01,.17,span)*(1.-smoothstep(.62,.94,q));
+float face=(1.-smoothstep(-.011,.011,sd))*life;
+vec3 tint=mix(uColor*.82,uCore,.12+.75*edge+.12*smoothstep(-.02,.02,p.y));
+return vec4(tint,face*(.76+.24*edge));`
+  };
+const pointedShape={
+ id:"weapon-point-profile",version:1,name:"自由形状・尖形",category:"形状・武器",view:"BOTH",duration:1,
+ description:"静止した尖形の輪郭。長さ・幅・最大幅位置・丸みを調整。",dependencies:["fire-common@1"],
+ params:thrustProfile.params,
+ body:`
+float x=(p.x+.90)/(1.80*reach);
+if(x<0.||x>1.)return vec4(0.);
+`+pointedOutline+`
+float sd=abs(p.y)-radius*profile;
+float edge=1.-smoothstep(.001,.024,abs(sd));
+return vec4(mix(uColor*.82,uCore,.12+.75*edge),1.-smoothstep(-.011,.011,sd));`
+};
 const combatGachaBuiltins=deepFreeze([
   {
     "id": "physical-slash-1",
@@ -138,6 +234,93 @@ const combatGachaBuiltins=deepFreeze([
       }
     ]
   },
+  {
+    id:"attackfx-melee-thrust-ii-trial-split-wake",version:1,
+    name:"穿風突き",category:"物理・刺突",view:"BOTH",duration:.34,
+    description:"左から右へ鋭く伸びる穂先と、上下に割れて後から消える風。到達は全体の36%。ヒットは別部品。",
+    dependencies:["fire-common@1"],
+    params:[
+      {id:"bladeWidth",name:"穂先の太さ",min:.06,max:.16,default:.115,step:.005},
+      {id:"wakeSpread",name:"風の開き",min:0,max:.24,default:.185,step:.005}
+    ],
+    body:`
+// Contact at q=.36. Hold through the second sample of a 12 fps, .34 s stroke.
+if(q<=0.||q>=1.||abs(p.y)>.33||abs(p.x)>.90)return vec4(0.);
+float launch=smoothstep(.035,.36,q);
+float tip=mix(-.90,.90,launch);
+float tail=mix(-.90,.90,smoothstep(.50,.89,q));
+float span=max(.001,tip-tail);
+float x=p.x-tail,y=abs(p.y);
+float life=smoothstep(.045,.24,span)*(1.-smoothstep(.52,.87,q));
+// Two straight bevels intersect at the shoulder. Only the outer edges shine.
+float w=bladeWidth*min(1.,span/.95);
+float ridge=.29*span;
+float sd=max(y-w*x/ridge,y-w*(span-x)/(span-ridge));
+float face=(1.-smoothstep(-.012,.012,sd))*life;
+float bevel=1.-smoothstep(.003,.035,abs(sd));
+float plane=smoothstep(-.6,.55,p.y/max(.01,w));
+float gleam=smoothstep(.14,.36,q)*(1.-smoothstep(.42,.62,q));
+vec3 steel=mix(uColor*(.64+.36*plane),uCore,sat(.08+.36*plane+.72*bevel));
+steel=mix(steel,vec3(1.),gleam*(.22+.66*bevel));
+// Air splits behind the tip, then separates outward as the blade retracts.
+float spread=smoothstep(.15,.78,q);
+float front=mix(-.87,.78,smoothstep(.085,.43,q));
+float rear=mix(-.88,.71,smoothstep(.39,.98,q));
+float u=sat((p.x-rear)/max(.01,front-rear));
+float arc=4.*u*(1.-u);
+float gap=wakeSpread*(.38+.62*spread);
+float bow=gap*(.32+.68*arc+.17*(1.-u));
+float band=.034*arc*(1.-.56*spread);
+float air=(1.-smoothstep(-.009,.009,abs(y-bow)-band))*arc;
+float slip=1.-smoothstep(.003,.016,abs(y-bow*.71));
+float streak=slip*smoothstep(.12,.28,u)*(1.-smoothstep(.63,.87,u));
+float wake=(air*.81+streak*.54)*smoothstep(.13,.34,q)*(1.-smoothstep(.47,.96,q))*smoothstep(0.,.04,wakeSpread);
+vec3 wind=mix(uColor*.82,uCore,.18+.70*u);
+float alpha=face+wake*(1.-face);
+return vec4(mix(wind,steel,face/max(.001,alpha)),alpha);`
+  },
+  {
+    id:"attackfx-melee-thrust-ii-trial-spiral-lunge",version:1,
+    name:"螺旋突進突き",category:"物理・刺突",view:"BOTH",duration:.34,
+    description:"細い軸に短い穂先を乗せて左から右へ加速。螺旋の風が軸の奥と手前を回り、遅れて前へ抜ける。到達36%、ヒット別。",
+    dependencies:["fire-common@1"],
+    params:[
+      {id:"shaftWidth",name:"軸の太さ",min:.010,max:.030,default:.017,step:.001},
+      {id:"pointWidth",name:"穂先の太さ",min:.035,max:.085,default:.052,step:.001},
+      {id:"coilRadius",name:"螺旋の半径",min:0,max:.175,default:.108,step:.001},
+      {id:"coilTurns",name:"巻き数",min:1,max:3,default:2.25,step:.25}
+    ],
+    body:`
+// Only the trail moves. The point meets the common hit anchor at q=.36.
+if(q<=0.||q>=1.||abs(p.x)>.90||abs(p.y)>.30)return vec4(0.);
+float dash=smoothstep(.055,.36,q);
+float tip=mix(-.90,.90,dash);
+float rear=mix(-.90,.90,smoothstep(.43,.89,q));
+float back=tip-p.x;
+float len=max(.001,tip-rear);
+float reach=smoothstep(0.,.24,len);
+float fade=1.-smoothstep(.49,.85,q);
+float mask=smoothstep(0.,.14,p.x-rear)*smoothstep(0.,.018,back)*reach*fade;
+`+outlines.spearSurface+`// A single helix travels forward even while the point holds still.
+// Its rear catches up after contact, without reversing the attack.
+float lead=mix(-.88,.89,smoothstep(.065,.47,q));
+float root=mix(-.89,.89,smoothstep(.35,.97,q));
+float envelope=smoothstep(0.,.24,p.x-root)*smoothstep(0.,.32,lead-p.x);
+float radius=coilRadius*envelope*(.74+.55*smoothstep(.24,.76,q));
+float angle=TAU*(coilTurns*(p.x+.90)/1.8-1.32*q-.27*dash);
+float depth=.5+.5*cos(angle);
+float distanceY=abs(p.y-radius*sin(angle));
+float width=mix(.010,.025,depth)*envelope;
+float ribbon=(1.-smoothstep(-.012,.012,distanceY-width))*envelope;
+ribbon*=smoothstep(0.,.025,coilRadius)*(1.-smoothstep(.57,.94,q))*(.32+.65*depth);
+vec3 wind=mix(uColor*.63,uCore,depth*.91);
+float front=smoothstep(.3,.7,depth);
+float a=spear*(1.-front*ribbon);
+float b=ribbon*(1.-(1.-front)*spear);
+return vec4((a*metal+b*wind)/max(.001,a+b),a+b);`
+  },
+  weaponShape(false),weaponShape(true),...extraWeapons.map(outlines.definition),pointedShape,
+  thrustProfile,
   {
     "id": "physical-thrust-1",
     "version": 1,
@@ -1055,8 +1238,12 @@ function validate(c){
   if(!["local","scene"].includes(p.timeMode))throw Error("時間モードが不正");
   if(typeof p.enabled!=="boolean")throw Error("表示設定が不正");
   if(!p.params||typeof p.params!=="object"||Array.isArray(p.params))throw Error("パラメータが不正");
-  const params={};for(const k of Object.keys(p.params))if(!d.params.some(a=>a.id===k))throw Error("未定義パラメータ: "+k);
+  const params={};for(const k of Object.keys(p.params))if(!d.params.some(a=>a.id===k)&&!(k==="vertices"&&p.version===1&&Object.hasOwn(profilePrefixes,d.id)))throw Error("未定義パラメータ: "+k);
   for(const a of d.params)params[a.id]=parameterValue(a,p.params[a.id]);
+  if(p.params.vertices!==undefined&&Object.hasOwn(profilePrefixes,d.id)&&p.version===1){
+   if(!Array.isArray(p.params.vertices)||p.params.vertices.length)mesh.resolve(d.id,{...params,vertices:p.params.vertices});
+   if(p.params.vertices.length)params.vertices=p.params.vertices.map(row=>row.slice());
+  }
   for(const k of ["flipX","flipY"])if(p[k]!==undefined&&typeof p[k]!=="boolean")throw Error(k+" は真偽値で指定");
   const arcX=p.arcX===undefined?0:n("arcX",-2,2);
   return {uid,partId:d.id,version:d.version,start,end,x:n("x",-2,2),y:n("y",-2,2),endX:n("endX",-2,2),endY:n("endY",-2,2),arc:n("arc",-2,2),scale:n("scale",.05,4),rotation:n("rotation",-360,360),opacity:n("opacity",0,1),speed:n("speed",.05,10),timeMode:p.timeMode,tint:hex(p.tint),tintMix:n("tintMix",0,1),enabled:p.enabled,params,...(p.flipX?{flipX:true}:{}),...(p.flipY?{flipY:true}:{}),...(arcX?{arcX}: {})};
@@ -1122,12 +1309,238 @@ function compositeBody(d,symbol){
   const child=get(p.partId,p.version),start=f(p.start),end=f(p.end),duration=f(p.end-p.start),a=f(p.rotation*Math.PI/180);
   const time=p.timeMode==="scene"?"t*"+f(p.speed):"local*t/max(q,.000001)*"+f(p.speed);
   const args=child.params.map(k=>{const b=d.bindings.find(b=>b.uid===p.uid&&b.paramId===k.id);return b?", "+b.id:","+glslValue(k,p.params[k.id])}).join("");
-  return "{if(seconds>="+start+"&&seconds<="+end+"){float local=clamp((seconds-"+start+")/"+duration+",0.,1.);vec2 center=mix("+vec(p.x,p.y)+","+vec(p.endX,p.endY)+",local)+"+arcExpression(p)+";vec2 pt=(p-center)/"+f(p.scale)+";float angle="+a+";pt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*pt;"+mirrorExpression(p)+"vec4 a"+i+"="+symbol(child)+"(pt,"+time+",local"+args+");a"+i+".rgb=mix(a"+i+".rgb,a"+i+".rgb*"+rgb(p.tint)+","+f(p.tintMix)+");a"+i+".a=clamp(a"+i+".a*"+f(p.opacity)+",0.,1.);result=over(result,a"+i+");}}";
+  return "{if(seconds>="+start+"&&seconds<="+end+"){float local=clamp((seconds-"+start+")/"+duration+",0.,1.);vec2 center=mix("+vec(p.x,p.y)+","+vec(p.endX,p.endY)+",local)+"+arcExpression(p)+";vec2 pt=(p-center)/"+f(p.scale)+";float angle="+a+";pt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*pt;"+mirrorExpression(p)+"vec4 a"+i+"="+symbol(child,p)+"(pt,"+time+",local"+args+");a"+i+".rgb=mix(a"+i+".rgb,a"+i+".rgb*"+rgb(p.tint)+","+f(p.tintMix)+");a"+i+".a=clamp(a"+i+".a*"+f(p.opacity)+",0.,1.);result=over(result,a"+i+");}}";
  }).join("\n");
  return "float seconds=q*"+f(c.duration)+";vec4 result=vec4(0.);"+(c.loop?"":"if(q<=0.||q>=1.)return result;")+"\n"+calls+"\nreturn result;";
 }
 
-function compile(input){
+// Editable layers carry the numeric offsets alongside the generated outline.
+// Restoring the original body before changing weapons preserves the motion.
+const meshStart="// @weapon-vertices ",meshEnd="// @end-weapon-vertices";
+function meshInfo(source){
+ const a=source.indexOf(meshStart);if(a<0)return null;
+ const b=source.indexOf(meshEnd,a);
+ if(b<0)throw Error("頂点データの終端がありません");
+ const data=JSON.parse(source.slice(a+meshStart.length,source.indexOf("\n",a)));
+ if(!Object.hasOwn(profilePrefixes,data.id))throw Error("武器形状が不正です");
+ return {a,b:b+meshEnd.length,data};
+}
+function plainProfile(source,info=meshInfo(source)){
+ if(!info)return source;
+ const {a,b,data}=info;
+ return (source.slice(0,a)+get(data.id,1).body+source.slice(b)).replace(mesh.helper,"");
+}
+function editedLayer(source,values,vertices){
+ const info=meshInfo(source);
+ const edits=vertices??info?.data?.vertices;
+ if(!edits?.length)return plainProfile(source,info);
+ const id=Object.keys(profilePrefixes).find(key=>Number.isFinite(values[profilePrefixes[key]+"reach"])&&
+  (key!==thrustProfile.id||source.includes("vec4 "+thrustSymbol+"(")));
+ if(!id)throw Error("編集する武器レイヤーが見つかりません");
+ const d=get(id,1),s=Object.fromEntries(d.params.map(p=>[p.id,values[profilePrefixes[id]+p.id]]));
+ const data={id,...s,vertices:edits};
+ values.vertices=edits;
+ if(info&&JSON.stringify(info.data)===JSON.stringify(data))return source;
+ const base=plainProfile(source,info);
+ if(!base.includes(d.body))throw Error("この描画コードは頂点編集に対応していません");
+ const block=meshStart+JSON.stringify(data)+"\n"+meshBody(d,data)+"\n"+meshEnd;
+ const result=mesh.helper+base.replace(d.body,block);
+ if(result.length>MAX_SOURCE)throw Error("武器の頂点データが描画上限を超えました");
+ return result;
+}
+function meshBody(d,params){
+ const body=mesh.body(d.id,params);
+ return d.id===thrustProfile.id?`
+if(q<=0.||q>=1.||abs(p.y)>.49||abs(p.x)>.90)return vec4(0.);
+`+thrustTravel+`
+p.x=(p.x-rear)*(1.80*reach/span)-.90;
+p.y/=min(1.,span/.40);
+`+body:body;
+}
+function profileControls(id,values){
+ const prefix=profilePrefixes[id];
+ return get(id,1).params.map(k=>{
+  const name=prefix+k.id;
+  return "// @param "+name+" "+[values?.[k.id]??k.default,k.min,k.max,k.step].join(" ")+"\nuniform float "+name+";\n";
+ }).join("");
+}
+const thrustSymbol="part_attackfx_melee_thrust_ii_trial_profile_v1";
+const motionPattern=/vec4 part_attackfx_melee_thrust_ii_trial_(spiral_lunge|split_wake|rebuild_(?:standard|sweep|dual|gather|break))_v1\(/;
+function hasThrustMotion(source){return source.includes("vec4 "+thrustSymbol+"(")||motionPattern.test(source)}
+// The blade is translated along the original stroke and revealed between its
+// rear and tip. Repeated strikes share the same four editable uniforms.
+function weaponOutline(id){
+ const shape=get(id,1);
+ return profileControls(id)+`vec4 strokeOutline(vec2 p,float reach,float peakAt,float radius,float bend){
+`+shape.body+`
+}
+`;
+}
+function weaponBlock(id){
+ const prefix=profilePrefixes[id];
+ return weaponOutline(id)+`vec4 strokeWeapon(vec2 pt,float frontX,float rearX){
+ if(pt.x<rearX||pt.x>frontX)return vec4(0.);
+ pt.x+=1.8*${prefix}reach-.90-frontX;
+ return strokeOutline(pt,${prefix}reach,${prefix}peakAt,${prefix}radius,${prefix}bend);
+}
+`;
+}
+// Reuse each part's local time, transforms and authored trail coordinates.
+const swingPart=/vec4 part_attackfx_(melee_slash_|melee_blunt_|impact_)/;
+function weaponMotion(source){
+ if(hasThrustMotion(source))return "突き";
+ const match=swingPart.exec(source);
+ return match?(match[1]==="melee_slash_"?"斬撃":"打撃"):"";
+}
+function swingBlock(id){
+ const k=profilePrefixes[id];
+ return weaponOutline(id)+`vec4 swingWeapon(vec2 p,vec2 tip,vec2 axis,float size,float facing,float fade){
+ if(fade<=0.||size<.02)return vec4(0.);
+ vec2 d=axis/max(.0001,length(axis));
+ vec2 v=(p-tip)/size;
+ vec2 pt=vec2(dot(v,d),dot(v,vec2(-d.y,d.x))*facing);
+ if(pt.x>0.||pt.x< -1.8*${k}reach||abs(pt.y)>.92)return vec4(0.);
+ pt.x+=1.8*${k}reach-.90;
+ vec4 ink=strokeOutline(pt,${k}reach,${k}peakAt,${k}radius,${k}bend);
+ ink.a*=sat(fade);
+ return ink;
+}
+`;
+}
+function swingPose(name,body){
+ const arc=body.match(/vec2 v=p\/(vec2\([\d.,]+\));[\s\S]*?float along=\(ang-([\d.]+)\)\/\((-?[\d.]+)-/);
+ if(arc)return `float sweepAngle=mix(${arc[2]},${arc[3]},head);
+ vec2 sweepAxis=${arc[1]}*vec2(cos(sweepAngle),sin(sweepAngle));
+ swingInk=swingWeapon(p,sweepAxis*grow*.98,sweepAxis,.58,1.,e*grow);`;
+ if(body.includes("lastTip=tip;"))return `vec2 sweepAxis=lastTip-lastGrip;
+ swingInk=swingWeapon(p,lastTip,sweepAxis,clamp(length(sweepAxis)*.82,.18,.62),1.,e*reveal);`;
+ if(body.includes("float angle=mix(a0,a1,g);"))return ""; // Within the combo loop.
+ if(body.includes("float head=-TAU"))return `vec2 sweepAxis=vec2(cos(head),sin(head));
+ swingInk=swingWeapon(p,vec2(cx,0.)+sweepAxis*radius,sweepAxis,.42,1.,grow*e);`;
+ if(name.includes("slash_draw")||name.includes("dash_slash_flash"))return `swingInk=swingWeapon(p,vec2(head,${name.includes("slash_draw")?".22*sin(3.14159*travel)":"0."}),vec2(1.,.44-.88*travel),.51,1.,e);`;
+ // Strike along the existing approach. Let the head recoil after contact.
+ const impact=body.match(/float head=mix\(-.58,[\d.]+,smoothstep\(0\.,([\d.]+),q\)\)/);
+ const scoop=name.includes("blunt_scoop"),flight=name.includes("spiral_flight");
+ if(!impact&&!scoop&&!flight&&!name.includes("blunt_center"))throw Error("未対応の攻撃軌道です");
+ const contact=impact?.[1]??(scoop?".59":flight?".70":".48");
+ const center=scoop?"head":flight?"vec2(cx,0.)":impact?"vec2(head,0.)":"vec2(head,.035)";
+ return `float strikePhase=smoothstep(.0,${contact},q);
+ float rebound=smoothstep(${contact},${contact}+.16,q);
+ float lift=1.-strikePhase+.22*rebound;
+ float tilt=${scoop?"-.82":".97"}*lift;
+ vec2 strikeTip=${center}+vec2(.06-.14*rebound,${scoop?"-.23":".31"}*lift+.08);
+ swingInk=swingWeapon(p,strikeTip,vec2(cos(tilt),sin(tilt)),.48,1.,e*(1.-smoothstep(${contact}+.05,${contact}+.28,q)));`;
+}
+function shapeOnSwing(source,from,to){
+ const fail=()=>{throw Error("編集された攻撃コードには武器形状を適用できません")};
+ if(from){
+  const old=swingBlock(from);
+  if(!source.includes(old))fail();
+  return source.replace(old,swingBlock(to));
+ }
+ const start=source.search(swingPart);
+ if(start<0)fail();
+ const parts=/vec4 (part_attackfx_(?:melee_slash_|melee_blunt_|impact_)\w+)\(vec2 p,float t,float q\)\{([\s\S]*?)return (vec4\([^;]+\));\s*\}/g;
+ let count=0;
+ const result=source.replace(parts,(all,name,body,color)=>{
+  const pose=swingPose(name,body);
+  if(!pose){
+   const loop=/float angle=mix\(a0,a1,g\);vec2 v=p\/(vec2\([\d.,]+\));/;
+   if(!loop.test(body))fail();
+   body=body.replace(loop,`$&
+    vec2 sweepAxis=$1*vec2(cos(angle),sin(angle));
+    swingInk=over(swingInk,swingWeapon(p,sweepAxis*grow*.98,sweepAxis,.56,-direction,e*grow*(1.-smoothstep(.66,1.,h))));`);
+  }
+  body=body.replace("lastTip=tip;","lastTip=tip;lastGrip=grip;").replace("vec2 lastTip=","vec2 lastGrip=vec2(0.);vec2 lastTip=");
+  count++;
+  return `vec4 ${name}(vec2 p,float t,float q){
+ vec4 swingInk=vec4(0.);
+ ${body}
+ ${pose}
+ return over(${color},swingInk);
+}`;
+ });
+ if(!count||count!==source.match(new RegExp(swingPart,"g")).length)fail();
+ return result.slice(0,start)+swingBlock(to)+result.slice(start);
+}
+function bindStrokeWeapon(source,match,from,to){
+ const fail=()=>{throw Error("編集された刺突コードは自動で置換できません")};
+ if(from){
+  const old=weaponBlock(from);
+  if(!source.includes(old))fail();
+  return source.replace(old,weaponBlock(to));
+ }
+ const start=match.index,end=source.indexOf("\n}\n",start);
+ if(end<0)fail();
+ let body=source.slice(start,end);
+ function replaceBetween(left,right,replacement,consume=false){
+  const a=body.indexOf(left),b=body.indexOf(right,a+left.length);
+  if(a<0||b<0)fail();
+  body=body.slice(0,a)+replacement+body.slice(consume?b+right.length:b);
+ }
+ if(match[1]==="spiral_lunge"){
+  if(!body.includes(outlines.spearSurface))fail();
+  body=body.replace("abs(p.y)>.30","abs(p.y)>.49").replace(outlines.spearSurface,`
+vec4 weapon=strokeWeapon(p,tip,rear);
+float spear=weapon.a*reach*fade*smoothstep(0.,.14,p.x-rear);
+vec3 metal=weapon.rgb;
+`);
+ }else if(match[1]==="split_wake"){
+  body=body.replace("abs(p.y)>.33","abs(p.y)>.49");
+  replaceBetween("// Two straight bevels","// Air splits",`
+vec4 weapon=strokeWeapon(p,tip,tail);
+float face=weapon.a*life;
+vec3 steel=weapon.rgb;
+`);
+ }else if(match[1]==="rebuild_standard"){
+  if(!body.includes("// Straight thrust:"))fail();
+  replaceBetween("float shoulder=","return vec4(mix(uColor,uCore,light),alpha);",`
+vec4 weapon=strokeWeapon(p,head,rear);
+weapon.a*=smoothstep(.01,.12,head-rear)*e;
+return weapon;
+`,true);
+ }else{
+  // Use the same cubic centerline, layer delays and secondary particles.
+  const curves=body.match(/vec2 a=v\*v\*v[^\n]+\n vec2 b=v\*v\*v[^\n]+/);
+  if(!curves)fail();
+  replaceBetween("// Skip the contour","weight);}",`
+ if(life<=0.)continue;
+ float u=h,v=1.-u;
+ ${curves[0]}
+ vec2 head=(a+b)*.5;
+ head.y=head.y*(1.-.24*k)+k*.11*sin(3.14159*h);
+ vec4 weapon=strokeWeapon(vec2(p.x,p.y-head.y),head.x,mix(-.90,.90,tail));
+ float weight=weapon.a*(1.-.25*k)*life;
+ alpha=max(alpha,weight);
+ white=max(white,weight*dot(weapon.rgb,vec3(.3333)));
+ }
+`,true);
+ }
+ return source.slice(0,start)+weaponBlock(to)+body+source.slice(end);
+}
+// Keep every instance, impact, timing and transform in the original composition.
+// Only substitute the generated profile function and its editable parameters.
+function thrustBody(id){
+ if(id===pointedShape.id)return thrustProfile.body;
+ const shape=get(id,1);
+ return `
+if(q<=0.||q>=1.||abs(p.y)>.49||abs(p.x)>.90)return vec4(0.);
+`+thrustTravel+`
+p.x=(p.x-rear)*(1.80*reach/span)-.90;
+p.y/=min(1.,span/.40);
+`+shape.body;
+}
+function shapeOnThrust(source,from,to){
+ const allowed=Object.keys(profilePrefixes).filter(id=>id!==thrustProfile.id);
+ const motion=source.match(motionPattern);
+ if(motion&&allowed.includes(to)&&(!from||allowed.includes(from)))return bindStrokeWeapon(source,motion,from,to);
+ if(!allowed.includes(from)||!allowed.includes(to)||!hasThrustMotion(source))throw Error("自由形状刺突を選択してください");
+ const before=thrustBody(from),controls=profileControls(from);
+ if(!source.includes(before)||!source.includes(controls))throw Error("編集済みの描画コードを維持するため形状を交換できません");
+ return source.replace(before,thrustBody(to)).replace(controls,profileControls(to))
+  .replaceAll(profilePrefixes[from],profilePrefixes[to]);
+}
+function compile(input,{editableThrust=false}={}){
  const c=validate(input),active=c.parts.filter(p=>p.enabled),unique=(compositeGraph(c.parts),compositeGraph(active,true));
  const fgExact=forceGravityExact(c);
  if(fgExact){const source=shared+"\n"+forceGravityDependencies[fgExact.dependency]+"\nvoid main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);gl_FragColor="+fgExact.fn+"(p,uTime,uProgress,-1);}";if(source.length>MAX_SOURCE)throw Error("生成GLSLが "+MAX_SOURCE+" 文字を超えました");return {composition:c,source};}
@@ -1138,11 +1551,32 @@ function compile(input){
   return {composition:c,source};
  }
  const symbol=d=>"part_"+d.id.replace(/-/g,"_")+"_v"+d.version;
- const code=unique.map(d=>"vec4 "+symbol(d)+"(vec2 p,float t,float q"+d.params.map(a=>","+glslType(a)+" "+a.id).join("")+"){\n"+(isComposite(d)?compositeBody(d,symbol):d.body)+"\n}").join("\n");
+ const custom=new Map();
+ function partSymbol(d,p){
+  if(!p.params.vertices?.length)return symbol(d);
+  const key=JSON.stringify([d.id,p.params]);
+  if(!custom.has(key)){
+   const name="editedWeapon"+custom.size;
+   const args=d.params.map(a=>",float "+a.id).join("");
+   custom.set(key,{name,code:"vec4 "+name+"(vec2 p,float t,float q"+args+"){\n"+meshBody(d,p.params)+"\n}\n"});
+  }
+  return custom.get(key).name;
+ }
+ const code=unique.map(d=>"vec4 "+symbol(d)+"(vec2 p,float t,float q"+d.params.map(a=>","+glslType(a)+" "+a.id).join("")+"){\n"+(isComposite(d)?compositeBody(d,partSymbol):d.body)+"\n}").join("\n");
+ // One editable profile drives every stroke in a physical recipe. Independent
+ // component compositions keep their per-instance numeric parameters.
+ const profile=editableThrust&&active.find(p=>Object.hasOwn(profilePrefixes,p.partId)&&p.version===1);
+ const uniform=k=>profilePrefixes[profile.partId]+k.id;
+ const controls=profile?profileControls(profile.partId,profile.params):"";
  const calls=active.map((p,i)=>{const d=get(p.partId,p.version),start=f(p.start),end=f(p.end),duration=f(p.end-p.start),a=f(p.rotation*Math.PI/180),time=p.timeMode==="scene"?"uTime*"+f(p.speed):"local*uTime/max(uProgress,.000001)*"+f(p.speed);
- return "{if(seconds>="+start+"&&seconds<="+end+"){float local=clamp((seconds-"+start+")/"+duration+",0.,1.);vec2 center=mix("+vec(p.x,p.y)+","+vec(p.endX,p.endY)+",local)+"+arcExpression(p)+";vec2 pt=(p-center)/"+f(p.scale)+";float angle="+a+";pt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*pt;"+mirrorExpression(p)+"vec4 a"+i+"="+symbol(d)+"(pt,"+time+",local"+d.params.map(k=>","+glslValue(k,p.params[k.id])).join("")+");a"+i+".rgb=mix(a"+i+".rgb,a"+i+".rgb*"+rgb(p.tint)+","+f(p.tintMix)+");a"+i+".a=clamp(a"+i+".a*"+f(p.opacity)+",0.,1.);result=over(result,a"+i+");}}";
+ return "{if(seconds>="+start+"&&seconds<="+end+"){float local=clamp((seconds-"+start+")/"+duration+",0.,1.);vec2 center=mix("+vec(p.x,p.y)+","+vec(p.endX,p.endY)+",local)+"+arcExpression(p)+";vec2 pt=(p-center)/"+f(p.scale)+";float angle="+a+";pt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*pt;"+mirrorExpression(p)+"vec4 a"+i+"="+(profile===p?symbol(d):partSymbol(d,p))+"(pt,"+time+",local"+d.params.map(k=>","+(profile&&p.partId===profile.partId&&p.version===1?uniform(k):glslValue(k,p.params[k.id]))).join("")+");a"+i+".rgb=mix(a"+i+".rgb,a"+i+".rgb*"+rgb(p.tint)+","+f(p.tintMix)+");a"+i+".a=clamp(a"+i+".a*"+f(p.opacity)+",0.,1.);result=over(result,a"+i+");}}";
  }).join("\n");
- const source=shared+([...new Set(unique.flatMap(d=>d.dependencies))].filter(hasForceGravityDependency).map(d=>"\n"+forceGravityDependencies[d]).join(""))+(unique.some(d=>d.dependencies.includes("guard-common@1"))?"\n"+guardCommon:"")+(unique.some(d=>d.dependencies.includes("current-magic-common@1"))?"\n"+currentMagicCommon:"")+(unique.some(d=>d.dependencies.includes("napalm-roll@1"))?napalm:"")+(unique.some(d=>d.dependencies.includes("electric-common@1"))?"\n"+electricCommon:"")+(unique.some(d=>d.dependencies.includes("ice-common@1"))?"\n"+iceCommon:"")+(unique.some(d=>d.dependencies.some(x=>thunderModule?.hasDependency(x)))?"\n"+thunderModule.sourceFor(unique.flatMap(d=>d.dependencies)):"")+(unique.some(d=>d.dependencies.includes("wind-turbulence-approved@1"))?"\n"+windTurbulenceApprovedCommon:"")+"\n"+code+"\nvoid main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);float seconds=uProgress*"+f(c.duration)+";vec4 result=vec4(0.);"+(c.loop?"":"if(uProgress<=0.||uProgress>=1.){gl_FragColor=result;return;}")+"\n"+calls+"\ngl_FragColor=result;}";
+ const variants=custom.size?mesh.helper+[...custom.values()].map(x=>x.code).join(""):"";
+ let source=shared+([...new Set(unique.flatMap(d=>d.dependencies))].filter(hasForceGravityDependency).map(d=>"\n"+forceGravityDependencies[d]).join(""))+(unique.some(d=>d.dependencies.includes("guard-common@1"))?"\n"+guardCommon:"")+(unique.some(d=>d.dependencies.includes("current-magic-common@1"))?"\n"+currentMagicCommon:"")+(unique.some(d=>d.dependencies.includes("napalm-roll@1"))?napalm:"")+(unique.some(d=>d.dependencies.includes("electric-common@1"))?"\n"+electricCommon:"")+(unique.some(d=>d.dependencies.includes("ice-common@1"))?"\n"+iceCommon:"")+(unique.some(d=>d.dependencies.some(x=>thunderModule?.hasDependency(x)))?"\n"+thunderModule.sourceFor(unique.flatMap(d=>d.dependencies)):"")+(unique.some(d=>d.dependencies.includes("wind-turbulence-approved@1"))?"\n"+windTurbulenceApprovedCommon:"")+"\n"+controls+variants+code+"\nvoid main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);float seconds=uProgress*"+f(c.duration)+";vec4 result=vec4(0.);"+(c.loop?"":"if(uProgress<=0.||uProgress>=1.){gl_FragColor=result;return;}")+"\n"+calls+"\ngl_FragColor=result;}";
+ if(profile&&profile.params.vertices?.length){
+  const vals=Object.fromEntries(get(profile.partId,1).params.map(k=>[uniform(k),profile.params[k.id]]));
+  source=editedLayer(source,vals,profile.params.vertices);
+ }
  if(source.length>MAX_SOURCE)throw Error("生成GLSLが "+MAX_SOURCE+" 文字を超えました。部品数を減らしてください");
  return {composition:c,source};
 }
@@ -1219,7 +1653,9 @@ const keyOf=d=>d.id+"@"+d.version;
 // The initial lookup contains only fixed built-in versions. Snapshot its keys once.
 // Do not maintain a second list: newly added built-ins must never count against MAX_CUSTOM.
 const builtins=new Set(lookup.keys());
-function definitions(){return [...lookup.values()]}
+// Keep retired profiles resolvable by ID in previously saved compositions.
+const retiredWeapons=new Set(extraWeapons.filter(d=>d.retired).map(d=>d.id));
+function definitions(){return [...lookup.values()].filter(d=>!retiredWeapons.has(d.id)||d.version!==1)}
 function customDefinitions(){return definitions().filter(d=>!builtins.has(keyOf(d)))}
 function nextVersion(id){return Math.max(0,...definitions().filter(d=>d.id===id).map(d=>d.version))+1}
 function glslType(p){return {float:"float",int:"int",bool:"bool",color:"vec3"}[p.type||"float"]}
@@ -1336,5 +1772,5 @@ function changeTiming(input,uid,start,end){
  p.start=start;p.end=end;return validate(c);
 }
 
-return {windDiskBuiltins,windDiskSample,library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,breathGameProfiles,breathGameInfo,breathGameLabel,breathGameSample,breathEdgeSeries,breathEdgeSample,breathFlowSample,breathLineSample,breathWideSample,breathElementFlowSample,breathSpiralLineSeries,breathSpiralLineSample,breathRingLineSample,breathAttributeV29Target,breathAttributeV29Sample,burstV30Sample,attachBurstV30,burstV31Shapes,breathWindVortexSample,breathWindDiskSample,breathWindStackSample,breathWindAxisSample,breathWindTurbulenceSample,breathWindDrillSample,breathWindDenseDrillSample,breathWindVortexDrillSample,breathWindRapidDrillSample,breathWindPulseDrillSample,breathWindDistinctDrillSample,breathWindRaggedDrillSample,breathLightningSample,breathSpellLightningSample,breathGiganticLightningSample,breathPeripheralLightningSample,breathScaledLightningSample,breathTipLightningSample,breathEdgeInfo,breathEdgeLabel,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,rotatePlacement,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
+return {editedLayer,plainProfile,weaponMotion,shapeOnSwing,hasThrustMotion,shapeOnThrust,profilePrefixes,windDiskBuiltins,windDiskSample,library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,breathGameProfiles,breathGameInfo,breathGameLabel,breathGameSample,breathEdgeSeries,breathEdgeSample,breathFlowSample,breathLineSample,breathWideSample,breathElementFlowSample,breathSpiralLineSeries,breathSpiralLineSample,breathRingLineSample,breathAttributeV29Target,breathAttributeV29Sample,burstV30Sample,attachBurstV30,burstV31Shapes,breathWindVortexSample,breathWindDiskSample,breathWindStackSample,breathWindAxisSample,breathWindTurbulenceSample,breathWindDrillSample,breathWindDenseDrillSample,breathWindVortexDrillSample,breathWindRapidDrillSample,breathWindPulseDrillSample,breathWindDistinctDrillSample,breathWindRaggedDrillSample,breathLightningSample,breathSpellLightningSample,breathGiganticLightningSample,breathPeripheralLightningSample,breathScaledLightningSample,breathTipLightningSample,breathEdgeInfo,breathEdgeLabel,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,rotatePlacement,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
 });

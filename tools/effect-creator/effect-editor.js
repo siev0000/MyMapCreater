@@ -19,13 +19,31 @@ function render(){renderNotes();let a=E.plan(p),c=$('preview');if(c.width!==p.wi
 function add(l){if(p.layers.length>=32){status('最大32レイヤー');return}p.layers.push(l);modified=true;selected=p.layers.length-1;render()}
 $('add').onclick=()=>add(E.layer($('preset').value));$('duplicate').onclick=()=>add({...p.layers[selected],name:p.layers[selected].name+' コピー'});$('remove').onclick=()=>{if(p.layers.length>1){p.layers.splice(selected,1);modified=true;selected=Math.min(selected,p.layers.length-1);render()}};function move(n){let i=selected+n;if(i<0||i>=p.layers.length)return;[p.layers[i],p.layers[selected]]=[p.layers[selected],p.layers[i]];modified=true;selected=i;render()}$('up').onclick=()=>move(-1);$('down').onclick=()=>move(1);
 function setPlay(v){playing=v;$('play').textContent=v?'停止':'再生'}$('play').onclick=()=>{if(!playing&&position>=E.plan(p).frames-1)position=0;setPlay(!playing)};$('rewind').onclick=()=>position=0;function seek(i){position=Math.max(0,Math.min(E.plan(p).frames-1,i));setPlay(false)}$('prev').onclick=()=>seek(Math.floor(position)-1);$('next').onclick=()=>seek(Math.floor(position)+1);$('seek').oninput=()=>seek(Number($('seek').value));$('zoom').onchange=resizePreview;$('background').onchange=()=>$('canvasStage').className='preview-stage checker '+$('background').value;
-function tick(ts){let dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;if(document.body.dataset.effectMode==="parts"){requestAnimationFrame(tick);return}let n=E.plan(p).frames;if(playing){position+=dt*p.fps*Number($('speed').value);if(position>=n){if($('loop').checked)position%=n;else{position=n-1;setPlay(false)}}}let i=Math.min(n-1,Math.floor(position));if(!$('canvasStage').hidden)E.draw($('preview').getContext('2d'),p,i/p.fps);$('seek').value=i;$('time').textContent=(i+1)+' / '+n+' コマ・'+(i/p.fps).toFixed(2)+' 秒';requestAnimationFrame(tick)}
+function tick(ts){let dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;if(document.body.dataset.previewOwner==="parts"){requestAnimationFrame(tick);return}let n=E.plan(p).frames;if(playing){position+=dt*p.fps*Number($('speed').value);if(position>=n){if($('loop').checked)position%=n;else{position=n-1;setPlay(false)}}}let i=Math.min(n-1,Math.floor(position));if(!$('canvasStage').hidden)E.draw($('preview').getContext('2d'),p,i/p.fps);$('seek').value=i;$('time').textContent=(i+1)+' / '+n+' コマ・'+(i/p.fps).toFixed(2)+' 秒';requestAnimationFrame(tick)}
 document.querySelectorAll('[data-export]').forEach(b=>b.onclick=async()=>{if(busy)return;busy=true;$('engineSelect').disabled=true;resolutionControl?.lock(true);setPlay(false);document.querySelectorAll('[data-export]').forEach(x=>x.disabled=true);try{await X.run(structuredClone(p),b.dataset.export,Math.floor(position),(i,n)=>status('出力中 '+i+'/'+n),undefined,X.recordName(magic.byId[p.presetId],"magic"));status('画像を生成しました。ダウンロード先を確認してください。')}catch(e){status('出力失敗: '+e.message)}finally{busy=false;$('engineSelect').disabled=false;resolutionControl?.lock(false);document.querySelectorAll('[data-export]').forEach(x=>x.disabled=false)}});
-const json=()=>JSON.stringify(p,null,2);$('save').onclick=()=>X.download(new Blob([json()],{type:'application/json'}),'effect-project.json');$('load').onchange=async()=>{try{let f=$('load').files[0];if(!f)return;apply(JSON.parse(await f.text()));status('JSON読込完了')}catch(e){status('読込失敗: '+e.message)}finally{$('load').value=''}};$('localSave').onclick=()=>{try{localStorage.setItem('myMapCreater.effect.v1',json());status('ブラウザー保存完了')}catch(e){status(e.message)}};$('localLoad').onclick=()=>{try{let s=localStorage.getItem('myMapCreater.effect.v1');if(!s)throw Error('保存データなし');apply(JSON.parse(s));status('ブラウザー読込完了')}catch(e){status(e.message)}};
+const json=()=>JSON.stringify(p,null,2);$('save').onclick=()=>X.download(new Blob([json()],{type:'application/json'}),'effect-project.json');
+const localKey="myMapCreater.effect.v1",engine=$("engineSelect");
+$("localSave").onclick=()=>{try{localStorage.setItem(localKey,json());$("openLocalEffect").hidden=false;status('ブラウザー保存完了')}catch(e){status(e.message)}};
+function openProject(raw){
+ if(engine.disabled||busy)throw Error("処理が終わってから読み込んでください");
+ if(EffectLayout.projectEngine(raw,ExternalModel.modes)!=="canvas")return externalResolution.importProject(raw);
+ const project=E.normalize(raw);
+ if(engine.value!=="canvas"){engine.value="canvas";engine.dispatchEvent(new Event("change"))}
+ apply(project);status("作品を読み込みました");
+}
+function loadError(e){$(engine.value==="canvas"?"status":"extStatus").textContent="読込失敗: "+e.message}
+for(const id of ["load","extLoad"])$(id).onchange=async()=>{
+ const file=$(id).files[0];if(!file)return;
+ try{openProject(JSON.parse(await file.text()))}catch(e){loadError(e)}finally{$(id).value=""}
+};
+try{$("openLocalEffect").hidden=!localStorage.getItem(localKey)}catch{}
+$("localLoad").onclick=$("openLocalEffect").onclick=()=>{
+ try{const s=localStorage.getItem(localKey);if(!s)throw Error("保存データなし");openProject(JSON.parse(s))}catch(e){loadError(e)}
+};
 EffectComparison.populate($("canvasSample"),"canvas");$("canvasSampleLoad").onclick=()=>{if(modified&&!window.confirm("現在の編集内容を置き換えますか？"))return;apply(EffectComparison.canvasProject($("canvasSample").value,p,E));selected=0;position=0;last=0;setPlay(true);render();status("比較用サンプルを作成しました。")};
 function syncResolution(n){p=E.normalize({...p,...n});render();}
 resolutionControl=EffectResolution.setup({getState:()=>EffectViewState.get(),save:n=>EffectViewState.patch(n),onChange:n=>{syncResolution(n);externalResolution?.changeResolution(n);document.dispatchEvent(new CustomEvent("effect-resolution-change",{detail:n}));}});
 CustomEffect.setup({getProject:()=>structuredClone(p),getFrame:()=>Math.floor(position),exporter:X,resolution:resolutionControl});
 externalResolution=ExternalEffects.setup({getProject:()=>structuredClone(p),exporter:X,resolution:resolutionControl,onResolution:n=>{resolutionControl.set(n,false);syncResolution(n);}});
-EffectLayout.setup(resizePreview);render();requestAnimationFrame(tick);
+EffectLayout.setup(resizePreview);EffectUnified.setup(externalResolution.addPart,externalResolution.profileEditor,externalResolution.strokeTools);render();requestAnimationFrame(tick);
 })();

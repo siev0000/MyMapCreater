@@ -11,20 +11,39 @@ for(const tab of ['layers','output','save','code']){assert.ok(html.includes('dat
 assert.ok(html.includes('data-tool-home'));assert.ok(html.includes('value="fit" selected'));
 console.log('layout tests passed');
 
-assert.match(html, /<option value="shader" selected>GLSL<\/option>/);
+for(const id of ["engineSelect","extEngine"])assert.ok(html.includes('<input type="hidden" id="'+id+'" value="shader">'));
 const layoutSource=fs.readFileSync(path.join(__dirname,'effect-layout.js'),'utf8');
-assert.match(layoutSource,/header\.addEventListener\('change',\(\)=>setEngine\(header\.value\)\);setEngine\(EffectViewState\.get\(\)\.engine\);/);
+assert.match(layoutSource,/header\.addEventListener\('change',\(\)=>setEngine\(header\.value\)\);/);
+assert.match(layoutSource,/else setEngine\('shader'\);/);
+assert.doesNotMatch(html,/<select[^>]+id="(?:engineSelect|extEngine)"|描画エンジン|extComparePrevious/);
+const modes=require('./external-model.js').modes;
+for(const engine of modes)assert.equal(L.projectEngine({engine},modes),engine);
+assert.equal(L.projectEngine({version:1,layers:[{}]},modes),'canvas');
+for(const data of [null,{}, {engine:'unknown',layers:[]},{engine:'code'}])assert.throws(()=>L.projectEngine(data,modes));
 assert.match(layoutSource,/if\(notify\)document\.dispatchEvent\(new CustomEvent\('effect-engine-change',\{detail:engine\}\)\)/);
 
 for(const tab of ['shader-magic','shader-layers','shader-output','shader-save'])assert.ok(html.includes('data-settings-tab="'+tab+'"'));
 for(const id of ['shaderMagicPrev','shaderMagicNext','shaderCSOriginal','shaderCSData','canvasCSOriginal','canvasCSData','externalLoop','externalZoom','externalBackground'])assert.ok(ids.includes(id),id);
-const ref=require('./cs-magic-reference.js');const M=require('./magic-catalog.js');assert.equal(Object.keys(ref.rows).length,24+M.records.length);assert.ok(ids.includes('shaderAttribute'));assert.ok(ids.includes('shaderCSLink'));assert.equal(ref.rows['thunder-many'].original,'');assert.equal(ref.rows['thunder-blue-jet'].data,'');
+const ref=require('./cs-magic-reference.js');const M=require('./magic-catalog.js');assert.equal(Object.keys(ref.rows).length,24+Object.keys(M.rows).length);for(const r of M.records)if(!r.id.startsWith('magic-trial-'))assert.ok(ref.rows[r.id],r.id);assert.ok(ids.includes('shaderAttribute'));assert.ok(ids.includes('shaderCSLink'));assert.equal(ref.rows['thunder-many'].original,'');assert.equal(ref.rows['thunder-blue-jet'].data,'');
 
 const V=require('./effect-view-state.js');assert.equal(V.normalize({engine:'bad'}).engine,'shader');assert.equal(V.normalize({shaderTab:'magic',shaderLoaded:'thunder-ball-lightning'}).shaderLoaded,'thunder-ball-lightning');assert.equal(V.normalize({shaderLoaded:'invalid'}).shaderLoaded,'');
 
 assert.equal(V.normalize({shaderMagic:'magic-cs-234',shaderLoaded:'magic-cs-234',canvasMagic:'magic-cs-234'}).shaderLoaded,'magic-cs-234');assert.equal(V.normalize({canvasMagic:'magic-cs-234'}).canvasMagic,'');
 
-// Demo links must remain inside the common settings dialog and open separately.
-const demoDialog=html.match(/<dialog id="effectSettingsDialog"[\s\S]*?<\/dialog>/)[0];
-assert.ok(demoDialog.includes('id="effectDemoLinks"'));
-for(const name of ['thrust-comparison-v2.html','thrust-reference-preview.html','thrust-comparison-v1.html']){assert.ok(fs.existsSync(path.join(__dirname,name)),name);assert.ok(new RegExp('href="'+name.replaceAll('.','\\.')+'(?:\\?[^"]*)?" target="_blank" rel="noopener"').test(demoDialog),name);}
+// Keep the category selector in one persistent toolbar.
+const toolbar=html.match(/<nav id="effectModeBar"[\s\S]*?<\/nav>/)[0];
+assert.match(toolbar,/id="shaderCategory"/);
+assert.doesNotMatch(html,/effectDemoLinks|thrust-comparison-|thrust-reference-preview|aura-preview\.html|backup\/melee/);
+
+// Skip unavailable entries, keep the empty original-shape option, and wrap both ways.
+const choice={selectedIndex:0,options:[false,true,false].map(skip=>({matches:()=>skip}))};
+assert.equal(L.nextChoice(choice,1),2);
+assert.equal(L.nextChoice(choice,-1),2);
+choice.selectedIndex=2;
+assert.equal(L.nextChoice(choice,1),0);
+choice.disabled=true;
+assert.equal(L.nextChoice(choice,1),-1);
+choice.disabled=false;
+choice.options.pop();
+choice.selectedIndex=0;
+assert.equal(L.nextChoice(choice,-1),-1);
