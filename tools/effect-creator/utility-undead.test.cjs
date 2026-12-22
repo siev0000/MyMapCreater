@@ -1,0 +1,41 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs");
+const C=require("./effect-components"),U=require("./utility-undead"),catalog=require("./utility-catalog");
+const P=require("./physical-unit-preview"),B=require("./magic-batch-export");
+global.LightningEffects=require("./lightning-presets");
+const shader=require("./shader-studio"),engine=require("./effect-engine"),exporter=require("./effect-export");
+const {normalize}=require("./external-model");
+const html=fs.readFileSync(__dirname+"/index.html","utf8");
+assert.match(html,/src="utility-undead\.js\?v=/);
+assert.ok(html.indexOf('src="utility-undead.js')<html.indexOf('src="utility-catalog.js'));
+const records=B.context({category:"undead",utility:catalog,utilityItem:"undead-skull"}).list("list");
+assert.equal(records.length,2);
+for(const kind of ["png","webp"]){
+ const batch=B.prepare({records,attribute:"*",settings:{width:128,height:128,fps:12,columns:6,seed:42,shape:"fire"},kind,shader,engine,exporter,normalize,category:"undead"});
+ for(const {project,r,source,a,file,error} of batch.jobs){
+  assert.equal(error,undefined);
+  const skull=r.key==="skull";
+  assert.equal(r.loop,false);
+  assert.equal(a.frames,skull?15:18);
+  assert.equal(file,"sheets/"+r.name+"."+kind);
+  assert.equal(project.shaderLayers[0].code,source);
+  assert.equal(project.color,r.color);
+  assert.equal(project.core,r.core);
+  assert.equal(project.shaderPresetId,r.id);
+  assert.ok(P.isPhysical(project));
+  const anchor=P.anchors(project);
+  const hit=r.composition.parts.find(p=>p.partId==="hit-flash");
+  assert.equal(hit.x,anchor.target);
+  assert.ok(Math.abs(hit.start/r.duration-(skull?.66:.70))<1e-6);
+  assert.equal(anchor.limit,U.sizeLimit);
+  assert.equal(P.fitTrialPreviewScale({...project,size:150},2.25),1);
+  const plain=C.withDefinitions(r.definitions,()=>C.compile(r.composition));
+  assert.deepEqual(plain.composition,r.composition);
+  assert.ok(source.includes("part_undead_"+r.key+"_v1"));
+  assert.ok(source.includes("/* undead-fit */"));
+  assert.equal(r.composition.parts.some(p=>p.partId==="hit-dust"),skull);
+ }
+}
+assert.throws(()=>U.get("utility-undead-unknown-v1"));
+assert.equal(C.customDefinitions().some(r=>r.id.startsWith("undead-")),false);
+console.log("undead composition, preview and batch preparation passed");

@@ -1,0 +1,195 @@
+/* Side-view undead attacks. Resolve lazily after the shared effect library loads. */
+const UtilityUndead=(()=>{
+ const sizeLimit=.94;
+ const entries=[
+  {key:"wraith",name:"怨霊飛翔",color:"#56bde0",core:"#ebfff8",duration:1.5,
+   note:"尾を引いて蛇行。胸元に吸い込まれ、霧散する。",body:`
+// Local coordinates follow the head's path. The tail samples the same curve at
+// earlier positions so its tips follow the bends instead of swinging as a unit.
+float fly=sat(q/.70);
+float advance=fly*(.48+.52*fly);
+float fade=phase(q,.70,1.);
+float born=smoothstep(0.,.115,q);
+float hx=mix(-.51,.72,advance);
+float hy=mix(.135,.085,advance)+.185*sin(advance*TAU)*sin(advance*3.141593);
+vec2 head=vec2(hx,hy);
+vec2 v=p-head;
+float behind=-v.x;
+float trailLen=(.13+.63*smoothstep(0.,.64,advance))*(1.-smoothstep(.0,.67,fade));
+float d=sat(behind/max(.006,trailLen));
+float lag=sat((p.x+.51)/1.23);
+float path=mix(.135,.085,lag)+.185*sin(lag*TAU)*sin(lag*3.141593);
+float swell=.38+.62*born;
+float fluid=sin(18.*p.x-15.*q)+.47*sin(33.*p.x-24.*q);
+float y=p.y-path-.042*d*fluid;
+float width=(.13+.029*fluid)*swell*(1.-.79*d);
+float stream=smoothstep(-.035,.085,behind)*(1.-smoothstep(.46,1.,d))*(1.-smoothstep(.1,.67,fade));
+float grain=fb(vec2(p.x*7.-q*9.,y*21.+q*2.));
+float sheet=(1.-smoothstep(.35,1.1,abs(y)/max(.006,width)+(.51-grain)*.6))*stream;
+float ribbons=0.;
+for(int i=0;i<5;i++){
+ float k=float(i)-2.;
+ float center=(.05*k+.044*sin(14.*p.x-q*15.+k*2.3)*d+.068*k*d*d)*swell;
+ float edge=.008+.016*(1.-d)*(.55+.45*cos(18.*p.x+2.3*k-q*11.));
+ ribbons+=exp(-abs(y-center)/edge)*stream*(.48+.48*grain);
+}
+vec4 col=vec4(mix(uColor,uCore,sat(ribbons*.92)),born*sat(.53*sheet+ribbons*.86));
+float scale=swell*(1.-.84*smoothstep(.0,.46,fade));
+vec2 a=v/max(.1,scale);
+float bend=clamp(-a.x,0.,.25);
+a.y+=.13*bend*sin(26.*a.x+q*19.);
+float veil=length((a-vec2(-.015,.012))/vec2(.186,.203));
+float fray=(.55-fb(15.*a+vec2(-q*7.,q*4.)))*(.20+1.8*bend);
+float cloak=veil+fray;
+float mask=length((a-vec2(.042,.01))/vec2(.115+.032*clamp(a.y*6.,-1.,1.),.153));
+float eyeL=length(vec2(a.x-.015,a.y-.043+.32*(a.x-.015))/vec2(.033,.047));
+float eyeR=length(vec2(a.x-.116,a.y-.047-.35*(a.x-.116))/vec2(.021,.039));
+float mouth=length((a-vec2(.062,-.063))/vec2(.031+.008*cos(q*18.),.057));
+float hollow=1.-smoothstep(.69,1.14,min(mouth,min(eyeL,eyeR)));
+float aura=exp(-2.6*max(0.,cloak-.62))*(1.-smoothstep(1.08,1.60,cloak));
+float rim=exp(-abs(cloak-.86)*11.);
+float face=1.-smoothstep(.61,1.11,mask);
+float opacity=(1.-smoothstep(.80,1.08,cloak))*.78+.28*aura+.25*face;
+vec3 skin=mix(uColor,uCore,sat(.86*face+.45*rim+.13*grain));
+skin=mix(skin,uColor*.065,hollow);
+float life=born*(1.-smoothstep(.04,.40,fade));
+col=over(col,vec4(skin,sat(opacity)*life));
+// Wisps travel inward on contact, then disperse above the hit.
+float mist=0.;
+for(int i=0;i<13;i++){
+ float k=float(i),f=phase(fade,.016*mod(k,4.),.75+.25*hash(vec2(k,6.)));
+ float angle=k*2.40+f*2.2;
+ vec2 pos=dir2(angle)*vec2(.165,.23)*(1.-smoothstep(0.,.44,f));
+ pos+=vec2(.102*sin(k*8.+4.*f),.17+.23*hash(vec2(k,9.)))*smoothstep(.28,1.,f);
+ vec2 r=(v-pos)/vec2(.018+.026*f,.028+.064*f);
+ mist+=exp(-dot(r,r))*smoothstep(0.,.15,f)*(1.-smoothstep(.18,1.,f));
+}
+return over(col,vec4(mix(uColor,uCore,.45),sat(mist*.48)));`},
+  {key:"skull",name:"骸骨飛翔（髑髏）",color:"#aa75f1",core:"#fff1cb",duration:1.25,
+   note:"開いた顎で噛みつき、髑髏が破片となって散る。",body:`
+// Three-quarter profile. The mandible pivots under the cheekbone, with a
+// separate set of lower teeth. The leading teeth meet the target at x=.72.
+float appear=smoothstep(0.,.15,q);
+float flight=phase(q,.12,.66);
+float dash=flight*flight;
+float snap=smoothstep(.56,.675,q);
+float gape=smoothstep(.17,.53,q)*(1.-snap);
+float breakTime=phase(q,.695,1.);
+float drift=1.-pow(1.-breakTime,2.);
+float hx=-.46-.065*sin(3.141593*min(q/.26,1.))+1.012*dash;
+vec2 center=vec2(hx,.15+.045*sin(flight*3.141593));
+vec2 at=p-center;
+float radius=.206*(.57+.43*appear);
+vec2 a=at/radius;
+float speedGlow=smoothstep(.16,.62,q)*(1.-smoothstep(.66,.78,q));
+float wake=0.;
+for(int i=0;i<4;i++){
+ float k=float(i);
+ float lag=-at.x;
+ float u=sat(lag/(.19+.39*dash));
+ float line=at.y-.042*(k-1.2)-.023*sin(17.*lag-22.*q+k*2.)*u;
+ wake+=exp(-abs(line)/.019)*smoothstep(.025,.15,lag)*(1.-smoothstep(.25,1.,u));
+}
+vec4 col=vec4(mix(uColor,uCore,.23),sat(wake*.61)*speedGlow);
+// Move rigid shards independently after the bite. Back-project each fragment
+// into its sector of the original silhouette, keeping the facial details.
+float piece=1.;
+float seam=9.;
+if(breakTime>0.){
+ piece=0.;
+ for(int i=0;i<9;i++){
+  float k=float(i);
+  float angle=(k+.5)*TAU/9.;
+  vec2 dir=dir2(angle);
+  float spin=drift*(hash(vec2(k,4.))-.5)*3.9;
+  vec2 offset=dir*vec2(.68,1.48)*drift*(.66+.52*hash(vec2(k,5.)));
+  offset.y+=.37*drift-1.37*breakTime*breakTime;
+  vec2 pivot=dir*.55;
+  vec2 local=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*(at/radius-pivot-offset)+pivot;
+  float along=dot(local,dir);
+  float side=abs(dot(local,vec2(-dir.y,dir.x))+.067*sin(along*13.));
+  float inner=along*.364-side;
+  if(inner>0.&&length(local)<1.44&&piece<.5){a=local;piece=1.;seam=inner;}
+ }
+}
+if(piece<.5)return col;
+float aa=clamp(1.25/(max(1.,min(uResolution.x,uResolution.y))*radius*max(.1,uSize)),.009,.12);
+float dome=length((a-vec2(-.135,.15))/vec2(.91,.84))-1.;
+float brow=length((a-vec2(.41,.095))/vec2(.479,.56))-1.;
+float cheek=length((a-vec2(.18,-.25))/vec2(.566,.24))-1.;
+float muzzle=length((a-vec2(.51,-.365))/vec2(.32,.196))-1.;
+float bone=min(min(dome,brow),min(cheek,muzzle));
+// Inverse rotation about the jaw joint.
+vec2 joint=vec2(-.35,-.265);
+float jaw=.74*gape;
+vec2 b=mat2(cos(jaw),sin(jaw),-sin(jaw),cos(jaw))*(a-joint)+joint;
+float hinge=seg(b,joint,vec2(-.20,-.69))-.090;
+float jawline=seg(b,vec2(-.20,-.69),vec2(.63,-.835))-.113;
+float chin=length((b-vec2(.64,-.78))/vec2(.19,.14))-1.;
+float mandible=min(min(hinge,jawline),chin*.14);
+float teeth=9.;
+for(int i=0;i<4;i++){
+ float k=float(i),x=.235+.16*k;
+ float row=-.50-.006*k;
+ float tooth=seg(a,vec2(x,row+.054),vec2(x+.02,row-.075))-.066;
+ float lower=seg(b,vec2(x,-.758),vec2(x+.016,-.696))-.061;
+ teeth=min(teeth,min(tooth,lower));
+}
+float shape=min(bone,min(mandible,teeth));
+float solid=1.-smoothstep(-aa,aa,shape);
+float fade=appear*(1.-smoothstep(.32,1.,breakTime));
+float halo=exp(-max(shape,0.)*5.)*uGlow*.57*(1.-smoothstep(.0,.17,breakTime));
+float socket=length(vec2(a.x-.09,a.y-.014+.27*(a.x-.09))/vec2(.311,.276));
+float farEye=length(vec2(a.x-.69,a.y-.047-.29*(a.x-.69))/vec2(.137,.225));
+float cavity=min(socket,farEye);
+float aperture=max(abs(a.x-.481)-(.047-.28*(a.y+.19)),abs(a.y+.20)-.129);
+float holes=max(1.-smoothstep(.84,1.09,cavity),1.-smoothstep(-aa,aa,aperture));
+float ridge=exp(-abs(cavity-1.15)*5.);
+float bevel=1.-smoothstep(-.145,.025,shape);
+float highlight=sat(.67+.32*a.y+.14*a.x-.22*dot(a,a)+.13*ridge);
+float suture=min(seg(a,vec2(-.39,.93),vec2(-.28,.61)),min(seg(a,vec2(-.28,.61),vec2(-.41,.55)),seg(a,vec2(-.41,.55),vec2(-.29,.39))));
+float crack=1.-smoothstep(.009,.047,suture);
+vec3 shellColor=mix(uColor*.44,uCore,sat(highlight+.14*step(teeth,0.)-.34*bevel));
+shellColor=mix(shellColor,uColor*.18,crack*.84);
+shellColor=mix(shellColor,uColor*.043,holes);
+float fire=exp(-socket*socket*7.)+exp(-farEye*farEye*6.);
+shellColor+=mix(uColor,uCore,.38)*fire*(.7+.85*gape+.5*snap);
+shellColor=mix(shellColor,uCore,(1.-smoothstep(.0,.066,seam))*.72);
+vec3 shade=mix(uColor,shellColor,solid);
+return over(col,vec4(shade,sat(solid+halo)*fade));`}
+ ];
+ const cache=new Map();
+ function get(id){
+  if(cache.has(id))return cache.get(id);
+  const entry=entries.find(e=>id==="utility-undead-"+e.key+"-v1");
+  if(!entry)throw Error("未登録の死霊素材: "+id);
+  const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect-components.js");
+  const {key,name,color,core,duration,note,body}=entry;
+  const definition={id:"undead-"+key,version:1,name,category:"飛翔",view:"SIDE",
+   duration,description:note,dependencies:["fire-common@1"],params:[],body};
+  const record=C.withDefinitions([definition],()=>{
+   const c=C.create(duration,"SIDE");
+   c.name=name;
+   const impact=(part,start,end,scale,opacity)=>{
+    const h=C.instance(part,"p"+c.parts.length,start,end,1);
+    Object.assign(h,{x:.72,y:.085,endX:.72,endY:.085,scale,opacity});
+    c.parts.push(h);
+   };
+   if(key==="skull")impact("hit-dust",.855,1.25,.49,.48);
+   c.parts.push(C.instance(definition.id,"p"+c.parts.length,0,duration,1));
+   if(key==="skull")impact("hit-flash",.825,1.025,.52,.86);
+   else impact("hit-flash",1.05,1.30,.32,.49);
+   const compiled=C.compile(c);
+   // The far edge must accommodate both the head and its moving fragments.
+   const source=compiled.source.replace("p/=max(.1,uSize);",
+    "p/=max(.1,min(uSize,"+sizeLimit+"));/* undead-fit */");
+   if(source===compiled.source)throw Error("死霊の描画倍率を設定できません");
+   return Object.freeze({id,key,category:"undead",name,color,core,duration,loop:false,note,
+    composition:compiled.composition,definitions:C.referencedDefinitions(c),source});
+  });
+  cache.set(id,record);
+  return record;
+ }
+ return Object.freeze({get,sizeLimit});
+})();
+if(typeof module!=="undefined")module.exports=UtilityUndead;

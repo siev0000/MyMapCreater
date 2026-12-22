@@ -9,11 +9,13 @@ for(const item of C.items("undead")){
  const id="utility-pending-"+item.id;
  const saved=V.normalize({shaderLoaded:id,shaderUtility:id,shaderCategory:"undead",shaderTab:"utility"});
  assert.equal(saved.shaderCategory,"undead");
- assert.equal(saved.shaderUtility,id);
+ assert.equal(saved.shaderUtility,item.variants[0]);
+ assert.equal(saved.shaderLoaded,item.variants[0]);
  const context=batch.context({category:"undead",utility:C,utilityItem:item.id});
- for(const scope of ["item","list","all"])assert.deepEqual(context.list(scope),[]);
+ assert.deepEqual(context.list("item").map(e=>e.resolve().id),item.variants);
+ for(const scope of ["list","all"])assert.deepEqual(context.list(scope).map(e=>e.resolve().id),C.items("undead").flatMap(e=>e.variants));
 }
-// The two pending presets should not request any WebGL contexts.
+// Explicitly imported legacy placeholders stay inert. Current selections must render.
 const adapters=fs.readFileSync(__dirname+"/external-effects.js","utf8");
 const shader=require("node:vm").runInNewContext(adapters.replace("return {setup};","return {setup,shader};")+"\nExternalEffects.shader",{
  ExternalModel:{},document:{createElement(tag){assert.equal(tag,"canvas");return {};}},
@@ -22,10 +24,11 @@ const shader=require("node:vm").runInNewContext(adapters.replace("return {setup}
 (async()=>{
  for(const item of C.items("undead")){
   const p={shaderPresetId:"utility-pending-"+item.id,width:256,height:128,shaderLayers:[{}]};
+  assert.equal(await shader({...p,shaderPresetId:item.variants[0]}),"real shader");
   const adapter=await shader(p);
   assert.equal(adapter.canvas.width,256);assert.equal(adapter.canvas.height,128);
   adapter.render(0);adapter.dispose();
  }
  assert.equal(await shader({shaderPresetId:"utility-move-fire-v1",shaderLayers:[{}]}),"real shader");
- console.log("pending slots without WebGL passed");
+ console.log("legacy placeholder and current renderer checks passed");
 })().catch(e=>{console.error(e);process.exitCode=1;});

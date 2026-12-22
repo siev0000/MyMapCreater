@@ -1,11 +1,16 @@
 /* Physical reference silhouette: preview only. Never draw into the renderer/export canvas. */
 const PhysicalUnitPreview=(()=>{
  const clamp=(v,lo,hi,def)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def;};
+ const isUndead=id=>/^utility-(?:pending-undead-(?:wraith|skull)|undead-(?:wraith|skull)-v1)$/.test(id);
+ function undeadLimit(p){
+  if(!isUndead(p?.shaderPresetId)||!p.shaderLayers?.some(l=>l.code?.includes("/* undead-fit */")))return null;
+  return (typeof UtilityUndead!=="undefined"?UtilityUndead:require("./utility-undead.js")).sizeLimit;
+ }
  function isPhysical(p){
   if(p?.engine!=="shader")return false;
   const id=p.shaderPresetId||"";
   return /^physical-v1_/.test(id)&&!!PhysicalCatalog.fromId(id)||
-   /^shooting-trial_/.test(id)||/^utility-pending-undead-(wraith|skull)$/.test(id);
+   /^shooting-trial_/.test(id)||isUndead(id);
  }
  // Read contact coordinates once on activation. Never attach synthetic hits to the project.
  function anchors(p,catalog,legacy=false){
@@ -14,7 +19,7 @@ const PhysicalUnitPreview=(()=>{
    // Falling shots use a ground contact at (.26, -.80) in shooting-trial.js.
    return id.split("_")[2]==="fall" ? {origin:-.8,target:.26,groundY:-.8} : {origin:-.8,target:.8};
   }
-  if(id.startsWith("utility-pending-undead-"))return {origin:-.72,target:.72};
+  if(isUndead(id))return {origin:-.72,target:.72,limit:undeadLimit(p)};
   const o=catalog.fromId(id),a=catalog.attacks.find(r=>r.id===o?.attack);
   if(!a)return {origin:-.65,target:.65};
   const ranged=["射撃","投擲","斬撃波"].includes(a.category);
@@ -50,8 +55,11 @@ const PhysicalUnitPreview=(()=>{
   g.fillStyle="#78899b";g.beginPath();g.arc(7,-42,2,0,Math.PI*2);g.fill();g.restore();
  }
  function fitTrialPreviewScale(project,requested,catalog){
-  if(!project?.shaderLayers?.some(l=>l.code?.includes("/* swept-trial-fit */")))return requested;
-  const options=catalog.fromId(project.shaderPresetId),limit=catalog.sweptTrialFitLimit(options);
+  let limit=undeadLimit(project);
+  if(limit===null){
+   if(!project?.shaderLayers?.some(l=>l.code?.includes("/* swept-trial-fit */")))return requested;
+   limit=catalog.sweptTrialFitLimit(catalog.fromId(project.shaderPresetId));
+  }
   if(limit===null)return requested;
   const rendered=Math.max(.1,Math.min(Number(project.size)/100||.88,limit));
   return Math.min(requested,limit/rendered);

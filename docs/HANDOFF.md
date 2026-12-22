@@ -1,5 +1,11 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-22 JST 死霊2枠を飛翔試作へ移行
+- MyMapCreater / main、開始時点 93ddbbff。怨霊飛翔・骸骨飛翔（髑髏）の描画案は両方承認済み。画面での見た目と動きの確認はユーザー担当。
+- tools/effect-creator/ の utility-undead.js に2種のGLSL部品と構成を追加。utility-catalog.js、effect-view-state.js、index.html、physical-unit-preview.js を接続。旧仮枠選択をv1へ復元。標準で左から右の対面表示。詳細は [共通仕様](specs/12-effect-creator.md) の死霊の飛翔試作を参照。
+- 関連Nodeテスト8件成功（utility系4件、physical-unit-preview、physical-compact、shooting-view-state、effect-preview-layout）。ブラウザ外のMesa EGL / OpenGL ESで128px・標準88%と150%指定（上限94%）を数値検査。標準12fpsと拡大60fpsで外周アルファ0。主色・補助色変更、既存一括処理によるPNG/WebP各2件のZIP生成を確認。ブラウザ操作・目視・試聴なし。
+- 次は「エフェクト → 死霊」で2件を確認し、必要なら顔の読みやすさ・軌道・噛みつきや消失のタイミングを個別調整。ゲーム本体、シート、音源、画像ファイルの登録には変更なし。
+
 ## 2026-12-22 JST 対面プレビューの着弾確認・落下射撃の接地
 - MyMapCreater / main、開始時点 2e429888（Pages配信成功を確認）。tools/effect-creator/physical-unit-preview.js で落下射撃の対面表示に限り、着弾Yを両人影の接地位置に反映。標準128px・サイズ88%で約13pxのずれを修正。極端な倍率では枠内表示を優先。中央1体・弾道・素材出力は変更なし。index.html でキャッシュ更新。
 - physical-unit-preview.test.cjs に上下限と実際のヒット部品座標との照合を追加。同テストと effect-preview-layout、shooting-view-state、utility-integrated が成功。
