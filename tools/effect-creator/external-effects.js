@@ -33,6 +33,11 @@ async function three(p){const b=await threeBase(p),{T,scene,renderer,camera}=b;c
 const frag="varying vec2 vUv;uniform float uTime,uSize,uGlow,uSeed,uAspect;uniform int uMode;uniform vec3 uColor,uCore;float hash(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7))+uSeed)*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return n(p)*.55+n(p*2.1)*.28+n(p*4.3)*.12+n(p*8.0)*.05;}void main(){vec2 p=(vUv-.5)*2.;p*=vec2(max(1.,uAspect),max(1.,1./uAspect));p/=max(.1,uSize);float r=length(p),a=atan(p.y,p.x),t=uTime;float z=0.;if(uMode==0){float bend=(fb(vec2(p.x*8.,floor(t*18.)))-.5)*.75;float d=abs(p.y-bend);float mask=1.-smoothstep(.8,1.08,abs(p.x));z=mask*(exp(-d*95.)+uGlow*exp(-d*14.));}else if(uMode==1){float q=fract(t);float d=abs(r-(.15+q*.9)+(fb(p*6.+t)-.5)*.25);z=(1.-q)*exp(-d*11.)*(.35+.65*fb(p*12.));}else if(uMode==2){float h=(p.y+.9)/1.8;float width=.55*(1.-clamp(h,0.,1.));float mask=(1.-smoothstep(width*.2,width+.02,abs(p.x+(fb(vec2(p.y*3.,t*2.))-.5)*.24)))*smoothstep(-1.,-.65,p.y)*(1.-smoothstep(.45,.95,p.y));z=mask*(.4+.9*fb(p*5.-vec2(0,t*4.)));}else if(uMode==3){float q=abs(sin(a*3.-r*12.+t*8.));z=exp(-q*8.)*(1.-smoothstep(.6,1.,r))*smoothstep(.04,.2,r);}else{float d=abs(r-(.2+fract(t)*.75));z=exp(-d*70.)+uGlow*exp(-d*13.);z*=1.-smoothstep(.9,1.15,r);}float alpha=clamp(z,0.,1.);vec3 c=mix(uColor,uCore,smoothstep(.55,1.1,z));gl_FragColor=vec4(c,alpha);}";
 // Native WebGL shader: independent of all CDNs, supports WebGL1 as well.
 async function shader(p){
+ // Empty slots have no shader to render. Keep their reference silhouettes usable without WebGL.
+ if(/^utility-pending-undead-(wraith|skull)$/.test(p.shaderPresetId)){
+  const canvas=document.createElement("canvas");canvas.width=p.width;canvas.height=p.height;
+  return {canvas,info:"未制作・参照人影のみ",render(){},dispose(){}};
+ }
  if(p.shaderLayers?.length)return ShaderStudio.createRenderer(p,frag);
  const canvas=document.createElement("canvas");canvas.width=p.width;canvas.height=p.height;
  const opts={alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true,antialias:false};

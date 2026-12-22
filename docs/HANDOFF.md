@@ -5,7 +5,8 @@
 - utility-catalog.js、effect-view-state.js、index.html に「死霊」の怨霊飛翔・骸骨飛翔（髑髏）を追加。未制作のため再生・画像出力なし。新規画像、ゲーム本体、シートは変更なし。
 - physical-unit-preview.js、effect-preview-settings.js で物理攻撃・射撃合成・上記仮枠を左攻撃側／右対象の対面表示に変更。中央1体と非表示も選べる。前後分割、素材出力、計測と区別する。詳細は [エフェクト仕様](specs/12-effect-creator.md) 参照。
 - 関連Nodeテスト10件中7件成功。effect-batch-selection、effect-preview-settings、physical-catalog の3件は変更前から失敗し、ログ一致。既存人影のCanvas描画と空素材での範囲計測を確認。実ブラウザでのWebGL合成は未確認。
-- 次に物理攻撃・射撃合成の着弾位置と死霊2枠を実画面で確認。怨霊・髑髏の描画は未承認。制作前に構図と動きを提示して承認を得る。
+- 初回反映 fffc684 のPages配信は成功。確認用ブラウザは既存射撃でもWebGLを取得できなかったため、external-effects.js で死霊2枠のみ透明Canvasを利用。utility-integrated.test.cjs でWebGL不要の仮枠と既存描画の経路を検証。
+- 次にWebGL対応環境で物理攻撃・射撃合成の着弾位置を確認。怨霊・髑髏の描画は未承認。制作前に構図と動きを提示して承認を得る。
 
 ## 2026-12-13 JST 出力ファイル名の制作注記除去
 - ユーザー指摘：調整・表示用・v番号が出力名に混入。共通EffectExport.assetNameで制作注記（表示用/調整を含む括弧、試作、雷の制作方式注記、版タグ）を除去し、／を・へ統一。唾（玉）、種別、回数、面、発動/持続、炸裂形状は維持。カタログ名・manifest名・ID・描画不変。個別・メイン一括の共通命名および魔法名に適用。

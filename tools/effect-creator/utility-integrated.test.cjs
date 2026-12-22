@@ -13,3 +13,19 @@ for(const item of C.items("undead")){
  const context=batch.context({category:"undead",utility:C,utilityItem:item.id});
  for(const scope of ["item","list","all"])assert.deepEqual(context.list(scope),[]);
 }
+// The two pending presets should not request any WebGL contexts.
+const adapters=fs.readFileSync(__dirname+"/external-effects.js","utf8");
+const shader=require("node:vm").runInNewContext(adapters.replace("return {setup};","return {setup,shader};")+"\nExternalEffects.shader",{
+ ExternalModel:{},document:{createElement(tag){assert.equal(tag,"canvas");return {};}},
+ ShaderStudio:{createRenderer(){return "real shader";}}
+});
+(async()=>{
+ for(const item of C.items("undead")){
+  const p={shaderPresetId:"utility-pending-"+item.id,width:256,height:128,shaderLayers:[{}]};
+  const adapter=await shader(p);
+  assert.equal(adapter.canvas.width,256);assert.equal(adapter.canvas.height,128);
+  adapter.render(0);adapter.dispose();
+ }
+ assert.equal(await shader({shaderPresetId:"utility-move-fire-v1",shaderLayers:[{}]}),"real shader");
+ console.log("pending slots without WebGL passed");
+})().catch(e=>{console.error(e);process.exitCode=1;});
