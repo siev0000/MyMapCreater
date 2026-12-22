@@ -1,5 +1,12 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-22 JST 死霊の未制作枠と対面プレビュー
+- MyMapCreater / main、作業開始時点 56b84648。既存の tools/effect-creator/ 内で対応。承認範囲は仮枠2件と既存人影の対面表示まで。
+- utility-catalog.js、effect-view-state.js、index.html に「死霊」の怨霊飛翔・骸骨飛翔（髑髏）を追加。未制作のため再生・画像出力なし。新規画像、ゲーム本体、シートは変更なし。
+- physical-unit-preview.js、effect-preview-settings.js で物理攻撃・射撃合成・上記仮枠を左攻撃側／右対象の対面表示に変更。中央1体と非表示も選べる。前後分割、素材出力、計測と区別する。詳細は [エフェクト仕様](specs/12-effect-creator.md) 参照。
+- 関連Nodeテスト10件中7件成功。effect-batch-selection、effect-preview-settings、physical-catalog の3件は変更前から失敗し、ログ一致。既存人影のCanvas描画と空素材での範囲計測を確認。実ブラウザでのWebGL合成は未確認。
+- 次に物理攻撃・射撃合成の着弾位置と死霊2枠を実画面で確認。怨霊・髑髏の描画は未承認。制作前に構図と動きを提示して承認を得る。
+
 ## 2026-12-13 JST 出力ファイル名の制作注記除去
 - ユーザー指摘：調整・表示用・v番号が出力名に混入。共通EffectExport.assetNameで制作注記（表示用/調整を含む括弧、試作、雷の制作方式注記、版タグ）を除去し、／を・へ統一。唾（玉）、種別、回数、面、発動/持続、炸裂形状は維持。カタログ名・manifest名・ID・描画不変。個別・メイン一括の共通命名および魔法名に適用。
 - 開始HEAD acdd80f5a3e1a4d543e063e80bd696c2c54e57c6。実カタログの単体ブレス88、独立炸裂42、合成200の名前照合、ブレス一括WebP計画88件重複なし、JS構文成功。実ブラウザ・実ZIP保存・Pages・Node CLI全試験・Codex未pushは未確認。

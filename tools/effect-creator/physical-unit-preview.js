@@ -1,7 +1,35 @@
 /* Physical reference silhouette: preview only. Never draw into the renderer/export canvas. */
 const PhysicalUnitPreview=(()=>{
  const clamp=(v,lo,hi,def)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def;};
- function isPhysical(p){return p?.engine==="shader"&&/^physical-v1_/.test(p.shaderPresetId||"")&&!!PhysicalCatalog.fromId(p.shaderPresetId);}
+ function isPhysical(p){
+  if(p?.engine!=="shader")return false;
+  const id=p.shaderPresetId||"";
+  return /^physical-v1_/.test(id)&&!!PhysicalCatalog.fromId(id)||
+   /^shooting-trial_/.test(id)||/^utility-pending-undead-(wraith|skull)$/.test(id);
+ }
+ // Read contact coordinates once on activation. Never attach synthetic hits to the project.
+ function anchors(p,catalog,legacy=false){
+  const id=p.shaderPresetId||"";
+  if(id.startsWith("shooting-trial_"))return {origin:-.8,target:id.split("_")[2]==="fall"?.26:.8};
+  if(id.startsWith("utility-pending-undead-"))return {origin:-.72,target:.72};
+  const o=catalog.fromId(id),a=catalog.attacks.find(r=>r.id===o?.attack);
+  if(!a)return {origin:-.65,target:.65};
+  const ranged=["射撃","投擲","斬撃波"].includes(a.category);
+  const origin=ranged?-.68:0;
+  const recipe=legacy?EffectPreviewSettings.build(catalog,PhysicalCatalogLegacy,{...o,hit:"flash"},"legacy"):catalog.build({...o,hit:"flash"});
+  const hits=recipe.composition.parts.filter(r=>r.partId==="hit-flash");
+  const target=hits.length?hits.reduce((sum,r)=>sum+r.x,0)/hits.length:.55;
+  const limit=p.shaderLayers?.some(l=>l.code?.includes("/* swept-trial-fit */"))?catalog.sweptTrialFitLimit(o):null;
+  return {origin,target,limit};
+ }
+ function duelLayout(w,h,v,points,size,scale){
+  const span=Math.min(w,h)*.5*Math.min(clamp(size,10,150,88)/100,points.limit??Infinity)*scale;
+  // Keep both feet level and leave room for the two extended hands, even in narrow frames.
+  const height=Math.min(v.height,w*.66),margin=height*.29,gap=height*.76;
+  const target=clamp(v.cx+span*points.target,margin+gap,w-margin,w-margin);
+  const attacker=clamp(v.cx+span*points.origin,margin,target-gap,margin);
+  return {attacker,target,height};
+ }
  function layout(w,h,unitPercent=100,powerPercent=100){
   const unit=clamp(unitPercent,50,150,100)/100,power=clamp(powerPercent,50,150,100)/100;
   return {cx:w/2,cy:h/2,height:Math.min(w,h)*.5*unit,effectScale:unit*power};
@@ -26,15 +54,18 @@ const PhysicalUnitPreview=(()=>{
  }
  function setup({preview,refresh}){
   const $=id=>document.getElementById(id),panel=$("physicalUnitPreviewPanel"),visible=$("physicalUnitVisible"),unit=$("physicalUnitScale"),power=$("physicalEffectScale"),unitValue=$("physicalUnitScaleValue"),powerValue=$("physicalEffectScaleValue"),total=$("physicalEffectTotal");
-  let active=false,planes=null,splitProject=null,activeProject=null;
+  const placement=$("physicalUnitLayout");
+  let points=null,active=false,planes=null,splitProject=null,activeProject=null;
   const mode=$("physicalDepthMode"),exportSide=$("physicalExportSide"),depthPanel=$("physicalDepthPanel"),depthStatus=$("physicalDepthStatus");
   function release(){if(planes)for(const r of Object.values(planes))r?.dispose();planes=null;splitProject=null;depthPanel.hidden=true;}
   function splitRecords(p){const o=PhysicalCatalog.fromId(p.shaderPresetId);if(!o||PhysicalCatalog.depthMode(o.attack)!=="both"||p.shaderLayers?.length!==1)return null;const full=PhysicalCatalog.build(o);if(p.shaderLayers[0].code!==full.source)return null;return Object.fromEntries(["back","front",...(o.hit!=="none"?["hit"]:[])].map(side=>[side,PhysicalCatalog.build(o,side)]));}
   function sideProject(p,r){return {...p,shaderLayers:[{...p.shaderLayers[0],code:r.source}],shaderPresetId:"",physicalDepthSide:r.side};}
   function exportProject(p){if(!planes||p!==splitProject)return null;const side=exportSide.value,entry=planes[side];if(!entry)return null;return {side,project:{...entry.project,physicalDepthSide:side,physicalBasePresetId:p.shaderPresetId},render:entry.render.bind(entry),canvas:entry.canvas};}
   const scratch=document.createElement("canvas");
-  function update(){const v=layout(1,1,unit.value,power.value);unitValue.textContent=unit.value+"%";powerValue.textContent=power.value+"%";const actual=fitTrialPreviewScale(activeProject,v.effectScale,PhysicalCatalog);total.textContent=Math.round(actual*100)+"%"+(actual<v.effectScale?"（枠内上限）":"");}
-  function activate(p){release();active=isPhysical(p);activeProject=active?p:null;panel.hidden=!active;update();if(!active)return;const records=splitRecords(p);if(!records)return;planes={};try{for(const [side,r] of Object.entries(records)){const project=sideProject(p,r),renderer=ShaderStudio.createRenderer(project,r.source);planes[side]={...renderer,project};}splitProject=p;depthPanel.hidden=false;mode.value="combined";exportSide.value="front";$("physicalHitExport").disabled=!planes.hit;depthStatus.textContent="同一軌道の前後分割・ヒット別出力";}catch(e){release();depthPanel.hidden=false;depthStatus.textContent="前後分割失敗："+e.message;mode.value="combined";exportSide.value="front";}}
+  function update(){placement.disabled=!visible.checked;const v=layout(1,1,unit.value,power.value);unitValue.textContent=unit.value+"%";powerValue.textContent=power.value+"%";const actual=fitTrialPreviewScale(activeProject,v.effectScale,PhysicalCatalog);total.textContent=Math.round(actual*100)+"%"+(actual<v.effectScale?"（枠内上限）":"");}
+  function activate(p){release();active=isPhysical(p);activeProject=active?p:null;panel.hidden=!active;update();if(!active)return;
+   points=anchors(p,PhysicalCatalog,$("physicalVersion").value==="legacy");
+   const records=splitRecords(p);if(!records)return;planes={};try{for(const [side,r] of Object.entries(records)){const project=sideProject(p,r),renderer=ShaderStudio.createRenderer(project,r.source);planes[side]={...renderer,project};}splitProject=p;depthPanel.hidden=false;mode.value="combined";exportSide.value="front";$("physicalHitExport").disabled=!planes.hit;depthStatus.textContent="同一軌道の前後分割・ヒット別出力";}catch(e){release();depthPanel.hidden=false;depthStatus.textContent="前後分割失敗："+e.message;mode.value="combined";exportSide.value="front";}}
   function dispose(){release();active=false;activeProject=null;panel.hidden=true;}
   function compose(adapter,p,time=0){
    if(!active||!isPhysical(p)||(!visible.checked&&!planes))return false;
@@ -42,17 +73,25 @@ const PhysicalUnitPreview=(()=>{
    g.clearRect(0,0,w,h);
    const actual=fitTrialPreviewScale(p,v.effectScale,PhysicalCatalog),dw=w*actual,dh=h*actual;
    const draw=c=>g.drawImage(c,(w-dw)/2,(h-dh)/2,dw,dh);
-   if(planes&&splitProject===p){for(const item of AuraIntegrated.order(mode.value)){if(item==="unit"){if(visible.checked)silhouette(g,v.cx,v.cy,v.height);}else{planes[item].render(time);draw(planes[item].canvas);}}if(mode.value==="combined"&&planes.hit){planes.hit.render(time);draw(planes.hit.canvas);}return true;}
-   if(visible.checked)silhouette(g,v.cx,v.cy,v.height);draw(adapter.canvas);return true;
+   function drawUnits(){
+    if(!visible.checked)return;
+    if(placement.value!=="duel"){silhouette(g,v.cx,v.cy,v.height);return;}
+    const pair=duelLayout(w,h,v,points,p.size,actual);
+    silhouette(g,pair.attacker,v.cy,pair.height);
+    g.save();g.translate(pair.target,v.cy);g.scale(-1,1);
+    silhouette(g,0,0,pair.height);g.restore();
+   }
+   if(planes&&splitProject===p){for(const item of AuraIntegrated.order(mode.value)){if(item==="unit"){drawUnits();}else{planes[item].render(time);draw(planes[item].canvas);}}if(mode.value==="combined"&&planes.hit){planes.hit.render(time);draw(planes.hit.canvas);}return true;}
+   drawUnits();draw(adapter.canvas);return true;
   }
   // Measure the unscaled effect, never the silhouette or the display-only transform.
   function rangeContext(adapter,w,h){
    if(scratch.width!==w)scratch.width=w;if(scratch.height!==h)scratch.height=h;
    const g=scratch.getContext("2d",{willReadFrequently:true});g.clearRect(0,0,w,h);g.drawImage(adapter.canvas,0,0,w,h);return g;
   }
-  for(const el of [visible,unit,power,mode])el.addEventListener("input",()=>{update();refresh();});
+  for(const el of [visible,placement,unit,power,mode])el.addEventListener("input",()=>{update();refresh();});
   update();return {activate,dispose,compose,rangeContext,exportProject};
  }
- return {isPhysical,layout,fitTrialPreviewScale,setup};
+ return {isPhysical,layout,anchors,duelLayout,fitTrialPreviewScale,setup};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalUnitPreview;

@@ -22,3 +22,50 @@ for(const attack of ["horizontal-ggst","horizontal-samurai"]){
  assert.ok(P.fitTrialPreviewScale(project,2.25,catalog)<2.25);
  assert.equal(P.fitTrialPreviewScale({...project,shaderLayers:[{code:"custom"}]},2.25,catalog),2.25);
 }
+
+// The duel uses the contact center of the preset, even if no hit layer is enabled.
+assert.ok(html.includes('id="physicalUnitLayout"'));
+for(const attack of catalog.attacks){
+ for(const count of [1,4]){
+  const p={shaderPresetId:catalog.idFor({attack:attack.id,hit:"none",count})};
+  const anchor=P.anchors(p,catalog);
+  assert.ok(Number.isFinite(anchor.target),attack.id);
+  for(const [w,h,unit,power] of [[128,128,100,100],[160,320,150,150],[320,160,50,50]]){
+   const v=P.layout(w,h,unit,power);
+   const d=P.duelLayout(w,h,v,anchor,88,v.effectScale);
+   assert.ok(d.attacker>=.27*d.height&&d.target<=w-.27*d.height,attack.id);
+   assert.ok(d.target-d.attacker>=.72*d.height,attack.id);
+  }
+ }
+}
+const slash=P.anchors({shaderPresetId:catalog.idFor({attack:"slash",hit:"none"})},catalog);
+assert.equal(slash.target,catalog.build({attack:"slash",hit:"ring"}).composition.parts.find(p=>p.partId==="hit-ring").x);
+assert.equal(P.anchors({shaderPresetId:"shooting-trial_bullet_fall_stop_none_normal_1"},catalog).target,.26);
+assert.equal(P.isPhysical({engine:"shader",shaderPresetId:"magic-cs-153"}),false);
+assert.equal(P.isPhysical({engine:"shader",shaderPresetId:"utility-aura-fire-v1-front"}),false);
+global.PhysicalCatalog=catalog;
+const elements={},draws=[];
+const ctx={save(){},restore(){},translate(){},scale(x,y){if(x===-1)draws.push("mirror");},
+ clearRect(){},beginPath(){},fill(){},stroke(){},moveTo(){},lineTo(){},closePath(){},ellipse(){draws.push("person");},fillRect(){},arc(){},drawImage(){draws.push("image");}};
+const canvas={width:128,height:128,getContext:()=>ctx};
+global.document={getElementById:id=>elements[id]??={value:"100",checked:true,addEventListener(){}},createElement:()=>({...canvas})};
+const view=P.setup({preview:canvas,refresh(){}});
+const adapter={canvas:{width:128,height:128}};
+for(const id of ["utility-pending-undead-wraith","utility-pending-undead-skull",catalog.idFor({attack:"blunt"}),"shooting-trial_bullet_direct_stop_none_normal_1"]){
+ const p={engine:"shader",shaderPresetId:id,size:88};
+ elements.physicalUnitVisible.checked=true;
+ elements.physicalUnitLayout.value="duel";
+ view.activate(p);
+ assert.equal(view.compose(adapter,p),true);
+ assert.deepEqual(draws.splice(0),["person","mirror","person","image"]);
+ view.rangeContext(adapter,128,128);
+ assert.deepEqual(draws.splice(0),["image"]);
+ elements.physicalUnitLayout.value="single";
+ view.compose(adapter,p);
+ assert.deepEqual(draws.splice(0),["person","image"]);
+ elements.physicalUnitVisible.checked=false;
+ assert.equal(view.compose(adapter,p),false);
+ assert.equal(view.exportProject(p),null);
+ view.dispose();
+}
+console.log("duel preview and raw range checks passed");
