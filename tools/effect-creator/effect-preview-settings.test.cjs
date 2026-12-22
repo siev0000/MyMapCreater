@@ -10,8 +10,20 @@ const left=h.slice(h.indexOf('id="previewContextControls"'),h.indexOf('id="canva
 for(const id of ["physicalVersion","physicalUnitPreviewPanel","auraUnitPanel","externalRangeToggle"])assert.ok(left.includes('id="'+id+'"'));
 assert.ok(h.includes('dialog id="effectSettingsDialog"'));assert.ok(s.includes('EffectPreviewSettings.build(physical,PhysicalCatalogLegacy,o,physicalVersion)'));assert.ok(l.includes("EffectPreviewSettings.setup()"));
 const current=require("./physical-catalog.js"),old=require("./physical-catalog-legacy.js");
-for(const id of ["slash","thrust","blunt"]){const input={attack:id,hit:"flash"};assert.notEqual(current.build(input).source,old.build(input).source);assert.equal(current.build(input).id,old.build(input).id);}
-for(const a of current.attacks.filter(a=>a.category!=="斬撃"&&!["thrust","blunt"].includes(a.id))){const input={attack:a.id,count:4,hit:"flash"};assert.equal(current.build(input).source,old.build(input).source);}
+for(const id of ["slash","blunt"]){const input={attack:id,hit:"flash"};assert.notEqual(current.build(input).source,old.build(input).source);assert.equal(current.build(input).id,old.build(input).id);}
+// The old snapshot has no Thrust II. Verify the actual version switch for every attack.
+for(const a of current.attacks){
+ const input={attack:a.id,count:4,hit:"flash"};
+ const hasLegacy=old.attacks.some(b=>b.id===a.id);
+ const useLegacy=P.isMelee(a)&&hasLegacy;
+ if(hasLegacy&&a.category!=="斬撃"){
+  const revised=a.category==="打撃"||["fang","tail-sweep","charge","charge-heavy"].includes(a.id);
+  assert.equal(current.build(input).source!==old.build(input).source,revised,a.id);
+ }
+ const expected=(useLegacy?old:current).build(input);
+ assert.equal(P.build(current,old,input,"legacy").source,expected.source,a.id);
+ if(a.category==="刺突Ⅱ")assert.equal(useLegacy,false);
+}
 console.log("preview settings and legacy snapshot checks passed");
 
 assert.equal(P.build(current,old,{attack:"slash-front-spin-triple"},"legacy").id,"physical-v1_slash-front-spin-triple_none_normal_1");

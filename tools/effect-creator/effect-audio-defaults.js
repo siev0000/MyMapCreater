@@ -5,7 +5,6 @@ const attackSounds={
  "brush-vertical":"slash-heavy","brush-diagonal":"slash-fast","brush-reverse":"slash-fast","brush-fast":"slash-fast","brush-combo":"slash-fast",
  "brush-heavy":"slash-heavy","brush-draw":"slash-fast","brush-scoop":"slash-fast","brush-turn":"slash-fast","brush-spin-horizontal":"slash","brush-spin-vertical":"slash","brush-cross":"slash-fast","brush-scissor":"slash-fast","brush-dual":"slash-fast","brush-return":"slash","brush-ranbu":"slash-fast","brush-charge":"slash-heavy",
  "slash-thin":"slash-fast","slash-heavy":"slash-heavy","slash-draw":"slash-fast","slash-combo":"slash-combo","slash-arc":"slash","slash-reverse":"slash","slash-cross-heavy":"slash-heavy","slash-charge":"slash-heavy",
- thrust:"thrust",pierce:"pierce","thrust-quick":"thrust","thrust-heavy":"pierce","thrust-drill":"pierce","thrust-multi":"thrust","thrust-drill-multi":"pierce",
  blunt:"punch",smash:"smash",upper:"punch",shock:"shock","blunt-light":"punch","blunt-heavy":"smash","blunt-recoil":"impact","blunt-solid":"impact","blunt-explode":"explosion","blunt-crater":"smash","blunt-hammer":"smash",
  arrow:"arrow",bullet:"bullet",scatter:"bullet",rapid:"bullet",cannon:"cannon","shot-fast":"bullet","shot-pierce":"bullet","shot-blast":"bullet","shot-laser":"electric",
  knife:"throw",javelin:"throw",stone:"throw",bomb:"throw","throw-axe":"throw","throw-boomerang":"throw","throw-volley":"throw",

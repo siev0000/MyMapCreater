@@ -1,5 +1,12 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-22 JST 物理攻撃の刺突Ⅰを削除
+- siev0000/MyMapCreater / main、開始時点 3f6c3fb6。ユーザー指定で旧「刺突」9種を削除。「刺突Ⅱ」13種と従来の試作IDは維持。対面の人形は位置固定。ブラウザでの確認はユーザー担当。
+- tools/effect-creator/ の physical-catalog.js、physical-catalog-legacy.js、effect-audio-defaults.js、effect-preview-settings.js、shader-studio.js から旧9種と専用処理を除去。effect-view-state.js は前回選択だけを直線突きⅡへ移行。index.html の読込版を更新。詳細は[共通仕様](specs/12-effect-creator.md)を参照。独立比較デモ、保存作品、ゲーム本体、シートは変更なし。
+- physical-catalog.test.cjs と effect-preview-settings.test.cjs を更新。物理攻撃32,256構成の生成、選択復元、一覧・一括出力からの除外、旧版切替を検証。変更前と残存攻撃の生成結果が現行7,860通り、旧版2,088通りで一致。関連Nodeテスト10件成功。
+- 変更前からのテスト課題は effect-audio（炎の件数33対34）、effect-batch-selection（テスト用のhits欠落）、shader-studio と preset-edit-guard（単体起動時のLightningEffects未定義）。雷を事前に読み込むと後者は成功し、前者は件数533対536の差あり。
+- 次に刺突を調整する場合は「物理攻撃 → 刺突Ⅱ」で対象名と変更希望を確認して進める。旧分類は復活させない。新規の描画や刺突Ⅱの改修内容は未確定。
+
 ## 2026-12-22 JST 死霊2枠を飛翔試作へ移行
 - MyMapCreater / main、開始時点 93ddbbff。怨霊飛翔・骸骨飛翔（髑髏）の描画案は両方承認済み。画面での見た目と動きの確認はユーザー担当。
 - tools/effect-creator/ の utility-undead.js に2種のGLSL部品と構成を追加。utility-catalog.js、effect-view-state.js、index.html、physical-unit-preview.js を接続。旧仮枠選択をv1へ復元。標準で左から右の対面表示。詳細は [共通仕様](specs/12-effect-creator.md) の死霊の飛翔試作を参照。

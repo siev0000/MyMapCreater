@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,129);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
+assert.equal(P.attacks.length,128);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);assert.equal(C.definitions().filter(d=>d.id.startsWith("attackfx-")).length,0);console.log(n+" physical configurations generated");
 
 assert.equal(P.hits.length,21);
 for(const attack of ["blunt","smash","upper","shock"]){const r=P.build({attack,count:4});assert.equal(r.composition.parts.length,4);assert.ok(r.source.includes("float rush="));}
@@ -44,11 +44,11 @@ for(const a of P.attacks.filter(a=>a.id!=="hit-only"&&!P.brushRecipePlan({attack
 }
 for(const attack of ["bomb","shot-blast"]){const r=P.build({attack,count:4});for(let i=0;i<4;i++){const p=P.comboPlacement(P.attacks.find(a=>a.id===attack),4,i,1);for(const h of r.composition.parts.slice(4+i*2,6+i*2)){assert.ok(Math.abs(h.x-p.targetX)<.001&&Math.abs(h.y-p.targetY)<.001);}}}
 
-const addedIds=["slash-combo","slash-arc","slash-reverse","slash-cross-heavy","slash-charge","thrust-multi","thrust-drill-multi","blunt-solid","blunt-explode","blunt-crater","blunt-hammer","shot-laser","claw-combo","counter-fire"];
-for(const id of addedIds){const a=P.attacks.find(a=>a.id===id);assert.ok(a);const r=P.build({attack:id,hit:"flash"});assert.ok(r.source.includes("part_attackfx_"+(a.category==="斬撃"?"melee-slash-"+a.id:a.category==="刺突"?"melee-thrust-"+a.id:a.part).replace(/-/g,"_")+"_v1"));const v=P.comboPlacement(a,1,0,1);assert.ok(v&&Math.abs(r.composition.parts[1].x-v.targetX)<.001);}
+const addedIds=["slash-combo","slash-arc","slash-reverse","slash-cross-heavy","slash-charge","blunt-solid","blunt-explode","blunt-crater","blunt-hammer","shot-laser","claw-combo","counter-fire"];
+for(const id of addedIds){const a=P.attacks.find(a=>a.id===id);assert.ok(a);const r=P.build({attack:id,hit:"flash"});assert.ok(r.source.includes("part_attackfx_"+(a.category==="斬撃"?"melee-slash-"+a.id:a.part).replace(/-/g,"_")+"_v1"));const v=P.comboPlacement(a,1,0,1);assert.ok(v&&Math.abs(r.composition.parts[1].x-v.targetX)<.001);}
 const crater=P.build({attack:"blunt-crater",hit:"ring",count:4});assert.equal(crater.composition.parts.filter(p=>p.partId==="attackfx-ground-crater"&&p.rotation===0).length,4);
 
-for(const id of ["claw","fang","tail","tail-sweep","charge","wing","wing-flap","claw-heavy","claw-combo"]){const a=P.attacks.find(a=>a.id===id);assert.equal(a.category,"特殊攻撃");for(const strength of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:id,count,strength:strength.id,hit:"flash"});assert.equal(r.composition.parts.length,count*2);for(let i=0;i<count;i++){const v=P.comboPlacement(a,count,i,strength.scale),p=r.composition.parts[i],h=r.composition.parts[count+i];assert.equal(p.partId,a.id==="charge"?"attackfx-melee-charge-sustain":"attackfx-"+a.part);assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);assert.ok(Math.cos(p.rotation*Math.PI/180)>0);}}}
+for(const id of ["claw","fang","tail","tail-sweep","charge","wing","wing-flap","claw-heavy","claw-combo"]){const a=P.attacks.find(a=>a.id===id);assert.equal(a.category,"特殊攻撃");for(const strength of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:id,count,strength:strength.id,hit:"flash"});assert.equal(r.composition.parts.length,count*2);for(let i=0;i<count;i++){const v=P.comboPlacement(a,count,i,strength.scale),p=r.composition.parts[i],h=r.composition.parts[count+i];assert.equal(p.partId,a.id==="charge"?"attackfx-melee-charge-sustain":a.id==="fang"?"attackfx-fang-side-interlock":"attackfx-"+a.part);assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);assert.ok(Math.cos(p.rotation*Math.PI/180)>0);}}}
 
 assert.equal(P.attacks.find(a=>a.id==="tail").name,"尾の突き");assert.equal(P.attacks.find(a=>a.id==="tail-sweep").name,"尾の回転薙ぎ払い");assert.equal(P.build({attack:"tail"}).composition.parts[0].partId,"attackfx-tail-sweep");assert.equal(P.build({attack:"tail-sweep"}).composition.parts[0].partId,"attackfx-tail-low-sweep");
 
@@ -78,19 +78,12 @@ assert.ok(triple.source.includes("float cx=.46*move")&&triple.source.includes("-
 assert.ok(!rolling.source.includes("float phase=p.x*25.")&&!triple.source.includes("float phase=p.x*25."));
 assert.ok(flash.source.includes("float origin=-.45")&&flash.source.includes("float head=mix(origin,.96,travel)")&&flash.source.includes("step(origin,p.x)")&&flash.source.includes("length(p-vec2(origin,0.))"));
 
-// Unit-relative thrusts and synchronized representative hits.
-for(const a of P.attacks.filter(a=>a.category==="刺突"))for(const s of P.strengths)for(let count=1;count<=4;count++){
- const r=P.build({attack:a.id,strength:s.id,count,hit:"flash"});
- assert.ok(r.source.includes(a.id.startsWith("dash-")?"float head=mix(.06,.86,grow)":"float head=mix(root,reach,g)"));
- for(let i=0;i<count;i++){const p=r.composition.parts[i],v=P.comboPlacement(a,count,i,s.scale),h=r.composition.parts[count+i];assert.equal(p.partId,"attackfx-melee-thrust-"+a.id);assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);assert.ok(v.targetX>v.originX);}
-}
-
-for(const id of ["charge","charge-heavy","dash-thrust-flash","dash-thrust-spiral","dash-slash-spiral"]){const r=P.build({attack:id});assert.ok(r.source.includes("1.-smoothstep(.88,1.,q)"));}
+for(const id of ["charge","charge-heavy","dash-slash-spiral"]){const r=P.build({attack:id});assert.ok(r.source.includes("1.-smoothstep(.88,1.,q)"));}
 
 // Optional authored depth planes leave the original preset unchanged.
 for(const h of P.hits)for(const st of P.strengths)for(let count=1;count<=4;count++){
  const o={attack:"spin",hit:h.id,strength:st.id,count},full=P.build(o),back=P.build(o,"back"),front=P.build(o,"front");
- assert.equal(P.depthMode("spin"),"both");assert.equal(P.depthMode("thrust"),"front");
+ assert.equal(P.depthMode("spin"),"both");assert.equal(P.depthMode("thrust-ii"),"front");
  assert.equal(back.duration,full.duration);assert.equal(front.duration,full.duration);assert.equal(back.composition.parts.length,count);assert.deepEqual(back.composition.parts,front.composition.parts);
  assert.ok(back.source.includes("env*=(1.-step(0.,sin(ang)))"));assert.ok(front.source.includes("env*=step(0.,sin(ang))"));
  if(h.id!=="none"){const hit=P.build(o,"hit");assert.equal(hit.duration,full.duration);assert.equal(hit.composition.parts.length,count);}
@@ -189,7 +182,7 @@ assert.deepEqual(P.selectableAttacks.filter(a=>a.category!=="斬撃"),P.allAttac
 for(const a of archivedSlash){
  assert.ok(P.isArchivedAttack(a.id));
  assert.deepEqual(P.pickerAttacks("斬撃",a.id).map(a=>a.id),[...keptSlashIds,a.id]);
- assert.deepEqual(P.pickerAttacks("刺突",a.id),P.pickerAttacks("刺突"));
+ assert.deepEqual(P.pickerAttacks("刺突Ⅱ",a.id),P.pickerAttacks("刺突Ⅱ"));
  for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){
   const r=P.build({attack:a.id,hit:h.id,strength:s.id,count}),saved=JSON.parse(JSON.stringify({id:r.id,composition:r.composition}));
   assert.deepEqual(P.fromId(saved.id),r.options);
@@ -228,9 +221,29 @@ assert.equal(P.brushRecipePlan({attack:"brush-dual"})[1].start,.025);
 assert.equal(P.brushRecipePlan({attack:"brush-ranbu"}).length,4);
 assert.ok(P.brushRecipePlan({attack:"brush-return"})[1].start>P.brushRecipePlan({attack:"brush-dual"})[1].start);
 
-// Thrust II recipes: one new component, no changes to the original thrusts.
+// Removed first-generation attacks must stay out of both catalogs and batch exports.
+const view=require("./effect-view-state.js"),audio=require("./effect-audio-defaults.js");
+for(const id of ["thrust","pierce","thrust-quick","thrust-heavy","thrust-drill","thrust-multi","thrust-drill-multi","dash-thrust-flash","dash-thrust-spiral"]){
+ const previous="physical-v1_"+id+"_flash_heavy_3";
+ for(const catalog of [P,L]){
+  assert.ok(!catalog.attacks.some(a=>a.id===id||a.category==="刺突"));
+  assert.ok(!catalog.definitions.some(d=>d.id==="attackfx-"+id||d.id==="attackfx-melee-thrust-"+id));
+  assert.equal(catalog.fromId(previous),null);
+ }
+ assert.equal(audio.attackSounds[id],undefined);
+ assert.deepEqual(P.pickerAttacks("刺突",id),[]);
+ const restored=view.normalize({shaderPhysical:previous,shaderLoaded:previous});
+ assert.equal(restored.shaderLoaded,restored.shaderPhysical);
+ assert.deepEqual(P.fromId(restored.shaderPhysical),{attack:"thrust-ii",hit:"flash",strength:"heavy",count:3});
+}
+for(const id of ["thrust-ii","thrust-ii-fan","tentacle-thrust","slime-tentacle-thrust","shot-pierce"]){
+ const value=P.idFor({attack:id});
+ assert.equal(view.normalize({shaderPhysical:value}).shaderPhysical,value);
+}
+assert.ok(!rows.some(r=>r.group==="physical:刺突"));
+// Thrust II retains its original recipes and saved trial IDs.
 const thrustIIIds=["thrust-ii","thrust-ii-fan","thrust-ii-converge","thrust-ii-dual","thrust-ii-cross","thrust-ii-flurry","thrust-ii-wave","thrust-ii-slice","thrust-ii-rise","thrust-ii-dive","thrust-ii-compress","thrust-ii-burst","thrust-ii-charge"];
-assert.equal(P.pickerAttacks("刺突").length,9);
+assert.deepEqual([...new Set(rows.filter(r=>r.group==="physical:刺突Ⅱ").map(r=>P.fromId(r.record.id).attack))],thrustIIIds);
 const thrustTrialIds=["thrust-ii-trial-brush","thrust-ii-trial-blade","thrust-ii-trial-air","thrust-ii-trial-needle","thrust-ii-trial-ribbon","thrust-ii-trial-wedge","thrust-ii-trial-shards","thrust-ii-trial-pulse"];
 assert.deepEqual(P.pickerAttacks("刺突Ⅱ").map(a=>a.id).filter(id=>!thrustTrialIds.includes(id)),thrustIIIds);
 assert.deepEqual(P.pickerAttacks("刺突Ⅱ").map(a=>a.id),thrustIIIds);
