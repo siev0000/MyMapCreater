@@ -1,5 +1,11 @@
 # 制作補助ツール 引き継ぎ
 
+## 2026-12-22 JST 刺突Ⅱの比較4部品を調整・死霊と対面表示を確認
+- main 開始時点 6d5aff7e。tools/effect-creator/physical-catalog.js と index.html のキャッシュ指定を更新。
+- 「エフェクト → 死霊」の怨霊飛翔（半透明の尾を引き蛇行）と骸骨飛翔（髑髏、顎を開いて加速し噛みつく）、固定の対面人形2体は実装済み。既存のまま使用。刺突Ⅰ9種は削除済み。旧選択の復元先は刺突Ⅱ。
+- 「物理攻撃 → 刺突Ⅱ」の13種と採用済み標準刺突を維持。掃突・双流刺突・収束刺突・破断刺突の4比較部品だけ輪郭の凹凸を緩め、細い部分の内側の線を弱めた。輪郭計算を共通化し、範囲外や非表示時は32分割の処理を省略。部品ID、命中時刻、ヒット、出力方式は維持。
+- JS構文、utility-undead、physical-unit-preview、physical-catalog のNodeテスト成功。次はユーザーが死霊2種の動き・命中位置と比較4部品の輪郭を目視確認。今回のブラウザ描画、端切れ、スマホ実機負荷、Pages配信は未確認。
+
 ## 2026-12-22 JST 物理攻撃の刺突Ⅰを削除
 - siev0000/MyMapCreater / main、開始時点 3f6c3fb6。ユーザー指定で旧「刺突」9種を削除。「刺突Ⅱ」13種と従来の試作IDは維持。対面の人形は位置固定。ブラウザでの確認はユーザー担当。
 - tools/effect-creator/ の physical-catalog.js、physical-catalog-legacy.js、effect-audio-defaults.js、effect-preview-settings.js、shader-studio.js から旧9種と専用処理を除去。effect-view-state.js は前回選択だけを直線突きⅡへ移行。index.html の読込版を更新。詳細は[共通仕様](specs/12-effect-creator.md)を参照。独立比較デモ、保存作品、ゲーム本体、シートは変更なし。

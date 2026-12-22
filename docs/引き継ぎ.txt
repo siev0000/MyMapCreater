@@ -1,4 +1,10 @@
-MyMapCreater 開発引き継ぎ（更新：2026-11-10）
+MyMapCreater 開発引き継ぎ（更新：2026-12-22）
+
+【2026-12-22 エフェクト作成】正本は docs/HANDOFF.md。以下の地図関連の記録は2026-11-10時点。
+- 「エフェクト → 死霊」の怨霊飛翔（半透明の尾を引き蛇行）と骸骨飛翔（髑髏、顎を開いて加速し噛みつく）、固定の対面人形2体は実装済み。既存のまま使用。刺突Ⅰ9種は削除済み。旧選択の復元先は刺突Ⅱ。
+- 「物理攻撃 → 刺突Ⅱ」の13種と採用済み標準刺突を維持。掃突・双流刺突・収束刺突・破断刺突の4比較部品だけ輪郭の凹凸を緩め、細い部分の内側の線を弱めた。輪郭計算を共通化し、範囲外や非表示時は32分割の処理を省略。部品ID、命中時刻、ヒット、出力方式は維持。
+- JS構文、utility-undead、physical-unit-preview、physical-catalog のNodeテスト成功。次はユーザーが死霊2種の動き・命中位置と比較4部品の輪郭を目視確認。今回のブラウザ描画、端切れ、スマホ実機負荷、Pages配信は未確認。
+
 リポジトリ：https://github.com/siev0000/MyMapCreater
 編集画面：https://siev0000.github.io/MyMapCreater/rebuild/editor.html
 閲覧画面：https://siev0000.github.io/MyMapCreater/rebuild/header.html
