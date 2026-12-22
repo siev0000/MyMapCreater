@@ -1,7 +1,19 @@
 const assert=require("node:assert/strict");
 const P=require("./physical-catalog.js"),C=require("./effect-components.js");
+const reactions=P.pickerAttacks("攻撃者の反動");
+assert.deepEqual(reactions.map(a=>a.name),["踏み込み","反動風圧","振り抜き"]);
+for(const a of reactions)for(const strength of P.strengths){
+ const r=P.build({attack:a.id,strength:strength.id,count:2,hit:"flash"});
+ assert.deepEqual(P.fromId(r.id),r.options);
+ const p=r.composition.parts[0],d=C.get(p.partId,1);
+ assert.equal(d.name,a.name);
+ assert.ok(C.definitions().includes(d));
+ assert.ok(Math.abs(p.x+d.origin[0]*p.scale-d.origin[0])<.001);
+ assert.ok(Math.abs(p.y+d.origin[1]*p.scale-d.origin[1])<.001);
+ assert.ok(r.source.includes("void main()")&&!r.source.includes("undefined"));
+}
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,128);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);
+assert.equal(P.attacks.length,131);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);
 assert.deepEqual(C.definitions().filter(d=>d.id.startsWith("attackfx-")).map(d=>d.id).sort(),
  ["profile","spiral-lunge","split-wake"].map(id=>"attackfx-melee-thrust-ii-trial-"+id));
 console.log(n+" physical configurations generated");

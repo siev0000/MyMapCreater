@@ -104,7 +104,8 @@ const attacks=[
 ["brush-dual","斬撃","双剣斬り","melee-slash-horizontal-samurai",0,0.28],
 ["brush-return","斬撃","往復斬り","melee-slash-horizontal-samurai",0,0.3],
 ["brush-ranbu","斬撃","乱舞斬り","melee-slash-horizontal-samurai",0,0.2],
-["brush-charge","斬撃","溜め斬り","melee-slash-horizontal-samurai",0,0.78]
+["brush-charge","斬撃","溜め斬り","melee-slash-horizontal-samurai",0,0.78],
+...C.recoilParts.map(d=>[d.attackId,d.category,d.name,"physical-"+d.attackId,0,d.duration])
 ].map(([id,category,name,part,rotation,duration])=>({id,category,name,part,rotation,duration}));
 const hits=[["none","なし"],["flash","瞬間閃光"],["sparks","金属火花"],["ring","衝撃輪"],["dust","粉塵"],["critical","クリティカル"],["heavy-impact","重打・炸裂"],["piercing-impact","貫通・衝突"],["spatial-hit","立体・瞬撃"],["spatial-smash","立体・重打炸裂"],["spatial-pierce","立体・貫通衝突"],["spatial-pop","立体・小爆ぜ"],["spatial-flare","立体・拡散閃光"],["spatial-star","立体・星砕き"],["spatial-blunt","立体・鈍打"],["spatial-crush","立体・粉砕"],["spatial-rift","立体・裂断"],["spatial-stab","立体・刺閃"],["spatial-hole","立体・穿孔"],["spatial-grand","立体・大炸裂"],["spatial-layer","立体・多層破断"]].map(([id,name])=>({id,name}));
 const strengths=[["light","小",.72,.75],["normal","通常",1,1],["heavy","大",1.22,1.35]].map(([id,name,scale,power])=>({id,name,scale,power}));
@@ -339,6 +340,11 @@ function meleeBasePlacement(a,count,i,scale){
  return {rotation,scale,x,y,targetX:x+scale*(cx*Math.cos(rad)-cy*Math.sin(rad)),targetY:y+scale*(cx*Math.sin(rad)+cy*Math.cos(rad)),approach};
 }
 function comboPlacement(a,count,i,scale){
+ if(a.category==='攻撃者の反動'){
+  const [x,y]=C.get(a.part+'-1',1).origin;
+  const [dx,dy]=impactPatterns[count][i];
+  return {x:x*(1-scale),y:y*(1-scale),scale,rotation:0,approach:.55,targetX:.55+dx,targetY:dy,opacity:1};
+ }
  const melee=meleeBasePlacement(a,count,i,scale);if(melee)return melee;
  if(a.id.startsWith("dash-"))return dashPlacement(a,count,i,scale);
  const impact=impactPlacement(a,count,i,scale);if(impact)return impact;
@@ -810,7 +816,7 @@ function build(raw={},side="combined"){if(isThrustII(raw.attack)&&find(attacks,r
   const ms=v=>Math.round(v*1000)/1000;
   const add=(part,begin,end,rotation=0,scale=1,x=0,y=0,opacity=1)=>{begin=ms(begin);end=ms(end);const p=C.instance(part,"p"+parts.length,begin,end,1);p.rotation=rotation;p.scale=scale;p.opacity=opacity;p.x=p.endX=x;p.y=p.endY=y;if("powerScale" in p.params)p.params.powerScale=s.power;parts.push(p);duration=Math.max(duration,end);};
   if(a.part!=="none"){
-   if(old&&o.count===1){const part=a.part+"-1",d=C.get(part,1);add(part,0,d.duration,a.rotation,s.scale);}
+   if(old&&o.count===1&&a.category!=="攻撃者の反動"){const part=a.part+"-1",d=C.get(part,1);add(part,0,d.duration,a.rotation,s.scale);}
    else for(let i=0;i<o.count;i++){
     const begin=i*step,part=old?a.part+"-1":"attackfx-"+a.part,d=old?C.get(part,1).duration:a.duration;
     const placement=comboPlacement(a,o.count,i,s.scale);

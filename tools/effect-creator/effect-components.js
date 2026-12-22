@@ -76,6 +76,68 @@ if(span<=.001||p.x<rear||p.x>tip)return vec4(0.);
 const pointedOutline=`float u=sat((x-peakAt)/(1.-peakAt));
 float profile=min(x/peakAt,(1.-u)*(1.+bend*u));
 `;
+// Authored in the default duel frame. Keep the origin in the shader so a
+// library instance and a physical preset share the same initial placement.
+const recoilParts=deepFreeze([
+ ["step-dust","踏み込み",.46,[-.28,-.55],"足元から後ろへ流れる砂煙と跳ねる砂粒。",`
+if(v.x<-.79||v.x>.5||v.y<-.07||v.y>.48)return vec4(0.);
+float smoke=0.,chips=0.;
+for(int i=0;i<10;i++){
+ float k=float(i),r=hash(vec2(k,2.1)),s=hash(vec2(k,7.3));
+ float u=sat((q-.13*r)*1.16);
+ float travel=u*(2.-u);
+ vec2 c=vec2(.20-.35*step(5.,k)-(.15+.29*r)*travel,.014+(.07+.15*s)*u);
+ float radius=(.043+.066*s)*(.45+.8*travel);
+ float d=length((v-c)*vec2(.74,1.));
+ smoke+=smoothstep(.0,.1,u)*(1.-smoothstep(.12,.98,u))*(1.-smoothstep(.15*radius,radius,d));
+ vec2 grain=vec2(.18-(.35+.55*s)*u,.015+(.38+.91*r)*u*(1.-u));
+ chips+=1.-smoothstep(.002,.012+.007*s,length(v-grain));
+}
+float stamp=(1.-smoothstep(.002,.028,abs(v.y)))*(1.-smoothstep(.04,.34,abs(v.x-.13)))*(1.-smoothstep(.06,.36,q));
+return vec4(mix(uColor*vec3(.91,.80,.68),uCore,sat(chips+stamp)),env*sat(.42*smoke+.85*chips+stamp));`],
+ ["recoil-wind","反動風圧",.34,[-.28,0],"腰から背後へ広がる圧力波と風の筋。",`
+if(v.x>.12||v.x<-.80||abs(v.y)>.65)return vec4(0.);
+float wave=0.,lines=0.;
+for(int i=0;i<2;i++){
+ float u=sat((q-.14*float(i))*1.22),r=.12+.53*u*(2.-u);
+ float h=v.y/(.92*r);
+ float d=abs(v.x+r*(1.-.60*h*h));
+ float taper=1.-smoothstep(.14,1.,abs(h));
+ wave+=taper*smoothstep(.0,.13,u)*(1.-smoothstep(.28,1.,u))*
+  ((1.-smoothstep(.001,.009+.022*taper,d))+.32*(1.-smoothstep(.0,.092,d)));
+}
+for(int i=0;i<7;i++){
+ float k=float(i),s=hash(vec2(k,2.)),u=sat((q-.12*s)*1.4);
+ vec2 dir=dir2(2.36+k*.26);
+ float x=dot(v,dir),y=abs(dot(v,vec2(-dir.y,dir.x)));
+ float f=sat((.12+(.56+.12*s)*u-x)/(.12+.21*s));
+ lines+=sin(3.14159*f)*(1.-smoothstep(.001,.012,y))*smoothstep(.0,.18,u)*(1.-smoothstep(.5,1.,u));
+}
+return vec4(mix(uColor,uCore,sat(lines+.48*wave)),env*sat(wave+lines));`],
+ ["follow-wind","振り抜き",.42,[-.28,0],"肩越しから背中側を回って足元へ抜ける風の弧。",`
+vec2 w=(v-vec2(.03,.04))/vec2(.58,.68);
+float r=length(w);
+if(r<.42||r>1.17)return vec4(0.);
+float a=mod(atan(w.y,w.x)+TAU-1.10,TAU)/3.39;
+float body=0.,edge=0.;
+for(int i=0;i<3;i++){
+ float k=float(i),u=sat(q-.058*k);
+ float head=smoothstep(.01,.68,u),tail=smoothstep(.22,.88,u);
+ float f=sat((a-tail)/max(.001,head-tail));
+ float taper=sin(3.14159*f);
+ float d=abs(r-(1.05-.14*k-.13*a+.04*sin(a*5.)));
+ float width=.006+(.082-.027*k)*taper;
+ body+=taper*(1.-smoothstep(.0,width,d));
+ edge+=taper*(1.-smoothstep(.001,.014,abs(d-width*.84)));
+}
+return vec4(mix(uColor,uCore,sat(edge)),env*sat(.52*body+.85*edge));`]
+].map(([key,name,duration,origin,description,glsl])=>({
+ id:"physical-"+key+"-1",attackId:key,version:1,name,category:"攻撃者の反動",view:"SIDE",duration,description,
+ dependencies:["fire-common@1"],params:[],origin,
+ body:`if(q<=0.||q>=1.)return vec4(0.);
+vec2 v=p-vec2(${origin[0]},${origin[1].toFixed(2)});
+float env=smoothstep(.0,.07,q)*(1.-smoothstep(.68,1.,q));`+glsl
+})));
 const thrustProfile={
     id:"attackfx-melee-thrust-ii-trial-profile",version:1,
     name:"自由形状刺突",category:"物理・刺突",view:"BOTH",duration:.34,
@@ -1214,7 +1276,7 @@ function attachBurstV30(input,series,size,shape){
 }
 const burstV31Builtins=deepFreeze([{"id":"burst-v31-wind","version":1,"name":"風／風乱流型炸裂","category":"炸裂・風","view":"SIDE","duration":0.85,"description":"CS458風乱流の筆状風輪と交差逆回転を着弾用に再構成。","dependencies":["fire-common@1","wind-turbulence-approved@1"],"params":[{"id":"blastShape","name":"形状（8爆発／9ドーム）","type":"int","min":8,"max":9,"default":8,"step":1},{"id":"radius","name":"半径","type":"float","min":0.1,"max":0.75,"default":0.7,"step":0.01},{"id":"strength","name":"濃さ","type":"float","min":0.1,"max":1,"default":1,"step":0.05}],"body":"if(q<=0.||q>=1.)return vec4(0.);\nfloat g=1.-pow(1.-q,3.);\nfloat e=smoothstep(0.,.06,q)*(1.-smoothstep(.52,1.,q))*strength;\nvec3 col=vec3(.643,.918,.863);\nvec4 v=vec4(0.);\nfor(int i=0;i<3;i++){\n float k=float(i),ang=(k-1.)*.86+.16*sin(t*TAU+k);\n vec2 ax=dir2(ang),side=vec2(-ax.y,ax.x);\n vec2 local=vec2(dot(p,ax),dot(p,side));\n float spin=i==1?-1.:1.;\n v=over(v,approved_wind4Ring(local,vec2(0.),vec2(radius,radius*.475)*g,t*spin*1.7,e*(.72+.12*k),k*2.,col));\n}\nif(blastShape==9){\n // Lift the crossing turbulence above the contact plane and add ground and dome brush rings.\n v.a*=smoothstep(-.012,.022,p.y);\n v=over(v,approved_wind4Ring(p,vec2(0.),vec2(radius,radius*.18)*g,t*1.4,e*.85,8.,col));\n vec4 cap=approved_wind4Ring(p,vec2(0.),vec2(radius)*g,t*1.3,e*.90,12.,col);\n cap.a*=smoothstep(-.012,.022,p.y);\n v=over(v,cap);\n}\nv.a*=1.-smoothstep(.79,.84,length(p));\nreturn v;"},{"id":"burst-v31-thunder","version":1,"name":"雷／火花放電型炸裂","category":"炸裂・雷","view":"SIDE","duration":0.85,"description":"Lv4火花放電の固定抽出済み枝雷・着弾閃光・衝撃環・火花。溜めは除外。","dependencies":["fire-common@1","thunder-extract-spark-burst@1"],"params":[{"id":"blastShape","name":"形状（8爆発／9ドーム）","type":"int","min":8,"max":9,"default":8,"step":1},{"id":"radius","name":"半径","type":"float","min":0.1,"max":0.75,"default":0.7,"step":0.01},{"id":"strength","name":"濃さ","type":"float","min":0.1,"max":1,"default":1,"step":0.05}],"body":"if(q<=0.||q>=1.)return vec4(0.);\nfloat g=1.-pow(1.-q,3.);\nfloat e=smoothstep(0.,.045,q)*(1.-smoothstep(.70,1.,q))*strength;\nvec2 pp=p*(.79/radius);\nvec4 v=tc_spark_burst_render(pp,t,.40+.60*q,t,0.,0.,1.,1.,1.,1.);\nv.a*=e;\nif(blastShape==9){\n v.a*=smoothstep(-.012,.02,p.y);\n float r=max(.02,radius*g);\n float arc=(1.-smoothstep(.010,.038,abs(length(p)-r)))*smoothstep(-.012,.02,p.y);\n float floorRing=1.-smoothstep(.008,.032,abs(length(vec2(p.x,p.y/.15))-r));\n v=over(v,vec4(vec3(.65,.78,1.),sat(arc*.60+floorRing*.55)*e));\n}\nv.a*=1.-smoothstep(.79,.84,length(p));\nreturn v;"}]);
 function burstV31Shapes(series){return ["wind","thunder"].includes(series)?[8,9,6,7]:[6,7];}
-const lookup=new Map([...library,...additionalBuiltins,...extractedBuiltins,...representativeBuiltins,...iceBuiltins,...thunderBuiltins,...combatGachaBuiltins,...currentMagicBuiltins,...healingBuiltins,...soundBuiltins,...guardBuiltins,...forceGravityBuiltins,...breathBuiltins,...elementalBreathBuiltins,...breathSafeBuiltins,...breathEdgeBuiltins,...breathFlowBuiltins,...breathLineBuiltins,...breathWideBuiltins,...breathElementFlowBuiltins,...breathSpiralLineBuiltins,...breathRingLineBuiltins,...breathAttributeV29Builtins,...burstV30Builtins,...burstV31Builtins,...breathWindVortexBuiltins,...breathWindDiskBuiltins,...breathWindStackBuiltins,...breathWindAxisBuiltins,...windTurbulenceApprovedBuiltins,...breathWindDrillBuiltins,...breathWindRapidDrillBuiltins,...breathWindPulseDrillBuiltins,...breathWindDistinctDrillBuiltins,...breathWindRaggedDrillBuiltins,...breathLightningBuiltins,...breathSpellLightningBuiltins,...breathGiganticLightningBuiltins,...breathPeripheralLightningBuiltins,...breathScaledLightningBuiltins,...breathTipLightningBuiltins,...windDiskBuiltins].map(d=>[d.id+"@"+d.version,d]));
+const lookup=new Map([...library,...recoilParts,...additionalBuiltins,...extractedBuiltins,...representativeBuiltins,...iceBuiltins,...thunderBuiltins,...combatGachaBuiltins,...currentMagicBuiltins,...healingBuiltins,...soundBuiltins,...guardBuiltins,...forceGravityBuiltins,...breathBuiltins,...elementalBreathBuiltins,...breathSafeBuiltins,...breathEdgeBuiltins,...breathFlowBuiltins,...breathLineBuiltins,...breathWideBuiltins,...breathElementFlowBuiltins,...breathSpiralLineBuiltins,...breathRingLineBuiltins,...breathAttributeV29Builtins,...burstV30Builtins,...burstV31Builtins,...breathWindVortexBuiltins,...breathWindDiskBuiltins,...breathWindStackBuiltins,...breathWindAxisBuiltins,...windTurbulenceApprovedBuiltins,...breathWindDrillBuiltins,...breathWindRapidDrillBuiltins,...breathWindPulseDrillBuiltins,...breathWindDistinctDrillBuiltins,...breathWindRaggedDrillBuiltins,...breathLightningBuiltins,...breathSpellLightningBuiltins,...breathGiganticLightningBuiltins,...breathPeripheralLightningBuiltins,...breathScaledLightningBuiltins,...breathTipLightningBuiltins,...windDiskBuiltins].map(d=>[d.id+"@"+d.version,d]));
 function thunderSample(record){return thunderModule?.sample({create,instance,validate},record)||null}
 function get(id,version=1){if(typeof id!=="string"||!Number.isInteger(version)||version<1)throw Error("部品ID・版が不正");const d=lookup.get(id+"@"+version);if(!d)throw Error("不明な部品・版: "+id+"@"+version);return d}
 function number(v,min,max,label){if(typeof v!=="number"||!Number.isFinite(v)||v<min||v>max)throw Error(label+" は "+min+"〜"+max+" の数値で指定");return v}
@@ -1772,5 +1834,5 @@ function changeTiming(input,uid,start,end){
  p.start=start;p.end=end;return validate(c);
 }
 
-return {editedLayer,plainProfile,weaponMotion,shapeOnSwing,hasThrustMotion,shapeOnThrust,profilePrefixes,windDiskBuiltins,windDiskSample,library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,breathGameProfiles,breathGameInfo,breathGameLabel,breathGameSample,breathEdgeSeries,breathEdgeSample,breathFlowSample,breathLineSample,breathWideSample,breathElementFlowSample,breathSpiralLineSeries,breathSpiralLineSample,breathRingLineSample,breathAttributeV29Target,breathAttributeV29Sample,burstV30Sample,attachBurstV30,burstV31Shapes,breathWindVortexSample,breathWindDiskSample,breathWindStackSample,breathWindAxisSample,breathWindTurbulenceSample,breathWindDrillSample,breathWindDenseDrillSample,breathWindVortexDrillSample,breathWindRapidDrillSample,breathWindPulseDrillSample,breathWindDistinctDrillSample,breathWindRaggedDrillSample,breathLightningSample,breathSpellLightningSample,breathGiganticLightningSample,breathPeripheralLightningSample,breathScaledLightningSample,breathTipLightningSample,breathEdgeInfo,breathEdgeLabel,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,rotatePlacement,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
+return {recoilParts,editedLayer,plainProfile,weaponMotion,shapeOnSwing,hasThrustMotion,shapeOnThrust,profilePrefixes,windDiskBuiltins,windDiskSample,library,breathBuiltins,breathFireSample,elementalBreathBuiltins,elementalBreathSeries,elementalBreathSample,breathTypes,breathFourSample,breathGameProfiles,breathGameInfo,breathGameLabel,breathGameSample,breathEdgeSeries,breathEdgeSample,breathFlowSample,breathLineSample,breathWideSample,breathElementFlowSample,breathSpiralLineSeries,breathSpiralLineSample,breathRingLineSample,breathAttributeV29Target,breathAttributeV29Sample,burstV30Sample,attachBurstV30,burstV31Shapes,breathWindVortexSample,breathWindDiskSample,breathWindStackSample,breathWindAxisSample,breathWindTurbulenceSample,breathWindDrillSample,breathWindDenseDrillSample,breathWindVortexDrillSample,breathWindRapidDrillSample,breathWindPulseDrillSample,breathWindDistinctDrillSample,breathWindRaggedDrillSample,breathLightningSample,breathSpellLightningSample,breathGiganticLightningSample,breathPeripheralLightningSample,breathScaledLightningSample,breathTipLightningSample,breathEdgeInfo,breathEdgeLabel,forceGravityBuiltins,forceGravitySample,guardBuiltins,guardSample,currentMagicBuiltins,healingBuiltins,healingSample,soundBuiltins,soundSample,get,create,instance,validate,compile,sample,spellSample,spellComparisons,iceSample,iceSamples,MAX_PARTS,MAX_SOURCE,SCHEMA,MAX_CUSTOM,MAX_DEPTH,MAX_EXPANDED,isComposite,makeComposite,compositeGraph,timelineRange,changeTiming,rotatePlacement,versions,origin,migrateVersion,findUsage,additionalBuiltins,extractedBuiltins,representativeBuiltins,iceBuiltins,thunderBuiltins,thunderSample,normalizeParameter,parameterValue,definitions,customDefinitions,nextVersion,normalizeDefinition,prepareDefinitions,withDefinitions,installDefinitions,previewDefinition,referencedDefinitions};
 });
