@@ -42,7 +42,7 @@ function selectMagic(id,source="draft"){
  try{const data=magicState(true);if(magicReadError)throw Error(magicReadError);const r=A.record(id),e=data.entries[id],x=source==="initial"?null:source==="adopted"?e?.adopted:e?.draft;
  if(source==="adopted"&&!x)throw Error("採用済み構成がありません");
  if(x)magicLoadSnapshot(id,x);else{const initial=A.initial(id,composition.view),s={...config(),color:r.color||"#ff8634"};replace(initial.composition,s,true,id);magicMessage(initial.kind==="light-dark-extracted"?"光・闇の固定GLSL分離構成（未採用・旧版比較が必要）":initial.kind==="arcane-toxin-extracted"?"毒・悪・魔術の固定GLSL分離構成（未採用・旧版比較が必要）":initial.kind==="force-gravity-extracted"?"力場・重力の固定GLSL分離構成（未採用・旧版比較が必要）":initial.kind==="guard-extracted"?"信仰・防御の編集用構成（未採用・旧版比較が必要）":initial.kind==="sound-extracted"?"音・言霊の編集用構成（未採用・旧版比較が必要）":initial.kind==="healing-extracted"?"回復の現行演出を分解した編集用構成（未採用・旧版との見た目比較が必要）":initial.kind==="thunder-extracted"?"完成版の雷を分解した初期部品構成を読み込みました（編集用・未採用）":initial.kind==="sample"?"比較試作を読み込みました（未採用）":"部品版は未作成。上段で旧個別GLSLを再生します。部品を追加すると部品版へ切り替わります")}
- if(!magicChoices().some(x=>x.id===id))$("magicAttribute").value=r.attribute;magicList();magicSync();if(renderer&&!dirty){playing=true;last=performance.now();buttons()}saveView();if(x)magicMessage(applied?.previewOnly?"保存構成に部品がないため旧個別GLSLを再生します":source==="adopted"?"採用済み構成を編集用にコピーしました":"保存済み作業構成を読み込みました");return true
+ if(!magicChoices().some(x=>x.id===id))$("magicAttribute").value=r.attribute;magicList();magicSync();if(renderer&&!dirty){playing=sharedPause()===null;last=performance.now();buttons()}saveView();if(x)magicMessage(applied?.previewOnly?"保存構成に部品がないため旧個別GLSLを再生します":source==="adopted"?"採用済み構成を編集用にコピーしました":"保存済み作業構成を読み込みました");return true
  }catch(e){magicList();magicMessage("魔法読込失敗: "+e.message);return false}
 }
 function magicWrite(action,x){
@@ -98,8 +98,12 @@ function draw(r,canvas,t){
 const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(r.canvas,0,0)}
 function updatePosition(){const d=applied?.composition.duration??composition.duration;$("seek").value=String(Math.round(1000*position/d));$("time").textContent=position.toFixed(2)+" / "+d.toFixed(2)+" 秒";if(active&&shared){shared.seek.max=1000;shared.seek.value=$("seek").value;shared.time.textContent=$("time").textContent}for(const n of root.querySelectorAll(".cursor"))n.style.left=Math.min(100,position/Math.max(.001,composition.duration)*100)+"%"}
 function outputInfo(){try{const p={...config(),duration:composition.duration};if(!Number.isFinite(p.duration)||p.duration<.05||p.duration>30)throw Error("秒数が不正");const a=EffectEngine.plan(p);$("outputInfo").textContent=a.frames+" コマ / "+a.cols+"×"+a.rows+" / "+a.width+"×"+a.height+" px（透過）"}catch(e){$("outputInfo").textContent=e.message}}
+function sharedPause(){return shared?EffectViewState.get().previewPause:null}
+function rememberTransport(){
+ if(shared)EffectViewState.rememberPlayback(playing,position,applied.composition.duration);
+}
 function refresh(){if(busy)return;cancelTimeDrag();dirty=true;buttons();outputInfo();let next=null;
- try{const legacy=!!magicId&&composition.parts.length===0,rec=legacy?A.record(magicId):null;const c=legacy?{composition:{...composition,duration:rec.duration},source:ShaderStudio.sources[rec.id],previewOnly:true}:C.compile(composition);if(!c.source)throw Error("旧個別GLSLがありません");const settings=config(),p=renderConfig(c.composition,c.source,settings);next=ShaderStudio.createRenderer(p,c.source);const t=Math.min(position,c.composition.duration);draw(next,$("preview"),t);const old=renderer;renderer=next;next=null;applied={...c,settings,p};position=t;dirty=false;old?.dispose();status(c.previewOnly?"旧個別GLSLを再生中（部品構成未作成）":"反映済み / "+c.composition.parts.length+" 部品 / GLSL "+c.source.length+" 文字"+(c.composition.loop?" / ループの継ぎ目は要確認":""));updatePosition()}catch(e){next?.dispose();status("未反映（前回の正常なプレビューを保持）\n"+e.message,true)}finally{buttons();magicSync()}}
+ try{const legacy=!!magicId&&composition.parts.length===0,rec=legacy?A.record(magicId):null;const c=legacy?{composition:{...composition,duration:rec.duration},source:ShaderStudio.sources[rec.id],previewOnly:true}:C.compile(composition);if(!c.source)throw Error("旧個別GLSLがありません");const settings=config(),p=renderConfig(c.composition,c.source,settings);next=ShaderStudio.createRenderer(p,c.source);const pause=sharedPause(),t=pause===null?Math.min(position,c.composition.duration):pause*c.composition.duration;draw(next,$("preview"),t);const old=renderer;renderer=next;next=null;applied={...c,settings,p};position=t;dirty=false;old?.dispose();status(c.previewOnly?"旧個別GLSLを再生中（部品構成未作成）":"反映済み / "+c.composition.parts.length+" 部品 / GLSL "+c.source.length+" 文字"+(c.composition.loop?" / ループの継ぎ目は要確認":""));updatePosition()}catch(e){next?.dispose();status("未反映（前回の正常なプレビューを保持）\n"+e.message,true)}finally{buttons();magicSync()}}
 function mark(){magicClose();invalidateGroup();updateGroupBindings();cancelTimeDrag();closeComparison();showUsage();changed=true;dirty=true;buttons();refresh()}
 let repeatPreference=typeof readView().repeat==="boolean"?readView().repeat:null;
 function sync(){for(const k of ["name","duration","view","seed"])$(k).value=composition[k];$("loop").checked=composition.loop;$("repeat").checked=repeatPreference===null?composition.loop:repeatPreference}
@@ -597,9 +601,9 @@ for(const k of ["name","duration","view","seed","loop"])$(k).onchange=()=>{if(bu
 for(const id of settingsIds)$(id).onchange=mark;
 $("compile").onclick=refresh;
 function renderAt(){if(!renderer)return;try{draw(renderer,$("preview"),position);updatePosition()}catch(e){playing=false;dirty=true;status("描画失敗: "+e.message,true);buttons()}}
-$("play").onclick=()=>{if(!renderer)return;playing=!playing;if(playing&&position>=applied.composition.duration)position=0;last=performance.now();buttons()};
-$("reset").onclick=()=>{position=0;playing=false;renderAt();buttons()};
-$("seek").oninput=()=>{if(!renderer||busy)return;position=Number($("seek").value)/1000*applied.composition.duration;playing=false;renderAt();buttons()};
+$("play").onclick=()=>{if(!renderer)return;playing=!playing;rememberTransport();if(playing&&position>=applied.composition.duration)position=0;last=performance.now();buttons()};
+$("reset").onclick=()=>{position=0;playing=false;rememberTransport();renderAt();buttons()};
+$("seek").oninput=()=>{if(!renderer||busy)return;position=Number($("seek").value)/1000*applied.composition.duration;playing=false;rememberTransport();renderAt();buttons()};
 function replace(c,settings,confirmed=false,associatedId=""){if(busy)return;if(!confirmed&&changed&&!confirm("現在の部品構成を置き換えますか？"))return;const next=C.validate(c);if(settings){const {width,height,fps,columns,color,core}=settings;if(![width,height,fps,columns].every(Number.isInteger)||width<16||width>512||height<16||height>512||fps<1||fps>60||columns<0||columns>300||!/^#[0-9a-f]{6}$/i.test(color)||!/^#[0-9a-f]{6}$/i.test(core))throw Error("出力設定が不正");for(const k of settingsIds)$(k).value=settings[k]}magicClose();magicId=associatedId;composition=next;selected=composition.parts[0]?.uid;playing=false;position=0;changed=false;sync();drawEditor();refresh();magicList();magicSync()}
 $("new").onclick=()=>replace(C.create(2.8,composition.view));$("sampleConvergence").onclick=()=>replace(C.spellSample(252));$("sampleInferno").onclick=()=>replace(C.spellSample(257));$("samplePlasma").onclick=()=>replace(C.spellSample(245));$("sampleNapalm").onclick=()=>replace(C.spellSample(253));
 if($("sampleBreathFire")){
@@ -726,7 +730,7 @@ if(savedView.output){try{const settings=A.output(savedView.output);for(const k o
 if([...$("magicAttribute").options].some(o=>o.value===savedView.attribute))$("magicAttribute").value=savedView.attribute;
 const restored=typeof savedView.magicId==="string"&&A.records.some(r=>r.id===savedView.magicId)&&selectMagic(savedView.magicId);
 if(!restored){magicList();magicSync();refresh()}
-if(renderer){playing=true;last=performance.now();if(restored){if(Number.isFinite(savedView.position)){position=Math.max(0,Math.min(applied.composition.duration,savedView.position));playing=savedView.playing!==false;if(playing&&position>=applied.composition.duration)position=0;renderAt()}}buttons()}saveView();requestAnimationFrame(tick);
+if(renderer){playing=sharedPause()===null;last=performance.now();if(restored&&playing){if(Number.isFinite(savedView.position)){position=Math.max(0,Math.min(applied.composition.duration,savedView.position));playing=savedView.playing!==false;if(playing&&position>=applied.composition.duration)position=0;renderAt()}}buttons()}saveView();requestAnimationFrame(tick);
 function resumeLibrary(){
  if(!shared?.showWeapon||$("studio-pane-library").hidden)return;
  if(weaponDraft)previewWeapon();
@@ -740,7 +744,7 @@ if(shared?.showWeapon){
  });
 }
 return {resumeLibrary,openUndead,setActive(value){active=!!value;syncThrustProfile();last=miniStart=performance.now();if(!active)cancelTimeDrag();else if(shared){
- if(renderer)renderAt();
+ if(renderer){const pause=sharedPause();if(pause!==null){playing=false;position=pause*applied.composition.duration;}renderAt();}
  else{shared.canvas.getContext("2d").clearRect(0,0,shared.canvas.width,shared.canvas.height);shared.seek.value=0;shared.time.textContent="未反映"}
  buttons();
 }},canSwitch(){return !busy},selectTab,editMagic(id){if(!A.records.some(r=>r.id===id))return false;const ok=selectMagic(id);if(ok)selectTab("magic");return ok}};

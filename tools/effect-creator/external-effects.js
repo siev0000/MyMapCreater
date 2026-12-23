@@ -181,7 +181,7 @@ async function start(options={}){
  try{
   if(!retain){aura.dispose();physicalUnit.dispose();oldAdapter?.dispose();adapter=null;p=null;resetRange();preview.getContext("2d").clearRect(0,0,preview.width,preview.height);$("externalTime").textContent="起動中"}
   next=await engines[candidate.engine](candidate);
-  const a=EffectEngine.plan(candidate),newPos=preserve?Math.min(a.frames-1,Math.max(0,oldPos*candidate.fps/oldProject.fps)):0;
+  const a=EffectEngine.plan(candidate),newPos=EffectViewState.pausedFrame(a.frames)??(preserve?Math.min(a.frames-1,Math.max(0,oldPos*candidate.fps/oldProject.fps)):0);
   const i=Math.floor(newPos);
   // Validate the new renderer before discarding the last successful one.
   next.render(i/candidate.fps);
@@ -191,7 +191,7 @@ async function start(options={}){
   drafts.set(p.engine,p);onResolution?.({width:p.width,height:p.height});EffectViewState.sample(p.engine,p.shape);if(p.engine==="shader")EffectViewState.patch({shaderLoaded:p.shaderPresetId||""});
   $("externalSeek").max=a.frames-1;$("externalSeek").value=i;$("extDimensions").textContent=a.frames+"コマ / "+a.width+" × "+a.height+" px";
   $("externalTime").textContent=adapter.live?"リアルタイム":(i+1)+"/"+a.frames+" コマ";
-  resize();if(p.engine==="shader"&&audio.enabled&&audio.unlocked)try{await audio.ready(p.duration)}catch(e){$("externalAudioStatus").textContent="音声準備失敗: "+e.message}const pending=candidate.shaderPresetId.startsWith("utility-pending-");setPlay(pending?false:preserve?wasPlaying:true);report(adapter.info+" 初期描画完了");status(pending?"未制作：描画・画像出力は未実装":"設定反映済み / "+adapter.info);
+  resize();if(p.engine==="shader"&&audio.enabled&&audio.unlocked)try{await audio.ready(p.duration)}catch(e){$("externalAudioStatus").textContent="音声準備失敗: "+e.message}const pending=candidate.shaderPresetId.startsWith("utility-pending-");setPlay(!pending&&EffectViewState.get().previewPause===null&&(!preserve||wasPlaying));report(adapter.info+" 初期描画完了");status(pending?"未制作：描画・画像出力は未実装":"設定反映済み / "+adapter.info);
  }catch(e){
   try{next?.dispose()}catch{}
   dirty=true;
@@ -206,7 +206,7 @@ document.addEventListener("effect-engine-change",e=>{if(M.modes.includes(e.detai
 $("extSampleLoad").onclick=()=>{if(busy)return;if(studio.read().shaderLayers.length&&!confirm("現在のシェーダーレイヤーを解除して基本形状を作成しますか？"))return;showConfig(M.normalize({...D.config(currentEngine,$("extSample").value,form()),shaderLayers:[],shaderPresetId:""}));start()};
 $("extCopyDiagnostic").onclick=async()=>{const s=diagnostics.join("\n");try{await navigator.clipboard.writeText(s);status("診断情報をコピーしました")}catch{const el=$("extDiagnostic");el.focus();el.select();status("診断情報を選択しました。コピーしてください")}};
 $("extApply").onclick=()=>start({preservePosition:true});$("extCopySize").onclick=()=>{const b=getProject();showConfig(M.normalize({...form(),width:b.width,height:b.height,fps:b.fps,duration:b.duration,columns:b.columns}));status("設定をコピーしました。反映してください。")};
-$("externalPlay").onclick=async()=>{if(busy||!p)return;if(playing&&(p.engine!=="shader"||audio.unlocked||!audio.enabled)){setPlay(false);return}const current=p;setPlay(false);if(p.engine==="shader"&&audio.enabled){busy=true;buttons();try{$("externalAudioStatus").textContent="音声準備中…";const ok=await audio.unlock();if(!ok)throw Error("音声再生を許可してください");await audio.ready(current.duration)}catch(e){$("externalAudioStatus").textContent="音声準備失敗: "+e.message}finally{busy=false;buttons()}}if(p!==current)return;if(pos>=EffectEngine.plan(p).frames-1||current.engine==="shader")pos=0;setPlay(true)};$("externalRewind").onclick=()=>seek(0);$("externalZoom").onchange=resize;$("externalBackground").onchange=()=>stage.className="preview-stage checker "+$("externalBackground").value;function seek(i){setPlay(false);pos=Math.max(0,Math.min(EffectEngine.plan(p).frames-1,i));try{render(pos)}catch(e){status(e.message)}}$("externalPrev").onclick=()=>seek(Math.floor(pos)-1);$("externalNext").onclick=()=>seek(Math.floor(pos)+1);$("externalSeek").oninput=()=>seek(Number($("externalSeek").value));
+$("externalPlay").onclick=async()=>{if(busy||!p)return;if(playing){EffectViewState.rememberPlayback(false,Math.floor(pos),EffectEngine.plan(p).frames-1);setPlay(false);return}const current=p;setPlay(false);if(p.engine==="shader"&&audio.enabled){busy=true;buttons();try{$("externalAudioStatus").textContent="音声準備中…";const ok=await audio.unlock();if(!ok)throw Error("音声再生を許可してください");await audio.ready(current.duration)}catch(e){$("externalAudioStatus").textContent="音声準備失敗: "+e.message}finally{busy=false;buttons()}}if(p!==current)return;if(pos>=EffectEngine.plan(p).frames-1||current.engine==="shader")pos=0;EffectViewState.rememberPlayback(true);setPlay(true)};$("externalRewind").onclick=()=>seek(0);$("externalZoom").onchange=resize;$("externalBackground").onchange=()=>stage.className="preview-stage checker "+$("externalBackground").value;function seek(i){setPlay(false);pos=Math.max(0,Math.min(EffectEngine.plan(p).frames-1,i));EffectViewState.rememberPlayback(false,pos,EffectEngine.plan(p).frames-1);try{render(pos)}catch(e){status(e.message)}}$("externalPrev").onclick=()=>seek(Math.floor(pos)-1);$("externalNext").onclick=()=>seek(Math.floor(pos)+1);$("externalSeek").oninput=()=>seek(Number($("externalSeek").value));
 document.addEventListener("effect-preset-tab-request",e=>{if(currentEngine==="shader"&&!studio.activatePresetTab(e.detail))e.preventDefault()});
 let showingParts=false;
 document.addEventListener("effect-tab-change",e=>{
@@ -217,6 +217,8 @@ document.addEventListener("effect-tab-change",e=>{
   if(adapter&&p){
    preview.width=p.width;preview.height=p.height;
    $("externalSeek").max=EffectEngine.plan(p).frames-1;
+   const paused=EffectViewState.pausedFrame(EffectEngine.plan(p).frames);
+   if(paused!==null){setPlay(false);pos=shown=paused;}
    try{render(Math.max(0,shown))}catch(error){status(err(error))}
   }else{preview.getContext("2d").clearRect(0,0,preview.width,preview.height);$("externalTime").textContent="未起動"}
   $("externalPlay").textContent=playing?"停止":"再生";buttons();last=performance.now();

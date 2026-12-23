@@ -8,15 +8,22 @@ const EffectViewState=(function viewFactory(storage){
  for(const k of ["shaderPhysical","shaderLoaded"]){
   s[k]=shootingId(raw[k])?raw[k]:s[k].replace(retiredThrust,"physical-v1_thrust-ii_");
  }
- s.shaderShooting=shootingId(raw.shaderShooting)?raw.shaderShooting:shootingId(s.shaderPhysical)?s.shaderPhysical:shootingId(s.shaderLoaded)?s.shaderLoaded:"";s.shaderScatter=shootingId(raw.shaderScatter)&&raw.shaderScatter.includes("_scatter_")?raw.shaderScatter:s.shaderShooting.includes("_scatter_")?s.shaderShooting:"";if(s.shaderPhysical&&!s.shaderPhysical.startsWith("physical-")&&!shootingId(s.shaderPhysical))s.shaderPhysical="";if(!s.shaderPhysical&&(s.shaderLoaded.startsWith("physical-")||shootingId(s.shaderLoaded)))s.shaderPhysical=s.shaderLoaded;s.previewLoop=typeof raw.previewLoop==="boolean"?raw.previewLoop:true;for(const k of ["width","height"])s[k]=Number.isInteger(raw[k])&&raw[k]>=16&&raw[k]<=1280?raw[k]:128;for(const e of engines)if(shapes.includes(raw.samples?.[e]))s.samples[e]=raw.samples[e];return s}
+ s.shaderShooting=shootingId(raw.shaderShooting)?raw.shaderShooting:shootingId(s.shaderPhysical)?s.shaderPhysical:shootingId(s.shaderLoaded)?s.shaderLoaded:"";s.shaderScatter=shootingId(raw.shaderScatter)&&raw.shaderScatter.includes("_scatter_")?raw.shaderScatter:s.shaderShooting.includes("_scatter_")?s.shaderShooting:"";if(s.shaderPhysical&&!s.shaderPhysical.startsWith("physical-")&&!shootingId(s.shaderPhysical))s.shaderPhysical="";if(!s.shaderPhysical&&(s.shaderLoaded.startsWith("physical-")||shootingId(s.shaderLoaded)))s.shaderPhysical=s.shaderLoaded;s.previewPause=Number.isFinite(raw.previewPause)&&raw.previewPause>=0&&raw.previewPause<=1?raw.previewPause:null;s.previewLoop=typeof raw.previewLoop==="boolean"?raw.previewLoop:true;for(const k of ["width","height"])s[k]=Number.isInteger(raw[k])&&raw[k]>=16&&raw[k]<=1280?raw[k]:128;for(const e of engines)if(shapes.includes(raw.samples?.[e]))s.samples[e]=raw.samples[e];return s}
  let state;try{state=normalize(JSON.parse(storage.getItem(key)||"{}"))}catch{state=normalize()}
  function patch(v){state=normalize({...state,...v});try{storage.setItem(key,JSON.stringify(state))}catch{}return state}
+ // null means autoplay. Only explicit transport controls update this preference.
+ function rememberPlayback(playing,position,end){
+  patch({previewPause:playing?null:Math.max(0,Math.min(1,position/Math.max(end,1e-6)))});
+ }
+ function pausedFrame(frames){
+  return state.previewPause===null?null:Math.round(state.previewPause*Math.max(0,frames-1));
+ }
  // Preview loop is a shared UI preference, independent of catalog/runtime loop metadata.
  function bindPreviewLoop(...controls){
   const sync=()=>{for(const el of controls)el.checked=state.previewLoop;};
   for(const el of controls)el.addEventListener("change",()=>{patch({previewLoop:el.checked});sync();});
   sync();
  }
- return {get:()=>state,patch,bindPreviewLoop,sample:(engine,id)=>patch({samples:{...state.samples,[engine]:id}}),normalize};
+ return {get:()=>state,patch,rememberPlayback,pausedFrame,bindPreviewLoop,sample:(engine,id)=>patch({samples:{...state.samples,[engine]:id}}),normalize};
 })((()=>{try{return localStorage}catch{return null}})());
 if(typeof module!=='undefined')module.exports=EffectViewState;

@@ -16,6 +16,18 @@ b.change(true);assert.equal(a.checked,true);assert.equal(load().get().previewLoo
 assert.equal(state.normalize({previewLoop:"false"}).previewLoop,true);
 assert.equal(state.normalize({previewLoop:false}).previewLoop,false);
 assert.equal(state.get().width,640);
+assert.equal(state.pausedFrame(15),null);
+state.rememberPlayback(false,7,14);
+state.patch({shaderUtility:"utility-undead-banshee-v1"});
+state=load();
+assert.equal(state.pausedFrame(15),7);
+assert.equal(state.pausedFrame(31),15);
+assert.equal(state.get().previewLoop,true);
+state.rememberPlayback(false,0,0);
+assert.equal(load().pausedFrame(15),0);
+state.rememberPlayback(true);
+assert.equal(load().pausedFrame(15),null);
+assert.equal(state.normalize({previewPause:"0"}).previewPause,null);
 const editor=fs.readFileSync(path.join(__dirname,"effect-editor.js"),"utf8"),external=fs.readFileSync(path.join(__dirname,"external-effects.js"),"utf8");
 assert.ok(editor.includes("bindPreviewLoop"));assert.ok(!/\$\('loop'\)\.checked\s*=/.test(editor));assert.ok(!/\$\("externalLoop"\)\.checked\s*=/.test(external));
 console.log("preview loop: OFF/ON, shared controls, reload, preset/engine state preserved");
