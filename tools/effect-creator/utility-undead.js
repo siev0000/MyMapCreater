@@ -226,7 +226,12 @@ return vec4(mix(uColor,bone,fill),sat(fill+halo));
     base.body.replaceAll("bonehand-atlas",id+"-atlas")));
   }
  }
- function spiritFlight(atlas){return `
+ function spiritFlight(atlas,swarm=false){
+  // The head and every point behind it must follow the same curve.
+  const path=u=>swarm
+   ?`mix(.135,.085,${u})+sin(${u}*3.141593)*(arch+.105*sin(${u}*TAU+weave))+arch*.28*(1.-${u})`
+   :`mix(.135,.085,${u})+.185*sin(${u}*TAU)*sin(${u}*3.141593)`;
+  return `
 // Local coordinates follow the head's path. The tail samples the same curve at
 // earlier positions so its tips follow the bends instead of swinging as a unit.
 float fly=sat(q/.70);
@@ -234,19 +239,26 @@ float advance=fly*(.48+.52*fly);
 float fade=phase(q,.70,1.);
 float born=smoothstep(0.,.115,q);
 float hx=mix(-.51,.72,advance);
-float hy=mix(.135,.085,advance)+.185*sin(advance*TAU)*sin(advance*3.141593);
+float hy=${path("advance")};
+${swarm?`float prev=max(0.,advance-.07);
+float slope=(hy-(${path("prev")}))/max(.03,(advance-prev)*1.23);
+vec2 facing=normalize(vec2(1.,clamp(.60*slope,-.85,.85)));`:""}
 vec2 head=vec2(hx,hy);
 vec2 v=p-head;
 float behind=-v.x;
 float trailLen=(.13+.63*smoothstep(0.,.64,advance))*(1.-smoothstep(.0,.67,fade));
 float d=sat(behind/max(.006,trailLen));
 float lag=sat((p.x+.51)/1.23);
-float path=mix(.135,.085,lag)+.185*sin(lag*TAU)*sin(lag*3.141593);
-float swell=.38+.62*born;
+float path=${path("lag")};
+float swell=${swarm?"mass*(.38+.62*born)":".38+.62*born"};
 float fluid=sin(18.*p.x-15.*q)+.47*sin(33.*p.x-24.*q);
 float y=p.y-path-.042*d*fluid;
 float width=(.13+.029*fluid)*swell*(1.-.79*d);
 float stream=smoothstep(-.035,.085,behind)*(1.-smoothstep(.46,1.,d))*(1.-smoothstep(.1,.67,fade));
+${swarm?`// Discard empty space before sampling noise or the atlas.
+if(fade<=0. && (behind<-.26 || behind>max(.44,trailLen) ||
+ (abs(y)>.48 && abs(v.y)>.45)))return vec4(0.);
+if(fade>0. && behind>trailLen && length(v)>.66)return vec4(0.);`:""}
 float grain=fb(vec2(p.x*7.-q*9.,y*21.+q*2.));
 float sheet=(1.-smoothstep(.35,1.1,abs(y)/max(.006,width)+(.51-grain)*.6))*stream;
 float ribbons=0.;
@@ -259,10 +271,12 @@ for(int i=0;i<5;i++){
 vec4 col=vec4(mix(uColor,uCore,sat(ribbons*.92)),born*sat(.53*sheet+ribbons*.86));
 float scale=swell*(1.-.84*smoothstep(.0,.46,fade));
 vec2 a=v/max(.1,scale);
+${swarm?"a=mat2(facing.x,-facing.y,facing.y,facing.x)*a;":""}
 // @${atlas}-atlas-v1 flight
 ${wraithOutline}
 // @end-${atlas}-atlas
 // Wisps travel inward on contact, then disperse above the hit.
+${swarm?"if(fade<=0. || length(v)>.66)return col;":""}
 float mist=0.;
 for(int i=0;i<13;i++){
  float k=float(i),f=phase(fade,.016*mod(k,4.),.75+.25*hash(vec2(k,6.)));
@@ -278,6 +292,13 @@ return over(col,vec4(mix(uColor,uCore,.45),sat(mist*.48)));`;}
    note:"尾を引いて蛇行。胸元に吸い込まれ、霧散する。",body:spiritFlight("wraith")},
   {key:"wisp",name:"怨霊飛翔・怨火",color:"#5351c8",core:"#a1fff4",duration:1.5,
    note:"叫ぶ顔から青紫の霊火が尾を引き、蛇行して飛び込む。",body:spiritFlight("wisp")},
+  {key:"swarm",name:"怨霊の群れ",color:"#5055bc",core:"#9cfff5",duration:2.3,
+   note:"大小5体の怨火が上下に分かれ、尾を引いて時間差で飛び込む。",body:spiritFlight("wisp",true),
+   params:[
+    {id:"arch",name:"軌道の高さ",default:0,min:-.55,max:.55,step:.01},
+    {id:"weave",name:"蛇行のずれ",default:0,min:0,max:6.28,step:.01},
+    {id:"mass",name:"怨霊の大きさ",default:.7,min:.35,max:1,step:.01}
+   ]},
   {key:"skull",name:"骸骨飛翔（髑髏）",color:"#aa75f1",core:"#fff1cb",duration:1.25,
    note:"開いた顎で噛みつき、髑髏が破片となって散る。",body:`
 // Three-quarter profile. The mandible pivots under the cheekbone, with a
@@ -472,7 +493,7 @@ return vec4(mix(shadow,uColor,.74*crack),openTime*sat(.86*crack+.92*pit+.73*haze
   const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect-components.js");
   const {key,name,color,core,duration,note,body}=entry;
   const definition={id:"undead-"+key,version:1,name,category:"飛翔",view:"SIDE",
-   duration,description:note,dependencies:["fire-common@1"],params:[],body};
+   duration,description:note,dependencies:["fire-common@1"],params:entry.params||[],body};
   const record=C.withDefinitions([definition],()=>{
    const c=C.create(duration,"SIDE");
    c.name=name;
@@ -481,10 +502,24 @@ return vec4(mix(shadow,uColor,.74*crack),openTime*sat(.86*crack+.92*pit+.73*haze
     Object.assign(h,{x:.72,y:.085,endX:.72,endY:.085,scale,opacity});
     c.parts.push(h);
    };
-   if(key==="skull")impact("hit-dust",.855,1.25,.49,.48);
-   c.parts.push(C.instance(definition.id,"p"+c.parts.length,0,duration,1));
-   if(key==="skull")impact("hit-flash",.825,1.025,.52,.86);
-   else impact("hit-flash",1.05,1.30,.32,.49);
+   if(key==="swarm"){
+    // Stagger both launch and arrival. The final, largest spirit overtakes the fading trails.
+    for(const [start,end,arch,weave,mass] of [
+     [0,1.45,.43,.35,.57],[.14,1.63,-.46,2.48,.63],
+     [.27,1.84,.19,3.62,.72],[.42,2.06,-.22,5.13,.69],[.56,2.30,.01,1.46,.96]
+    ]){
+     const soul=C.instance(definition.id,"p"+c.parts.length,start,end);
+     Object.assign(soul.params,{arch,weave,mass});
+     c.parts.push(soul);
+     const hit=start+.70*(end-start);
+     impact("hit-flash",hit,hit+.18*mass,.36*mass,.54*mass);
+    }
+   }else{
+    if(key==="skull")impact("hit-dust",.855,1.25,.49,.48);
+    c.parts.push(C.instance(definition.id,"p"+c.parts.length,0,duration,1));
+    if(key==="skull")impact("hit-flash",.825,1.025,.52,.86);
+    else impact("hit-flash",1.05,1.30,.32,.49);
+   }
    const compiled=C.compile(c);
    // The far edge must accommodate both the head and its moving fragments.
    const source=compiled.source.replace("p/=max(.1,uSize);",

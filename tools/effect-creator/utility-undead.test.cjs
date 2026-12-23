@@ -129,7 +129,7 @@ for(const source of [C.compile(singleWisp).source,U.get("utility-undead-wisp-v1"
  assert.doesNotMatch(code,/NaN|undefined|@wisp-atlas|uWraithParts/);
 }
 const records=B.context({category:"undead",utility:catalog,utilityItem:"undead-skull"}).list("list");
-assert.equal(records.length,11);
+assert.equal(records.length,12);
 const hands=B.context({category:"undead",utility:catalog,utilityItem:"undead-hands"}).list("item").map(e=>e.resolve());
 assert.deepEqual(hands.map(r=>r.name),["死者の手・骨","死者の手・亡者","死者の手・霊体"]);
 for(const [i,r] of hands.entries()){
@@ -155,7 +155,7 @@ for(const kind of ["png","webp"]){
   assert.equal(project.color,r.color);
   assert.equal(project.core,r.core);
   assert.equal(project.shaderPresetId,r.id);
-  if(!["wraith","wisp","skull"].includes(r.key)){
+  if(!["wraith","wisp","swarm","skull"].includes(r.key)){
    assert.ok(!P.isPhysical(project));
    assert.ok(source.includes("void main()")&&!source.includes("undefined"));
    const parts=r.composition?.parts;
@@ -170,9 +170,21 @@ for(const kind of ["png","webp"]){
   }
   assert.ok(P.isPhysical(project));
   const anchor=P.anchors(project);
-  const hit=r.composition.parts.find(p=>p.partId==="hit-flash");
-  assert.equal(hit.x,anchor.target);
-  assert.ok(Math.abs(hit.start/r.duration-(skull?.66:.70))<1e-6);
+  const hits=r.composition.parts.filter(p=>p.partId==="hit-flash");
+  const souls=r.composition.parts.filter(p=>p.partId==="undead-"+r.key);
+  assert.equal(souls.length,r.key==="swarm"?5:1);
+  assert.equal(hits.length,souls.length);
+  for(const [i,soul] of souls.entries()){
+   assert.equal(hits[i].x,anchor.target);
+   assert.ok(Math.abs((hits[i].start-soul.start)/(soul.end-soul.start)-(skull?.66:.70))<1e-6);
+   if(i)assert.ok(hits[i].start>hits[i-1].start);
+  }
+  if(r.key==="swarm"){
+   assert.equal(new Set(souls.map(s=>s.params.arch)).size,5);
+   const code=wisp.replace(source,wispRig);
+   assert.equal(code.match(/uniform sampler2D uWispParts/g)?.length,1);
+   assert.doesNotMatch(code,/NaN|undefined|@wisp-atlas/);
+  }
   assert.equal(anchor.limit,U.sizeLimit);
   assert.equal(P.fitTrialPreviewScale({...project,size:150},2.25),1);
   const plain=C.withDefinitions(r.definitions,()=>C.compile(r.composition));

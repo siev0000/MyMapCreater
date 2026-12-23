@@ -1,7 +1,7 @@
 /* Physical reference silhouette: preview only. Never draw into the renderer/export canvas. */
 const PhysicalUnitPreview=(()=>{
  const clamp=(v,lo,hi,def)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def;};
- const isUndead=id=>/^utility-(?:pending-undead-(?:wraith|skull)|undead-(?:wraith|wisp|skull)-v1)$/.test(id);
+ const isUndead=id=>/^utility-(?:pending-undead-(?:wraith|skull)|undead-(?:wraith|wisp|swarm|skull)-v1)$/.test(id);
  function undeadLimit(p){
   if(!isUndead(p?.shaderPresetId)||!p.shaderLayers?.some(l=>l.code?.includes("/* undead-fit */")))return null;
   return (typeof UtilityUndead!=="undefined"?UtilityUndead:require("./utility-undead.js")).sizeLimit;
