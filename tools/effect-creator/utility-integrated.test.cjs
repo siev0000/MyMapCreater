@@ -6,7 +6,7 @@ console.log("utility integrated catalog tests passed");
 assert.ok(html.includes('<option value="undead">死霊</option>'));
 const batch=require("./magic-batch-export.js");
 for(const item of C.items("undead")){
- const id="utility-pending-"+item.id;
+ const id=["wraith","skull"].includes(item.key)?"utility-pending-"+item.id:item.variants[0];
  const saved=V.normalize({shaderLoaded:id,shaderUtility:id,shaderCategory:"undead",shaderTab:"utility"});
  assert.equal(saved.shaderCategory,"undead");
  assert.equal(saved.shaderUtility,item.variants[0]);
@@ -25,6 +25,7 @@ const shader=require("node:vm").runInNewContext(adapters.replace("return {setup}
  for(const item of C.items("undead")){
   const p={shaderPresetId:"utility-pending-"+item.id,width:256,height:128,shaderLayers:[{}]};
   assert.equal(await shader({...p,shaderPresetId:item.variants[0]}),"real shader");
+  if(!["wraith","skull"].includes(item.key))continue;
   const adapter=await shader(p);
   assert.equal(adapter.canvas.width,256);assert.equal(adapter.canvas.height,128);
   adapter.render(0);adapter.dispose();

@@ -158,9 +158,80 @@ shellColor=mix(shellColor,uCore,(1.-smoothstep(.0,.066,seam))*.72);
 vec3 shade=mix(uColor,shellColor,solid);
 return over(col,vec4(shade,sat(solid+halo)*fade));`}
  ];
+ // Standalone skills reuse the registered magic, impact and aura sources.
+ const skills=[
+  ["fear","恐怖の視線",1.6,"#a878ff","#fff2ff","暗い靄の中で魔眼が開き、瞳から紫の光が走る。"],
+  ["banshee","バンシーの絶叫",1.8,"#bcbaff","#e2ffff","絶叫の細波を太い音圧波が追い、余韻が震える。"],
+  ["ruin","破滅の一撃",1.5,"#be266c","#ffe5cf","闇の中に混沌槌が落ち、衝撃と亀裂が広がる。"],
+  ["empower","強化",2,"#83dfff","#fffbd4","力場のオーラが立ち上がり、安定した脈動に変わる。"],
+  ["frenzy","狂乱",2,"#ff275c","#ffd4b9","赤黒い混沌のオーラが不規則に明滅しながら加速する。"]
+ ];
+ function skillRecord(id,[key,name,duration,color,core,note]){
+  const meta={id,key,name,duration,color,core,note,category:"undead",loop:false};
+  if(key==="empower"||key==="frenzy"){
+   const A=typeof UtilityAura!=="undefined"?UtilityAura:require("./utility-aura.js");
+   const wild=key==="frenzy";
+   const base=A.get("utility-aura-"+(wild?"chaos":"force")+"-unique-v1-front");
+   // Merge the depth masks for a single transparent sheet without a unit.
+   const clock=wild?"uTime*(.75+.70*uProgress)":"uTime";
+   const pulse=wild?"(.84+.12*sin(uTime*27.)+.04*sin(uTime*49.))":"(.90+.10*cos(uTime*6.2831853))";
+   const source=base.source.replace("float amount=mix(1.-front,front,AURA_FRONT);","float amount=1.;")
+    .replace("vec4 c=effect(p,uTime,uProgress);",`float rise=smoothstep(0.,.24,uProgress);
+     vec4 c=effect(p/(.72+.28*rise),${clock},uProgress);
+     c.a*=rise*(1.-smoothstep(.78,1.,uProgress))*${pulse};`);
+   if(!source.includes("float rise=smoothstep(0.,.24,uProgress)"))throw Error("オーラの発動時間を設定できません");
+   return Object.freeze({...meta,source});
+  }
+  const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect-components.js");
+  const c=C.create(duration,"SIDE");c.name=name;c.loop=false;
+  function add(part,start,end,x=0,y=0,scale=1,opacity=1){
+   const p=C.instance(part,"skill"+c.parts.length,start,end);
+   c.parts.push(Object.assign(p,{x,endX:x,y,endY:y,scale,opacity}));
+   return p;
+  }
+  if(key==="fear"){
+   add("ld-390-1",0,duration,0,.04,.94,.82);
+   add("arc-176-3",.02,.57,0,.03,.94);
+   for(const part of ["arc-176-2","arc-176-1"]){
+    const eye=add(part,.08,duration,-.084,-.56,1.4);
+    eye.params.phaseStart=.18;
+   }
+   add("hit-flash",.91,1.22,0,.084,.43,.8);
+  }else if(key==="banshee"){
+   for(const row of [374,375]){
+    const delay=row===374?0:.24;
+    const sound=C.soundSample({row,attribute:"音",name,duration:duration-delay,loop:false});
+    for(const p of sound.parts){
+     if(row===375&&p.partId!=="sound-pulse")continue;
+     p.uid="wave"+c.parts.length;p.start+=delay;p.end+=delay;
+     p.params.effectColor=row===374?"#c699ff":"#a0efff";
+     if(row===375)p.params.waveCount=3;
+     c.parts.push(p);
+    }
+   }
+   add("sound-discord",.53,1.68,0,0,.91,.26).params.effectColor="#ccccff";
+  }else if(key==="ruin"){
+   add("ld-390-1",0,duration,0,-.18,.88,.87);
+   for(const part of ["arc-530-1","arc-530-2","arc-530-3"]){
+    const p=add(part,0,duration,0,0,.88);
+    p.start=p.params.phaseStart*duration;p.end=p.params.phaseEnd*duration;
+   }
+   // The hammer lands at 58% of the clip. Offset the blunt part's local center.
+   const hit=.58*duration,y=-.55*.88;
+   add("physical-blunt-1",hit-.035,hit+.39,.12*.82,y+.11*.82,.82);
+   add("hit-sparks",hit,1.4,0,y,.62,.9);
+  }
+  const compiled=C.compile(c);
+  const source=compiled.source.replace(/gl_FragColor=result;\}\s*$/,
+   "result.a*=smoothstep(0.,.04,uProgress)*(1.-smoothstep(.77,1.,uProgress));gl_FragColor=result;}");
+  if(source===compiled.source)throw Error("死霊演出の終端を設定できません");
+  return Object.freeze({...meta,source,composition:compiled.composition,definitions:C.referencedDefinitions(c)});
+ }
  const cache=new Map();
  function get(id){
   if(cache.has(id))return cache.get(id);
+  const skill=skills.find(([key])=>id==="utility-undead-"+key+"-v1");
+  if(skill){const record=skillRecord(id,skill);cache.set(id,record);return record;}
   const entry=entries.find(e=>id==="utility-undead-"+e.key+"-v1");
   if(!entry)throw Error("未登録の死霊素材: "+id);
   const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect-components.js");

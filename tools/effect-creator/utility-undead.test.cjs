@@ -9,19 +9,32 @@ const html=fs.readFileSync(__dirname+"/index.html","utf8");
 assert.match(html,/src="utility-undead\.js\?v=/);
 assert.ok(html.indexOf('src="utility-undead.js')<html.indexOf('src="utility-catalog.js'));
 const records=B.context({category:"undead",utility:catalog,utilityItem:"undead-skull"}).list("list");
-assert.equal(records.length,2);
+assert.equal(records.length,7);
 for(const kind of ["png","webp"]){
  const batch=B.prepare({records,attribute:"*",settings:{width:128,height:128,fps:12,columns:6,seed:42,shape:"fire"},kind,shader,engine,exporter,normalize,category:"undead"});
  for(const {project,r,source,a,file,error} of batch.jobs){
   assert.equal(error,undefined);
   const skull=r.key==="skull";
   assert.equal(r.loop,false);
-  assert.equal(a.frames,skull?15:18);
+  assert.equal(a.frames,Math.round(r.duration*12));
   assert.equal(file,"sheets/"+r.name+"."+kind);
   assert.equal(project.shaderLayers[0].code,source);
   assert.equal(project.color,r.color);
   assert.equal(project.core,r.core);
   assert.equal(project.shaderPresetId,r.id);
+  if(!["wraith","skull"].includes(r.key)){
+   assert.ok(!P.isPhysical(project));
+   assert.ok(source.includes("void main()")&&!source.includes("undefined"));
+   const parts=r.composition?.parts;
+   if(r.key==="fear")assert.ok(parts.some(p=>p.partId==="arc-176-2"));
+   if(r.key==="banshee")assert.equal(parts.filter(p=>p.partId==="sound-pulse").length,2);
+   if(r.key==="ruin"){
+    const crack=parts.find(p=>p.partId==="arc-530-3"),hit=parts.find(p=>p.partId==="physical-blunt-1");
+    assert.ok(Math.abs(crack.start-hit.start-.035)<.001);
+   }
+   if(["empower","frenzy"].includes(r.key))assert.ok(source.includes("c.a*=rise"));
+   continue;
+  }
   assert.ok(P.isPhysical(project));
   const anchor=P.anchors(project);
   const hit=r.composition.parts.find(p=>p.partId==="hit-flash");
