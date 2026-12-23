@@ -66,6 +66,7 @@ function select(key,focus=false,notifyPreset=false){
  if(notifyPreset&&isPicker(key)){const event=new CustomEvent('effect-preset-tab-request',{detail:key==='shader-utility'?category.value:key.slice(7),cancelable:true});if(!document.dispatchEvent(event)){category.value=lastCategory;return false;}}
  if(isPicker(key)){if(key!=='shader-utility')category.value=key.slice(7);lastCategory=category.value;EffectViewState.patch({shaderCategory:lastCategory});}
  $('shaderCategoryPicker').hidden=header.value!=='shader';
+ $('openUndeadParts').hidden=category.value!=='undead';
  const shader=key.startsWith('shader-');if(shader){shaderTab=key;EffectViewState.patch({shaderTab:key.slice(7)})}else if(!['external','code'].includes(key)){canvasTab=key;EffectViewState.patch({canvasTab:key})}
  for(const t of tabs){const active=t.dataset.settingsTab===(isPicker(key)?'shader-magic':key);t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;if(active&&focus)t.focus()}
  for(const p of panes)p.hidden=p.dataset.settingsPane!==(shader?'external':key);for(const part of document.querySelectorAll('[data-ext-part]'))part.hidden=shader&&part.dataset.extPart!==key.slice(7);

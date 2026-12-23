@@ -271,3 +271,6 @@ body[data-preview-owner="parts"] :is(#previewContextControls,#externalRangeOverl
 #shootingInline .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 #shaderStudio .physical-compact-fields [data-choice]{margin:2px 0 0}
 #shaderStudio .physical-compact-fields [data-choice] select{font-size:13px;padding:2px 3px}
+
+.undead-solo #editThrust{display:none}
+#openUndeadParts{width:100%;min-height:40px;margin-bottom:6px}

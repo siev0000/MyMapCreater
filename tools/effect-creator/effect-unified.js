@@ -10,11 +10,15 @@ const EffectUnified=(()=>{
   const $=id=>document.getElementById(id),main=$("effectMainWorkspace"),host=$("effectPartsWorkspace");
   const parts=$("effectModeParts"),edit=$("effectModeEditMagic"),status=$("effectModeStatus"),engine=$("engineSelect"),owner=$("previewOwner");
   const solo=$("weaponSolo"),panel=solo.closest(".preview");
+  const openKey="effect-parts-open-v1";
+  let restoreParts=false;
+  try{restoreParts=sessionStorage.getItem(openKey)==="1"}catch{}
+  function rememberOpen(open){try{sessionStorage.setItem(openKey,open?"1":"0")}catch{}}
   let finishTrial=null;
   function endSolo(){
    if(solo.hidden)return;
    finishTrial?.();finishTrial=null;
-   solo.hidden=true;panel.classList.remove("weapon-solo");
+   solo.hidden=true;panel.classList.remove("weapon-solo","undead-solo");
    profileEditor.usePart(null,null);
    owner.textContent="プレビュー：エフェクト";
    document.dispatchEvent(new CustomEvent("effect-tab-change",{detail:"external"}));
@@ -28,16 +32,21 @@ const EffectUnified=(()=>{
     if(compact.matches)closeParts();
    },
    editWeapon(){if(!solo.hidden)$("editThrust").click()},
-   showWeapon(part,canvas,apply){
-    if(!follow(false))return;
+   showStill(canvas,title,weapon=false){
+    if(!follow(false))return false;
     const out=$("weaponSoloCanvas"),ctx=out.getContext("2d");
     ctx.clearRect(0,0,out.width,out.height);
-    ctx.drawImage(canvas,0,(canvas.height-out.height)/2,out.width,out.height,0,0,out.width,out.height);
+    if(weapon)ctx.drawImage(canvas,0,(canvas.height-out.height)/2,out.width,out.height,0,0,out.width,out.height);
+    else ctx.drawImage(canvas,(out.width-out.height)/2,0,out.height,out.height);
     solo.hidden=false;panel.classList.add("weapon-solo");
-    host.shadowRoot.getElementById("libraryThrust").hidden=!strokeTools?.available();
-    owner.textContent="プレビュー：形状";
-    profileEditor.usePart(part,apply);
+    panel.classList.toggle("undead-solo",!weapon);
+    host.shadowRoot.getElementById("libraryThrust").hidden=!weapon||!strokeTools?.available();
+    owner.textContent="プレビュー："+title;
     document.dispatchEvent(new CustomEvent("effect-tab-change",{detail:"profile"}));
+    return true;
+   },
+   showWeapon(part,canvas,apply){
+    if(shared.showStill(canvas,"形状",true))profileEditor.usePart(part,apply);
    },
    showMini:()=>!host.hidden&&!host.shadowRoot.getElementById("studio-pane-library").hidden,
    addPart(compiled){
@@ -86,8 +95,8 @@ const EffectUnified=(()=>{
    }
    const addToParts=path.some(el=>el.id==="libraryAdd");
    // A scrollbar, tab strip or panel margin does not select the composition.
-   // Only an activated tab or an explicit add may leave the weapon preview.
-   if(inStudio&&shared.showMini()&&(!solo.hidden||host.shadowRoot.getElementById("category").value==="形状・武器")){
+   // Only an activated tab or explicit add may leave a shape preview.
+   if(inStudio&&shared.showMini()&&(!solo.hidden||["形状・武器","死霊"].includes(host.shadowRoot.getElementById("category").value))){
     if(keepWeaponSelection(path,event.type)){
      if(usingParts)follow(false);
      return;
@@ -120,7 +129,7 @@ const EffectUnified=(()=>{
 
   async function mount(){
    if(controller)return;
-   const response=await fetch("component-studio.html?v=profile-1");
+   const response=await fetch("component-studio.html?v=parts-1");
    if(!response.ok)throw Error("部品の読込失敗 ("+response.status+")");
    const doc=new DOMParser().parseFromString(await response.text(),"text/html");
    const layout=doc.querySelector(".layout"),original=doc.querySelector("style");
@@ -167,9 +176,11 @@ const EffectUnified=(()=>{
    thrust.id="libraryThrust";thrust.type="button";thrust.className="primary";
    thrust.hidden=true;thrust.textContent="攻撃に反映";
    root.getElementById("libraryLayerAdd").before(shapeEdit,thrust);
-   controller=ComponentStudio.setup(root,{initialTab:"library",active:false,shared});
+   const options={initialTab:"library",active:false,shared};
+   if(restoreParts)options.initialTab=null;
+   controller=ComponentStudio.setup(root,options);
   }
-  async function showParts(){
+  async function showParts(undead=false){
    if(loading||engine.value!=="shader")return;
    if(engine.disabled){setStatus("処理が完了するまでお待ちください");return}
    loading=true;parts.disabled=true;setStatus("部品一覧を準備中…");
@@ -179,7 +190,9 @@ const EffectUnified=(()=>{
     endSolo();main.classList.add("parts-open");
     host.hidden=owner.hidden=edit.hidden=false;
     parts.setAttribute("aria-expanded","true");
-    if(shared.showMini()){owner.textContent="プレビュー：エフェクト";setStatus("");controller.resumeWeapon()}
+    rememberOpen(true);
+    if(undead){follow(false);controller.openUndead();setStatus("")}
+    else if(shared.showMini()){owner.textContent="プレビュー：エフェクト";setStatus("");controller.resumeLibrary()}
     else follow(true);
    }catch(e){setStatus("部品を開けません。"+e.message)}
    finally{loading=false;parts.disabled=false}
@@ -188,9 +201,11 @@ const EffectUnified=(()=>{
    if(host.hidden||!follow(false))return;
    endSolo();main.classList.remove("parts-open");
    host.hidden=owner.hidden=edit.hidden=true;
+   rememberOpen(false);
    parts.setAttribute("aria-expanded","false");
    setStatus("");
   }
+  $("openUndeadParts").onclick=()=>showParts(true);
   parts.onclick=()=>host.hidden?showParts():closeParts();
   edit.onclick=()=>{
    const id=EffectViewState.get().shaderLoaded;
@@ -205,7 +220,7 @@ const EffectUnified=(()=>{
   }
   document.addEventListener("effect-engine-change",syncEngine);
   syncEngine();
-  if(new URLSearchParams(location.search).get("mode")==="parts"){
+  if(restoreParts||new URLSearchParams(location.search).get("mode")==="parts"){
    if(engine.disabled){const observer=new MutationObserver(()=>{if(!engine.disabled){observer.disconnect();showParts()}});observer.observe(engine,{attributes:true,attributeFilter:["disabled"]})}
    else showParts();
   }

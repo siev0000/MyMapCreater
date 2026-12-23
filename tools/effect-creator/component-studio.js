@@ -212,6 +212,40 @@ $("authorExport").onclick=()=>{if(!busy)EffectExport.download(new Blob([JSON.str
 $("authorImport").onchange=async()=>{try{if(busy)return;const file=$("authorImport").files[0];if(!file)return;const raw=parseRegistry(JSON.parse(await file.text())),added=verifyAdditions(raw),count=persistAdditions(added);authorStatus(count+"版を追加しました（既存版は変更なし）")}catch(e){authorStatus("読込失敗: "+e.message,true)}finally{$("authorImport").value=""}};
 
 let libraryChoice=null,weaponDraft=null;
+const pickerKey="effect-library-selection-v1";
+function readPicker(){
+ try{return JSON.parse(localStorage.getItem(pickerKey))||{}}catch{return {}}
+}
+function rememberPicker(){
+ if(!shared)return;
+ const d=libraryChoice;
+ try{localStorage.setItem(pickerKey,JSON.stringify({category:$("category").value,
+  search:$("search").value,id:d?.id,version:d?.version,name:d?.name}))}catch{}
+}
+function previewUndead(d){
+ let still;
+ try{
+  const x=compileChoice(d);
+  const config=renderConfig(x.composition,x.source,{width:512,height:512,fps:12,columns:0,color:d.color,core:d.core});
+  config.size=100;
+  still=ShaderStudio.createRenderer(config,x.source);
+  still.render(config.duration*.5);
+  shared.showStill(still.canvas,d.name);
+ }catch(error){$("libraryChoice").textContent=error.message}
+ finally{still?.dispose()}
+}
+function restoreLibrary(undead=false){
+ const saved=readPicker(),cat=$("category");
+ const category=undead?"死霊":saved.category;
+ if(!Array.from(cat.options).some(o=>o.value===category))return;
+ cat.value=category;
+ $("search").value=!undead&&typeof saved.search==="string"?saved.search:"";
+ showLibrary(true,false,saved);
+}
+function openUndead(){
+ selectTab("library");
+ restoreLibrary(true);
+}
 function previewWeapon(){
  const part=weaponDraft;
  if(!part||busy)return;
@@ -229,6 +263,7 @@ function previewWeapon(){
     part.displayName=savedName;
     libraryChoice={...libraryChoice,name:savedName,localShape:true,weaponParams:{...part.params}};
     $("libraryChoice").textContent=savedName+"（端末保存）";
+    rememberPicker();
     if($("category").value==="形状・武器"){
      $("search").value="";showLibrary(false,true);
     }
@@ -239,7 +274,7 @@ function previewWeapon(){
  finally{renderer?.dispose()}
 }
 function clearLibraryChoice(){
- if(weaponDraft){shared.endSolo();weaponDraft=null}
+ if(weaponDraft||libraryChoice?.category==="死霊"){shared?.endSolo();weaponDraft=null}
  if($("libraryShapeEdit"))$("libraryShapeEdit").hidden=true;
  if($("libraryThrust"))$("libraryThrust").hidden=true;
  libraryChoice=null;
@@ -251,13 +286,14 @@ function clearLibraryChoice(){
 }
 function chooseLibraryPart(d,button){
  if(busy)return;
- clearLibraryChoice();libraryChoice=d;button.classList.add("selected");
+ clearLibraryChoice();libraryChoice=d;button.classList.add("selected");rememberPicker();
  if(shared?.showWeapon&&d.category==="形状・武器"){
   miniRenderer?.dispose();miniRenderer=null;
   weaponDraft=C.instance(d.id,"preview",0,d.duration,d.version);
   weaponDraft.displayName=d.name;
   if(d.weaponParams)Object.assign(weaponDraft.params,d.weaponParams);
- }else mini(d);
+ }else if(shared?.showStill&&d.category==="死霊"){miniRenderer?.dispose();miniRenderer=null}
+ else mini(d);
  const label=$("libraryChoice"),add=$("libraryAdd"),cancel=$("libraryCancel");
  const compatible=d.view==="BOTH"||d.view===composition.view;
  if(shared?.addPart){$("libraryLayerAdd").hidden=false;label.textContent=d.localShape?d.name+"（端末保存）":d.name+" v"+d.version}
@@ -265,6 +301,7 @@ function chooseLibraryPart(d,button){
  if(add){add.hidden=false;add.disabled=!compatible||composition.parts.length>=C.MAX_PARTS}
  if(cancel)cancel.hidden=false;
  if(weaponDraft){$("libraryShapeEdit").hidden=false;previewWeapon()}
+ else if(shared?.showStill&&d.category==="死霊")previewUndead(d);
 }
 // Batch export uses the same standalone component setup as the library preview.
 function batchDefinitions(){
@@ -383,21 +420,23 @@ async function batchSheets(kind="png",target="parts"){
  finally{if(states.length){busy=false;for(const [e,v] of states)e.disabled=v;$(prefix+"Stop").disabled=true;playing=wasPlaying;last=miniStart=performance.now();buttons();batchUpdate();magicBatchUpdate()}}
 }
 if($("batchCount")){$("batchJson").onclick=batchCatalog;$("batchPng").onclick=()=>batchSheets("png");if($("batchWebp"))$("batchWebp").onclick=()=>batchSheets("webp");$("batchStop").onclick=()=>{batchCanceled=true;batchMessage("中止中…")}}
-function showLibrary(selectFirst=false,keepDraft=false){
+function showLibrary(selectFirst=false,keepDraft=false,saved=null){
  const weapons=shared?.showWeapon&&$("category").value==="形状・武器";
+ const shapes=weapons||(shared?.showStill&&$("category").value==="死霊");
  if(shared?.showWeapon){
-  $("studio-pane-library").classList.toggle("weapons",!!weapons);
-  if(weapons)$("libraryAction").before($("library"));
+  $("studio-pane-library").classList.toggle("weapons",!!shapes);
+  if(shapes)$("libraryAction").before($("library"));
   else $("libraryAction").after($("library"));
  }
  const box=$("library"),scroll=box.scrollTop;
  if(!keepDraft)clearLibraryChoice();
  box.replaceChildren();
- let preferred=null;
+ let preferred=null,restoredButton=null;
  const presets=weapons?WeaponShapes.library($("search").value.trim().toLowerCase()):null;
  for(const d of presets??batchDefinitions()){
   const row=document.createElement("div");row.className="part";
-  const name=document.createElement("button");name.type="button";name.textContent=weapons?d.name.replace(/^自由形状・?/,""):d.name+" v"+d.version;name.title=d.name+" v"+d.version+"：単体試写";name.onclick=()=>chooseLibraryPart(d,name);
+  const name=document.createElement("button");name.type="button";name.textContent=shapes?d.name.replace(/^自由形状・?/,""):d.name+" v"+d.version;name.title=d.name+" v"+d.version+"：単体試写";name.onclick=()=>chooseLibraryPart(d,name);
+  if(saved&&d.id===saved.id&&d.version===saved.version&&d.name===saved.name)restoredButton=name;
   if(weapons){
    if(d.localShape){name.textContent=d.name;name.title=d.name+"（端末保存）";name.classList.add("saved-shape")}
    if(d.lastSaved)preferred=name;
@@ -406,12 +445,12 @@ function showLibrary(selectFirst=false,keepDraft=false){
   const desc=document.createElement("small");desc.textContent=d.description||"説明なし";desc.title=d.view+" / "+d.duration+"秒 / "+desc.textContent;
   row.append(name,desc);box.append(row);
  }
- box.scrollTop=weapons&&!keepDraft?0:scroll;batchUpdate();
- if(weapons&&selectFirst===true){
+ box.scrollTop=shapes&&!keepDraft?0:scroll;batchUpdate();
+ if((shapes||restoredButton)&&selectFirst===true){
   root.querySelector(".studio-scroll").scrollTop=0;
-  (preferred||box.querySelector("button"))?.click();
+  (restoredButton||preferred||box.querySelector("button"))?.click();
  }
- if(weapons&&(keepDraft||selectFirst===true)){
+ if((shapes||restoredButton)&&(keepDraft||selectFirst===true)){
   const picked=box.querySelector(".selected");
   if(picked){
    const rect=picked.getBoundingClientRect(),area=box.getBoundingClientRect();
@@ -429,7 +468,7 @@ if($("libraryShapeEdit"))$("libraryShapeEdit").onclick=()=>{
  if(!weaponDraft||busy)return;
  previewWeapon();shared.editWeapon();
 };
-if($("libraryCancel"))$("libraryCancel").onclick=()=>clearLibraryChoice();
+if($("libraryCancel"))$("libraryCancel").onclick=()=>{clearLibraryChoice();rememberPicker()};
 if(shared?.addPart){
  $("libraryAdd").textContent="部品構成に追加";$("libraryAdd").classList.remove("primary");
  $("libraryLayerAdd").onclick=()=>{
@@ -553,7 +592,7 @@ function move(delta){const i=composition.parts.indexOf(current()),j=i+delta;if(i
 $("up").onclick=()=>move(-1);$("down").onclick=()=>move(1);
 $("duplicate").onclick=()=>{const p=current();if(!p||composition.parts.length>=C.MAX_PARTS)return;const copy=JSON.parse(JSON.stringify(p));copy.uid=newId();composition.parts.splice(composition.parts.indexOf(p)+1,0,copy);selected=copy.uid;drawEditor();mark()};
 $("delete").onclick=()=>{composition.parts=composition.parts.filter(p=>p.uid!==selected);selected=composition.parts[0]?.uid;drawEditor();mark()};
-$("category").onchange=()=>showLibrary(true);$("search").oninput=()=>showLibrary(true);
+$("category").onchange=()=>{$("search").value="";showLibrary(true);rememberPicker()};$("search").oninput=()=>{showLibrary(true);rememberPicker()};
 for(const k of ["name","duration","view","seed","loop"])$(k).onchange=()=>{if(busy)return;const el=$(k),prev=composition[k],v=k==="loop"?el.checked:k==="duration"||k==="seed"?Number(el.value):el.value;if(k==="duration"&&(el.value===""||!Number.isFinite(v)||v<.05||v>30||composition.parts.some(p=>p.end>v))){el.value=prev;status("全体時間は部品の終了時刻以上、0.05〜30秒にしてください",true);return}if(k==="view"&&composition.parts.some(p=>{const d=C.get(p.partId,p.version);return d.view!=="BOTH"&&d.view!==v})){el.value=prev;status("現在の部品に対応しない視点です",true);return}if(k==="name"&&!v.trim()||k==="seed"&&(el.value===""||!Number.isInteger(v)||v<0||v>2147483647)){el.value=prev;status("設定値が不正です",true);return}composition[k]=v;drawEditor();mark()};
 for(const id of settingsIds)$(id).onchange=mark;
 $("compile").onclick=refresh;
@@ -688,18 +727,19 @@ if([...$("magicAttribute").options].some(o=>o.value===savedView.attribute))$("ma
 const restored=typeof savedView.magicId==="string"&&A.records.some(r=>r.id===savedView.magicId)&&selectMagic(savedView.magicId);
 if(!restored){magicList();magicSync();refresh()}
 if(renderer){playing=true;last=performance.now();if(restored){if(Number.isFinite(savedView.position)){position=Math.max(0,Math.min(applied.composition.duration,savedView.position));playing=savedView.playing!==false;if(playing&&position>=applied.composition.duration)position=0;renderAt()}}buttons()}saveView();requestAnimationFrame(tick);
-function resumeWeapon(){
+function resumeLibrary(){
  if(!shared?.showWeapon||$("studio-pane-library").hidden)return;
  if(weaponDraft)previewWeapon();
- else if($("category").value==="形状・武器")showLibrary(true);
+ else if(libraryChoice?.category==="死霊")previewUndead(libraryChoice);
+ else if(!libraryChoice)restoreLibrary();
 }
 if(shared?.showWeapon){
- $("studio-tab-library").addEventListener("click",resumeWeapon);
+ $("studio-tab-library").addEventListener("click",resumeLibrary);
  document.addEventListener("weapon-library-updated",()=>{
   if($("category").value==="形状・武器")showLibrary(false,true);
  });
 }
-return {resumeWeapon,setActive(value){active=!!value;syncThrustProfile();last=miniStart=performance.now();if(!active)cancelTimeDrag();else if(shared){
+return {resumeLibrary,openUndead,setActive(value){active=!!value;syncThrustProfile();last=miniStart=performance.now();if(!active)cancelTimeDrag();else if(shared){
  if(renderer)renderAt();
  else{shared.canvas.getContext("2d").clearRect(0,0,shared.canvas.width,shared.canvas.height);shared.seek.value=0;shared.time.textContent="未反映"}
  buttons();

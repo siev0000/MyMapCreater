@@ -8,6 +8,16 @@ const {normalize}=require("./external-model");
 const html=fs.readFileSync(__dirname+"/index.html","utf8");
 assert.match(html,/src="utility-undead\.js\?v=/);
 assert.ok(html.indexOf('src="utility-undead.js')<html.indexOf('src="utility-catalog.js'));
+const shapes=C.definitions().filter(d=>d.category==="死霊");
+assert.deepEqual(shapes.map(d=>d.name),["骸骨","死霊","骨の手"]);
+for(const d of shapes){
+ const c=C.create(1,"SIDE");
+ c.parts=[C.instance(d.id,"shape",0,1)];
+ const {source}=C.compile(c);
+ assert.ok(source.includes("void main()"));
+ assert.doesNotMatch(source,/undefined|NaN|part_hit_|float flight=|float fly=/);
+ assert.deepEqual(C.compile(JSON.parse(JSON.stringify(c))).source,source);
+}
 const records=B.context({category:"undead",utility:catalog,utilityItem:"undead-skull"}).list("list");
 assert.equal(records.length,7);
 for(const kind of ["png","webp"]){

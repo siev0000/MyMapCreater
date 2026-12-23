@@ -1,6 +1,124 @@
 /* Side-view undead attacks. Resolve lazily after the shared effect library loads. */
 const UtilityUndead=(()=>{
  const sizeLimit=.94;
+ const skullOutline=`float aa=clamp(1.25/(max(1.,min(uResolution.x,uResolution.y))*radius*max(.1,uSize)),.009,.12);
+float dome=length((a-vec2(-.135,.15))/vec2(.91,.84))-1.;
+float brow=length((a-vec2(.41,.095))/vec2(.479,.56))-1.;
+float cheek=length((a-vec2(.18,-.25))/vec2(.566,.24))-1.;
+float muzzle=length((a-vec2(.51,-.365))/vec2(.32,.196))-1.;
+float bone=min(min(dome,brow),min(cheek,muzzle));
+// Inverse rotation about the jaw joint.
+vec2 joint=vec2(-.35,-.265);
+float jaw=.74*gape;
+vec2 b=mat2(cos(jaw),sin(jaw),-sin(jaw),cos(jaw))*(a-joint)+joint;
+float hinge=seg(b,joint,vec2(-.20,-.69))-.090;
+float jawline=seg(b,vec2(-.20,-.69),vec2(.63,-.835))-.113;
+float chin=length((b-vec2(.64,-.78))/vec2(.19,.14))-1.;
+float mandible=min(min(hinge,jawline),chin*.14);
+float teeth=9.;
+for(int i=0;i<4;i++){
+ float k=float(i),x=.235+.16*k;
+ float row=-.50-.006*k;
+ float tooth=seg(a,vec2(x,row+.054),vec2(x+.02,row-.075))-.066;
+ float lower=seg(b,vec2(x,-.758),vec2(x+.016,-.696))-.061;
+ teeth=min(teeth,min(tooth,lower));
+}
+float shape=min(bone,min(mandible,teeth));
+float solid=1.-smoothstep(-aa,aa,shape);
+float fade=appear*(1.-smoothstep(.32,1.,breakTime));
+float halo=exp(-max(shape,0.)*5.)*uGlow*.57*(1.-smoothstep(.0,.17,breakTime));
+float socket=length(vec2(a.x-.09,a.y-.014+.27*(a.x-.09))/vec2(.311,.276));
+float farEye=length(vec2(a.x-.69,a.y-.047-.29*(a.x-.69))/vec2(.137,.225));
+float cavity=min(socket,farEye);
+float aperture=max(abs(a.x-.481)-(.047-.28*(a.y+.19)),abs(a.y+.20)-.129);
+float holes=max(1.-smoothstep(.84,1.09,cavity),1.-smoothstep(-aa,aa,aperture));
+float ridge=exp(-abs(cavity-1.15)*5.);
+float bevel=1.-smoothstep(-.145,.025,shape);
+float highlight=sat(.67+.32*a.y+.14*a.x-.22*dot(a,a)+.13*ridge);
+float suture=min(seg(a,vec2(-.39,.93),vec2(-.28,.61)),min(seg(a,vec2(-.28,.61),vec2(-.41,.55)),seg(a,vec2(-.41,.55),vec2(-.29,.39))));
+float crack=1.-smoothstep(.009,.047,suture);
+vec3 shellColor=mix(uColor*.44,uCore,sat(highlight+.14*step(teeth,0.)-.34*bevel));
+shellColor=mix(shellColor,uColor*.18,crack*.84);
+shellColor=mix(shellColor,uColor*.043,holes);
+float fire=exp(-socket*socket*7.)+exp(-farEye*farEye*6.);
+shellColor+=mix(uColor,uCore,.38)*fire*(.7+.85*gape+.5*snap);
+shellColor=mix(shellColor,uCore,(1.-smoothstep(.0,.066,seam))*.72);
+vec3 shade=mix(uColor,shellColor,solid);
+return over(col,vec4(shade,sat(solid+halo)*fade));`;
+ const wraithOutline=`float bend=clamp(-a.x,0.,.25);
+a.y+=.13*bend*sin(26.*a.x+q*19.);
+float veil=length((a-vec2(-.015,.012))/vec2(.186,.203));
+float fray=(.55-fb(15.*a+vec2(-q*7.,q*4.)))*(.20+1.8*bend);
+float cloak=veil+fray;
+float mask=length((a-vec2(.042,.01))/vec2(.115+.032*clamp(a.y*6.,-1.,1.),.153));
+float eyeL=length(vec2(a.x-.015,a.y-.043+.32*(a.x-.015))/vec2(.033,.047));
+float eyeR=length(vec2(a.x-.116,a.y-.047-.35*(a.x-.116))/vec2(.021,.039));
+float mouth=length((a-vec2(.062,-.063))/vec2(.031+.008*cos(q*18.),.057));
+float hollow=1.-smoothstep(.69,1.14,min(mouth,min(eyeL,eyeR)));
+float aura=exp(-2.6*max(0.,cloak-.62))*(1.-smoothstep(1.08,1.60,cloak));
+float rim=exp(-abs(cloak-.86)*11.);
+float face=1.-smoothstep(.61,1.11,mask);
+float opacity=(1.-smoothstep(.80,1.08,cloak))*.78+.28*aura+.25*face;
+vec3 skin=mix(uColor,uCore,sat(.86*face+.45*rim+.13*grain));
+skin=mix(skin,uColor*.065,hollow);
+float life=born*(1.-smoothstep(.04,.40,fade));
+col=over(col,vec4(skin,sat(opacity)*life));`;
+ const category="死霊";
+ function shape(key,name,color,core,description,params,body){
+  return {id:"undead-shape-"+key,version:1,name,category,view:"BOTH",duration:1,
+   description,params,body,dependencies:["fire-common@1"],color,core};
+ }
+ const shapes=[
+  shape("skull","骸骨","#9063cf","#fff1cb","髑髏の輪郭・眼窩・上下の歯と顎。",[
+   {id:"gape",name:"顎の開き",default:.16,min:0,max:1,step:.01}
+  ],`float radius=.68;
+vec2 a=(p-vec2(.045,.045+.16*gape))/radius;
+float appear=1.,breakTime=0.,snap=0.,seam=9.;
+vec4 col=vec4(0.);
+`+skullOutline),
+  shape("wraith","死霊","#56bde0","#ebfff8","怨霊の顔と半透明の外套。",[],`
+vec2 a=p*.37;
+float grain=fb(a*13.);
+float born=1.,fade=0.;
+vec4 col=vec4(0.);
+`+wraithOutline.replace(/\bq\b/g,".42")+"\nreturn col;"),
+  shape("hand","骨の手","#846bbd","#fff0cf","手首から指先までの骨。",[
+   {id:"spread",name:"指の広がり",default:1,min:.4,max:1.5,step:.05}
+  ],`// Four splayed fingers and an opposed thumb. Keep gaps at the joints.
+vec2 a=p;
+float d=min(seg(a,vec2(-.12,-.86),vec2(-.14,-.53))-.061,
+            seg(a,vec2(.10,-.87),vec2(.12,-.53))-.074);
+float joints=9.;
+for(int i=0;i<5;i++){
+ float k=float(i),side=k-1.5;
+ vec2 wrist=vec2(side*.068,-.47+.022*cos(k*3.));
+ vec2 base=vec2(side*.159,-.065-.022*side*side);
+ float len=1.-.088*abs(k-1.)-.14*step(2.5,k);
+ vec2 middle=base+vec2(side*.083*spread,.41*len);
+ vec2 last=middle+vec2(side*.052*spread+.027,.253*len);
+ vec2 tip=last+vec2(.062-.027*side,.155*len);
+ float width=.041-.006*step(2.5,k);
+ if(i==4){
+  wrist=vec2(-.13,-.45);base=vec2(-.35,-.30);
+  middle=base+vec2(-.17*spread,.104);
+  last=middle+vec2(-.09*spread,.148);
+  tip=last+vec2(.016,.13);width=.048;
+ }
+ joints=min(joints,min(length(a-wrist)-.072,length(a-base)-width*1.39));
+ joints=min(joints,min(length(a-middle)-width*1.17,length(a-last)-width*.94));
+ d=min(d,seg(a,mix(wrist,base,.06),mix(wrist,base,.94))-width);
+ d=min(d,seg(a,mix(base,middle,.12),mix(base,middle,.90))-width*.93);
+ d=min(d,seg(a,mix(middle,last,.16),mix(middle,last,.85))-width*.79);
+ d=min(d,seg(a,mix(last,tip,.24),tip)-width*.62);
+}
+float edge=min(joints,d);
+float aa=clamp(1.6/max(1.,min(uResolution.x,uResolution.y)*uSize),.003,.04);
+float fill=1.-smoothstep(-aa,aa,edge);
+float light=.35+.56*smoothstep(.0,.052,-edge)+.08*a.y;
+vec3 bone=mix(uColor*.30,uCore,light);
+float halo=.40*uGlow*exp(-max(0.,edge)*18.)*(1.-smoothstep(.08,.13,edge));
+return vec4(mix(uColor,bone,fill),sat(fill+halo));`)
+ ];
  const entries=[
   {key:"wraith",name:"怨霊飛翔",color:"#56bde0",core:"#ebfff8",duration:1.5,
    note:"尾を引いて蛇行。胸元に吸い込まれ、霧散する。",body:`
@@ -36,24 +154,7 @@ for(int i=0;i<5;i++){
 vec4 col=vec4(mix(uColor,uCore,sat(ribbons*.92)),born*sat(.53*sheet+ribbons*.86));
 float scale=swell*(1.-.84*smoothstep(.0,.46,fade));
 vec2 a=v/max(.1,scale);
-float bend=clamp(-a.x,0.,.25);
-a.y+=.13*bend*sin(26.*a.x+q*19.);
-float veil=length((a-vec2(-.015,.012))/vec2(.186,.203));
-float fray=(.55-fb(15.*a+vec2(-q*7.,q*4.)))*(.20+1.8*bend);
-float cloak=veil+fray;
-float mask=length((a-vec2(.042,.01))/vec2(.115+.032*clamp(a.y*6.,-1.,1.),.153));
-float eyeL=length(vec2(a.x-.015,a.y-.043+.32*(a.x-.015))/vec2(.033,.047));
-float eyeR=length(vec2(a.x-.116,a.y-.047-.35*(a.x-.116))/vec2(.021,.039));
-float mouth=length((a-vec2(.062,-.063))/vec2(.031+.008*cos(q*18.),.057));
-float hollow=1.-smoothstep(.69,1.14,min(mouth,min(eyeL,eyeR)));
-float aura=exp(-2.6*max(0.,cloak-.62))*(1.-smoothstep(1.08,1.60,cloak));
-float rim=exp(-abs(cloak-.86)*11.);
-float face=1.-smoothstep(.61,1.11,mask);
-float opacity=(1.-smoothstep(.80,1.08,cloak))*.78+.28*aura+.25*face;
-vec3 skin=mix(uColor,uCore,sat(.86*face+.45*rim+.13*grain));
-skin=mix(skin,uColor*.065,hollow);
-float life=born*(1.-smoothstep(.04,.40,fade));
-col=over(col,vec4(skin,sat(opacity)*life));
+${wraithOutline}
 // Wisps travel inward on contact, then disperse above the hit.
 float mist=0.;
 for(int i=0;i<13;i++){
@@ -113,50 +214,7 @@ if(breakTime>0.){
  }
 }
 if(piece<.5)return col;
-float aa=clamp(1.25/(max(1.,min(uResolution.x,uResolution.y))*radius*max(.1,uSize)),.009,.12);
-float dome=length((a-vec2(-.135,.15))/vec2(.91,.84))-1.;
-float brow=length((a-vec2(.41,.095))/vec2(.479,.56))-1.;
-float cheek=length((a-vec2(.18,-.25))/vec2(.566,.24))-1.;
-float muzzle=length((a-vec2(.51,-.365))/vec2(.32,.196))-1.;
-float bone=min(min(dome,brow),min(cheek,muzzle));
-// Inverse rotation about the jaw joint.
-vec2 joint=vec2(-.35,-.265);
-float jaw=.74*gape;
-vec2 b=mat2(cos(jaw),sin(jaw),-sin(jaw),cos(jaw))*(a-joint)+joint;
-float hinge=seg(b,joint,vec2(-.20,-.69))-.090;
-float jawline=seg(b,vec2(-.20,-.69),vec2(.63,-.835))-.113;
-float chin=length((b-vec2(.64,-.78))/vec2(.19,.14))-1.;
-float mandible=min(min(hinge,jawline),chin*.14);
-float teeth=9.;
-for(int i=0;i<4;i++){
- float k=float(i),x=.235+.16*k;
- float row=-.50-.006*k;
- float tooth=seg(a,vec2(x,row+.054),vec2(x+.02,row-.075))-.066;
- float lower=seg(b,vec2(x,-.758),vec2(x+.016,-.696))-.061;
- teeth=min(teeth,min(tooth,lower));
-}
-float shape=min(bone,min(mandible,teeth));
-float solid=1.-smoothstep(-aa,aa,shape);
-float fade=appear*(1.-smoothstep(.32,1.,breakTime));
-float halo=exp(-max(shape,0.)*5.)*uGlow*.57*(1.-smoothstep(.0,.17,breakTime));
-float socket=length(vec2(a.x-.09,a.y-.014+.27*(a.x-.09))/vec2(.311,.276));
-float farEye=length(vec2(a.x-.69,a.y-.047-.29*(a.x-.69))/vec2(.137,.225));
-float cavity=min(socket,farEye);
-float aperture=max(abs(a.x-.481)-(.047-.28*(a.y+.19)),abs(a.y+.20)-.129);
-float holes=max(1.-smoothstep(.84,1.09,cavity),1.-smoothstep(-aa,aa,aperture));
-float ridge=exp(-abs(cavity-1.15)*5.);
-float bevel=1.-smoothstep(-.145,.025,shape);
-float highlight=sat(.67+.32*a.y+.14*a.x-.22*dot(a,a)+.13*ridge);
-float suture=min(seg(a,vec2(-.39,.93),vec2(-.28,.61)),min(seg(a,vec2(-.28,.61),vec2(-.41,.55)),seg(a,vec2(-.41,.55),vec2(-.29,.39))));
-float crack=1.-smoothstep(.009,.047,suture);
-vec3 shellColor=mix(uColor*.44,uCore,sat(highlight+.14*step(teeth,0.)-.34*bevel));
-shellColor=mix(shellColor,uColor*.18,crack*.84);
-shellColor=mix(shellColor,uColor*.043,holes);
-float fire=exp(-socket*socket*7.)+exp(-farEye*farEye*6.);
-shellColor+=mix(uColor,uCore,.38)*fire*(.7+.85*gape+.5*snap);
-shellColor=mix(shellColor,uCore,(1.-smoothstep(.0,.066,seam))*.72);
-vec3 shade=mix(uColor,shellColor,solid);
-return over(col,vec4(shade,sat(solid+halo)*fade));`}
+${skullOutline}`}
  ];
  // Standalone skills reuse the registered magic, impact and aura sources.
  const skills=[
@@ -261,6 +319,6 @@ return over(col,vec4(shade,sat(solid+halo)*fade));`}
   cache.set(id,record);
   return record;
  }
- return Object.freeze({get,sizeLimit});
+ return Object.freeze({get,sizeLimit,shapes,category});
 })();
 if(typeof module!=="undefined")module.exports=UtilityUndead;
