@@ -103,4 +103,21 @@ for(const suffix of ["","-ghoul","-spectral"]){
  assert.equal(view.exportProject(p),null);
  view.dispose();
 }
+for(const suffix of ["","-ghoul","-spectral"]){
+ const p={engine:"shader",shaderPresetId:"utility-undead-embrace"+suffix+"-v1",size:88};
+ const positions=[];
+ let center;
+ ctx.translate=x=>positions.push(x);
+ ctx.drawImage=(_,x,y,w)=>{center=x+w/2;};
+ elements.physicalUnitLayout.value="duel";
+ view.activate(p);
+ assert.equal(view.compose(adapter,p),true);
+ assert.ok(positions[0]<64&&positions[1]>64);
+ assert.equal(center,positions[1]);
+ elements.physicalUnitLayout.value="single";
+ view.compose(adapter,p);
+ assert.equal(center,64);
+ assert.equal(view.exportProject(p),null);
+ view.dispose();
+}
 console.log("duel preview and raw range checks passed");

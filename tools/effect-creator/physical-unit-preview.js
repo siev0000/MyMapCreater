@@ -1,6 +1,7 @@
 /* Physical reference silhouette: preview only. Never draw into the renderer/export canvas. */
 const PhysicalUnitPreview=(()=>{
  const clamp=(v,lo,hi,def)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def;};
+ const isEmbrace=id=>/^utility-undead-embrace(?:-ghoul|-spectral)?-v1$/.test(id);
  const isPull=id=>/^utility-undead-pull(?:-ghoul|-spectral)?-v1$/.test(id);
  function pullDepth(time,duration,motion){
   const q=clamp((time/duration-motion.start)/(motion.end-motion.start),0,1,0);
@@ -15,7 +16,7 @@ const PhysicalUnitPreview=(()=>{
   if(p?.engine!=="shader")return false;
   const id=p.shaderPresetId||"";
   return /^physical-v1_/.test(id)&&!!PhysicalCatalog.fromId(id)||
-   /^shooting-trial_/.test(id)||isUndead(id)||isPull(id);
+   /^shooting-trial_/.test(id)||isUndead(id)||isPull(id)||isEmbrace(id);
  }
  // Read contact coordinates once on activation. Never attach synthetic hits to the project.
  function anchors(p,catalog){
@@ -24,6 +25,7 @@ const PhysicalUnitPreview=(()=>{
    // Falling shots use a ground contact at (.26, -.80) in shooting-trial.js.
    return id.split("_")[2]==="fall" ? {origin:-.8,target:.26,groundY:-.8} : {origin:-.8,target:.8};
   }
+  if(isEmbrace(id))return {origin:-.96,target:.22,centerOnTarget:true};
   if(isPull(id)){
    const {pull}=typeof UtilityUndead!=="undefined"?UtilityUndead:require("./utility-undead.js");
    return {origin:-.96,target:.31,groundY:pull.ground,pull};
@@ -93,7 +95,8 @@ const PhysicalUnitPreview=(()=>{
    const w=preview.width,h=preview.height,v=layout(w,h,unit.value,power.value),g=preview.getContext("2d");
    g.clearRect(0,0,w,h);
    const actual=fitTrialPreviewScale(p,v.effectScale,PhysicalCatalog),dw=w*actual,dh=h*actual;
-   const draw=c=>g.drawImage(c,(w-dw)/2,(h-dh)/2,dw,dh);
+   let centerX=v.cx;
+   const draw=c=>g.drawImage(c,centerX-dw/2,(h-dh)/2,dw,dh);
    if(points.pull){
     const duel=placement.value==="duel";
     const pair=duelLayout(w,h,v,points,p.size,actual);
@@ -114,6 +117,7 @@ const PhysicalUnitPreview=(()=>{
     if(placement.value!=="duel"){silhouette(g,v.cx,v.cy,v.height);return;}
     const pair=duelLayout(w,h,v,points,p.size,actual);
     silhouette(g,pair.attacker,pair.cy,pair.height);
+    if(points.centerOnTarget)centerX=pair.target;
     g.save();g.translate(pair.target,pair.cy);g.scale(-1,1);
     silhouette(g,0,0,pair.height);g.restore();
    }
