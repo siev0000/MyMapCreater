@@ -81,6 +81,50 @@ function wispShader(rig,mode){
   }
  }`;
 }
+function boneHandShader({origin,radius,cellSize,shoulder,upper,forearm,palm},mode){
+ const arm=mode==="arm";
+ const delta=part=>vec(part.end.map((v,i)=>(v-part.start[i])/part.scale));
+ const sample=(part,point,x)=>`{
+  vec2 pixel=(${vec(part.start)}+${point}*${f(part.scale)})/${f(cellSize)};
+  if(abs(pixel.x-${x})<.249 && abs(pixel.y-.5)<.499){
+   vec4 layer=texture2D(uBoneHand,vec2(.5+.5*pixel.x,pixel.y));
+   limb=layer+limb*(1.-layer.a);
+  }
+ }`;
+ const pose=arm?`
+ vec2 upperPoint=p-${vec(shoulder)};
+ float e=radians(elbow),w=radians(wristAngle);
+ vec2 lowerPoint=mat2(cos(e),sin(e),-sin(e),cos(e))*(upperPoint-${delta(upper)});
+ vec2 palmPoint=mat2(cos(w),sin(w),-sin(w),cos(w))*(lowerPoint-${delta(forearm)});
+ ${sample(upper,"upperPoint",".25")}
+ ${sample(forearm,"lowerPoint",".75")}
+ vec2 uv=(${vec(palm.start)}+vec2(palmPoint.x,-palmPoint.y)*${f(palm.scale)})/${f(cellSize)};`
+ :`vec2 uv=(${vec(origin)}+vec2(p.x,-p.y)*${f(radius)})/${f(cellSize)};`;
+ // Shift fingers about the knuckles, with a lower hinge for the thumb.
+ return `
+ vec4 limb=vec4(0.);
+ ${pose}
+ float thumb=1.-smoothstep(.24,.35,uv.x);
+ float fan=1.-smoothstep(.06,.44,uv.y);
+ float reach=max(fan,thumb*.55*(1.-smoothstep(.46,.68,uv.y)));
+ float side=smoothstep(.025,.14,abs(uv.x-.5))*sign(uv.x-.5);
+ uv.x-=(clamp(spread,.4,1.5)-1.)*reach*side*.118;
+ vec3 tint=uCore/vec3(1.,.941,.812);
+ vec4 armColor=vec4(limb.rgb/max(.001,limb.a)*tint,limb.a);
+ if(any(greaterThan(abs(uv-.5),vec2(.499))))return armColor;
+ ${arm?"if(uv.y>.815)return armColor;":""}
+ uv.x*=.5;
+ vec4 texel=texture2D(uBoneHand,uv);
+ vec3 bone=texel.rgb/max(.001,texel.a);
+ vec4 hand=vec4(bone*tint,texel.a);
+ if(uGlow>0. && texel.a<.99){
+  vec2 offset=vec2(.006,0.);
+  float halo=texture2D(uBoneHand,uv+offset).a+texture2D(uBoneHand,uv-offset).a
+            +texture2D(uBoneHand,uv+offset.yx*2.).a+texture2D(uBoneHand,uv-offset.yx*2.).a;
+  hand=over(vec4(uColor,sat(halo*.10*uGlow)),hand);
+ }
+ return over(armColor,hand);`;
+}
 function createAtlas(key,uniform,rows,shader,columns=2){
  const base=script?new URL("../../assets/effect-parts/"+key+"/",script):null;
  const marker="// @"+key+"-atlas-v1";
@@ -90,15 +134,18 @@ function createAtlas(key,uniform,rows,shader,columns=2){
   const res=await fetch(new URL("composition.json",base));
   if(!res.ok)throw Error("composition.json: "+res.status);
   rig=await res.json();
-  const image=new Image();
-  image.src=new URL(rig.image,base).href;
-  await image.decode();
-  if(image.naturalWidth!==rig.cellSize*columns||image.naturalHeight!==rig.cellSize*rows)throw Error(key+"の画像寸法が不一致です");
-  const canvas=document.createElement("canvas");
-  canvas.width=rig.textureCell*columns;canvas.height=rig.textureCell*rows;
+  const images=await Promise.all([rig.image,rig.armImage].filter(Boolean).map(async name=>{
+   const image=new Image();
+   image.src=new URL(name,base).href;
+   await image.decode();
+   if(image.naturalWidth!==rig.cellSize*columns||image.naturalHeight!==rig.cellSize*rows)throw Error(key+"の画像寸法が不一致です");
+   return image;
+  }));
+  const canvas=document.createElement("canvas"),width=rig.textureCell*columns;
+  canvas.width=width*images.length;canvas.height=rig.textureCell*rows;
   const context=canvas.getContext("2d");
   context.imageSmoothingQuality="high";
-  context.drawImage(image,0,0,canvas.width,canvas.height);
+  images.forEach((image,i)=>context.drawImage(image,i*width,0,width,canvas.height));
   bitmap=canvas;
  }
  function prepare(){
@@ -126,7 +173,8 @@ function createAtlas(key,uniform,rows,shader,columns=2){
 const skull=createAtlas("skull","uSkullParts",1,skullShader);
 const wraith=createAtlas("wraith","uWraithParts",2,wraithShader);
 const wisp=createAtlas("wisp","uWispParts",1,wispShader,1);
-const all=[skull,wraith,wisp];
+const boneHand=createAtlas("bonehand","uBoneHand",1,boneHandShader,1);
+const all=[skull,wraith,wisp,boneHand];
 function prepare(sources){
  return Promise.all(all.filter(a=>!sources||sources.some(a.uses)).map(a=>a.prepare()));
 }
@@ -143,6 +191,6 @@ function bind(gl,program,textures){
   gl.uniform1i(loc,unit);
  }
 }
-return {skull,wraith,wisp,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
+return {skull,wraith,wisp,boneHand,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
 })();
 if(typeof module!=="undefined")module.exports=UndeadAtlas;

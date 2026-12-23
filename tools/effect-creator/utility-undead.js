@@ -143,6 +143,7 @@ ${fallback}
 // @end-${atlas}-atlas
 return col;`);
  }
+ const fingerSpread={id:"spread",name:"指の広がり",default:1,min:.4,max:1.5,step:.05};
  const shapes=[
   skullShape("skull","骸骨","頭蓋骨と可動する下顎を合成。"),
   skullShape("cranium","頭蓋骨","上顎と上の歯を含む頭蓋骨。"),
@@ -153,9 +154,27 @@ return col;`);
   wraithShape("torso","死霊の胴体","左右の袖と霧状の裾。"),
   wraithShape("left","死霊の左手","死霊から見て左の手。"),
   wraithShape("right","死霊の右手","死霊から見て右の手。"),
+  shape("arm","骨の腕","#846bbd","#fff0cf","肩から指先まで。肘と手首を曲げて掴む向きを調整。",[
+   {id:"elbow",name:"肘の角度（度）",default:32,min:-65,max:65,step:1},
+   {id:"wristAngle",name:"手首の角度（度）",default:-24,min:-75,max:75,step:1},
+   {...fingerSpread}
+  ],`// @bonehand-atlas-v1 arm
+vec2 joint=p+vec2(0.,.065);
+float e=radians(elbow),w=radians(wristAngle);
+vec2 lower=mat2(cos(e),sin(e),-sin(e),cos(e))*joint;
+vec2 palm=mat2(cos(w),sin(w),-sin(w),cos(w))*(lower-vec2(0.,.58));
+float d=min(seg(joint,vec2(0.,-.7),vec2(0.)),seg(lower,vec2(0.),vec2(0.,.58)))-.046;
+for(int i=0;i<5;i++){
+ float x=float(i)-2.;
+ d=min(d,seg(palm,vec2(0.),vec2(.063*x*spread,.36-.032*x*x))-.016);
+}
+return vec4(uCore,1.-smoothstep(-.006,.006,d));
+// @end-bonehand-atlas
+`),
   shape("hand","骨の手","#846bbd","#fff0cf","手首から指先までの骨。",[
-   {id:"spread",name:"指の広がり",default:1,min:.4,max:1.5,step:.05}
-  ],`// Four splayed fingers and an opposed thumb. Keep gaps at the joints.
+   {...fingerSpread}
+  ],`// @bonehand-atlas-v1
+// Four splayed fingers and an opposed thumb. Keep gaps at the joints.
 vec2 a=p;
 float d=min(seg(a,vec2(-.12,-.86),vec2(-.14,-.53))-.061,
             seg(a,vec2(.10,-.87),vec2(.12,-.53))-.074);
@@ -188,7 +207,9 @@ float fill=1.-smoothstep(-aa,aa,edge);
 float light=.35+.56*smoothstep(.0,.052,-edge)+.08*a.y;
 vec3 bone=mix(uColor*.30,uCore,light);
 float halo=.40*uGlow*exp(-max(0.,edge)*18.)*(1.-smoothstep(.08,.13,edge));
-return vec4(mix(uColor,bone,fill),sat(fill+halo));`)
+return vec4(mix(uColor,bone,fill),sat(fill+halo));
+// @end-bonehand-atlas
+`)
  ];
  function spiritFlight(atlas){return `
 // Local coordinates follow the head's path. The tail samples the same curve at

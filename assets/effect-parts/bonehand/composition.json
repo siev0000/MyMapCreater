@@ -1,0 +1,44 @@
+{
+  "image": "bonehand.png",
+  "cellSize": 1254,
+  "textureCell": 768,
+  "origin": [
+    620,
+    610
+  ],
+  "radius": 725,
+  "armImage": "arm.png",
+  "shoulder": [
+    0,
+    -0.765
+  ],
+  "upper": {
+    "start": [
+      350,
+      174
+    ],
+    "end": [
+      335,
+      1100
+    ],
+    "scale": 1320
+  },
+  "forearm": {
+    "start": [
+      920,
+      184
+    ],
+    "end": [
+      890,
+      1120
+    ],
+    "scale": 1610
+  },
+  "palm": {
+    "start": [
+      627,
+      1000
+    ],
+    "scale": 2460
+  }
+}
