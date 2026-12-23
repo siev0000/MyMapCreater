@@ -397,9 +397,74 @@ ${skullOutline()}`}
   if(source===compiled.source)throw Error("死霊演出の終端を設定できません");
   return Object.freeze({...meta,source,composition:compiled.composition,definitions:C.referencedDefinitions(c)});
  }
+ // One shared motion for the three existing articulated arms. Anchors are at ground level.
+ const handKinds=[
+  ["hands","骨","arm"],["hands-ghoul","亡者","ghoul-arm"],["hands-spectral","霊体","spectral-arm"]
+ ];
+ const riseMotion=`
+if(p.y<0. || p.y>1.72 || abs(p.x)>.96)return vec4(0.);
+float emerge=smoothstep(.035,.32,q)*(1.-smoothstep(.71,.978,q));
+float beat=q*TAU*(2.1+.13*offsetPhase)+offsetPhase;
+float lift=emerge*(1.49+.064*sin(beat*1.38)+.036*cos(beat*2.25));
+float sway=radians(lean+4.5*sin(beat*.82));
+p=mat2(cos(sway),sin(sway),-sin(sway),cos(sway))*p;
+p.y+=1.08-lift;
+if(p.y>1.08 || abs(p.x)>.76)return vec4(0.);
+float elbow=10.*sin(beat)+5.*cos(beat*.67);
+float wristAngle=23.*sin(beat*1.21-.94)+9.*cos(beat*2.04);
+float spread=1.10+.29*sin(beat*1.42+.75);
+float grip=.95*smoothstep(-.64,.77,sin(beat*1.24-1.65))*smoothstep(.12,.34,q);
+float grab=0.;
+`;
+ const fissure=`
+if(abs(p.x)>.48 || abs(p.y)>.30)return vec4(0.);
+float openTime=smoothstep(0.,.13,q)*(1.-smoothstep(.85,1.,q));
+float fog=fb(vec2(p.x*10.-q*1.7,p.y*14.-q*5.));
+float width=abs(p.x);
+float edge=.014*sin(43.*p.x)+.007*sin(97.*p.x);
+float slit=abs(p.y+.022+edge*smoothstep(.03,.19,width));
+float band=1.-smoothstep(.11,.45,width);
+float crack=band*(1.-smoothstep(.003,.016,slit));
+float pit=1.-smoothstep(.61,1.,length(vec2(p.x/.30,(p.y+.006)/.060)));
+float haze=band*(1.-smoothstep(.02,.29,abs(p.y-.037)))*smoothstep(.18,.78,fog);
+vec3 shadow=mix(vec3(.025,.012,.052),uColor,.32*haze);
+return vec4(mix(shadow,uColor,.74*crack),openTime*sat(.86*crack+.92*pit+.73*haze));`;
+ function deadHands(id,[key,label,part]){
+  const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect-components.js");
+  const base=shapes.find(d=>d.id==="undead-shape-"+part);
+  const duration=3.6,name="死者の手・"+label,note="地面から時間差で腕が伸び、空を掴みながら沈む。";
+  const arm={...base,id:"undead-rise-"+part,name,category:"死霊",duration,description:note,params:[
+   {id:"offsetPhase",name:"動きのずれ",default:0,min:0,max:6.28,step:.01},
+   {id:"lean",name:"傾き（度）",default:0,min:-30,max:30,step:1}
+  ],body:riseMotion+base.body};
+  const ground={...arm,id:"undead-fissure",name:"死者の手・地割れ",params:[],body:fissure};
+  return C.withDefinitions([arm,ground],()=>{
+   const c=C.create(duration,"SIDE");c.name=name;c.loop=false;
+   // x, ground y, scale, start, end, phase, outward lean, mirror
+   for(const [x,y,scale,start,end,phase,lean,flipX] of [
+    [-.38,-.48,.73,.21,3.19,2.4,-2,false],
+    [.36,-.47,.76,.42,3.38,4.1,-2,true],
+    [0,-.57,.94,.06,3.54,.3,1,false],
+    [-.62,-.61,.58,.54,3.05,5.5,7,true],
+    [.6,-.63,.62,.32,3.29,1.3,7,false]
+   ]){
+    const p=C.instance(arm.id,"arm"+c.parts.length,start,end);
+    Object.assign(p,{x,y,endX:x,endY:y,scale,flipX});
+    Object.assign(p.params,{offsetPhase:phase,lean});
+    const mist=C.instance(ground.id,"rift"+c.parts.length,Math.max(0,start-.12),Math.min(duration,end+.12));
+    Object.assign(mist,{x,y,endX:x,endY:y,scale,flipX});
+    c.parts.push(p,mist);
+   }
+   const {source,composition}=C.compile(c);
+   return Object.freeze({id,key,name,category:"undead",duration,loop:false,note,color:base.color,core:base.core,
+    source,composition,definitions:C.referencedDefinitions(c)});
+  });
+ }
  const cache=new Map();
  function get(id){
   if(cache.has(id))return cache.get(id);
+  const hands=handKinds.find(([key])=>id==="utility-undead-"+key+"-v1");
+  if(hands){const record=deadHands(id,hands);cache.set(id,record);return record;}
   const skill=skills.find(([key])=>id==="utility-undead-"+key+"-v1");
   if(skill){const record=skillRecord(id,skill);cache.set(id,record);return record;}
   const entry=entries.find(e=>id==="utility-undead-"+e.key+"-v1");

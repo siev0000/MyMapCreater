@@ -129,7 +129,20 @@ for(const source of [C.compile(singleWisp).source,U.get("utility-undead-wisp-v1"
  assert.doesNotMatch(code,/NaN|undefined|@wisp-atlas|uWraithParts/);
 }
 const records=B.context({category:"undead",utility:catalog,utilityItem:"undead-skull"}).list("list");
-assert.equal(records.length,8);
+assert.equal(records.length,11);
+const hands=B.context({category:"undead",utility:catalog,utilityItem:"undead-hands"}).list("item").map(e=>e.resolve());
+assert.deepEqual(hands.map(r=>r.name),["死者の手・骨","死者の手・亡者","死者の手・霊体"]);
+for(const [i,r] of hands.entries()){
+ const arms=r.composition.parts.filter(p=>p.partId.startsWith("undead-rise-"));
+ assert.equal(arms.length,5);
+ assert.equal(new Set(arms.map(p=>p.start)).size,5);
+ assert.equal(new Set(arms.map(p=>p.params.offsetPhase)).size,5);
+ for(const p of arms)assert.ok(r.composition.parts.some(m=>m.partId==="undead-fissure"&&m.x===p.x&&m.y===p.y&&m.start<=p.start&&m.end>=p.end));
+ const code=[boneHand,ghoul,spectral][i].replace(r.source,[handRig,ghoulRig,spectralRig][i]);
+ assert.doesNotMatch(code,/undefined|NaN|@.*-atlas-v1/);
+ assert.equal(code.match(/uniform sampler2D/g)?.length,1);
+ assert.equal(C.withDefinitions(r.definitions,()=>C.compile(r.composition)).source,r.source);
+}
 for(const kind of ["png","webp"]){
  const batch=B.prepare({records,attribute:"*",settings:{width:128,height:128,fps:12,columns:6,seed:42,shape:"fire"},kind,shader,engine,exporter,normalize,category:"undead"});
  for(const {project,r,source,a,file,error} of batch.jobs){
