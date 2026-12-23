@@ -124,4 +124,19 @@ for(const suffix of ["","-ghoul","-spectral"]){
  assert.equal(view.exportProject(p),null);
  view.dispose();
 }
+for(const size of [65,100]){
+ const p={engine:"shader",shaderPresetId:"utility-undead-fear-art-v1",size};
+ const points=P.anchors(p,catalog);
+ const coords=[];
+ ctx.translate=(x,y)=>coords.push([x,y]);
+ ctx.drawImage=(_,x,y,w,h)=>{
+  const span=w*.5*size/100;
+  assert.ok(Math.abs(x+w/2+points.eyeX*span-coords[0][0]-.07*64)<1e-6);
+  assert.ok(Math.abs(y+h/2-points.eyeY*span-coords[0][1]+.42*64)<1e-6);
+ };
+ elements.physicalUnitLayout.value="duel";
+ view.activate(p);
+ view.compose(adapter,p);
+ view.dispose();
+}
 console.log("duel preview and raw range checks passed");

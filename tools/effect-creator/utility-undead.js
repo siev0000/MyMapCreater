@@ -359,8 +359,8 @@ ${skullOutline()}`}
  // Standalone skills reuse the registered magic, impact and aura sources.
  const skills=[
   ["summoning","死霊召喚",2.8,"#6954cb","#affff9","召喚陣から死霊が浮かび上がる。"],
-  ["fear-art","恐怖の視線・魔眼",1.6,"#a878ff","#fff2ff","虹彩のある魔眼から恐怖の光を放つ。"],
-  ["fear","恐怖の視線",1.6,"#a878ff","#fff2ff","暗い靄の中で魔眼が開き、瞳から紫の光が走る。"],
+  ["fear-art","恐怖の視線・魔眼",1,"#a878ff","#fff2ff","攻撃側の魔眼が開き、虹彩が光る。"],
+  ["fear","恐怖の視線",1,"#a878ff","#fff2ff","攻撃側の目元が紫に光る。"],
   ["banshee","バンシーの絶叫",1.8,"#bcbaff","#e2ffff","絶叫の細波を太い音圧波が追い、余韻が震える。"],
   ["banshee-art","バンシーの絶叫・死霊",1.8,"#bcbaff","#e2ffff","死霊の口から二段の音圧波を放つ。"],
   ["ruin","破滅の一撃",1.5,"#be266c","#ffe5cf","闇の中に混沌槌が落ち、衝撃と亀裂が広がる。"],
@@ -395,26 +395,16 @@ ${skullOutline()}`}
    const ghost=add("undead-shape-wraith",.39,duration,0,-.26,.77);
    ghost.endY=.23;ghost.arc=.11;
   }else if(key==="fear"||key==="fear-art"){
-   const {origin,target}=gaze,y=.19;
-   add("ld-390-1",.83,duration,target,.02,.49,.82);
-   add("arc-176-3",.02,.57,origin,y-.012,.6);
-   // The eye in arc-176 and the atlas is centred at (.06,.46).
-   const outline=add("arc-176-2",.08,duration,origin-.06,y-.46);
-   outline.params.phaseStart=.18;
-   const core=add("arc-176-1",.25,.97,origin-.06*.66,y-.46*.66,.66);
-   core.params.phaseStart=.34;
-   core.endX+=.09;
-   // Hold the pupil on the target while the beam fades.
-   add("arc-176-1",core.end,duration,core.endX,core.y,core.scale).params.phaseStart=.9;
-   if(key==="fear-art"){
-    const eye=add("undead-shape-eye",0,duration,origin-.06*.8,y-.46*.8,.8);
-    eye.params.gaze=1;
+   // Only the caster's eye belongs to this clip. Status effects play independently.
+   const {eyeX,eyeY}=gaze;
+   function atEye(part,scale,start=0){
+    return add(part,start,duration,eyeX-.06*scale,eyeY-.46*scale,scale);
    }
-   // rrBeam spans [-.86,.85]. Its leading edge reaches the target at 30%.
-   const start=.74,end=1.34,scale=(target-origin-.09)/1.71;
-   const beam=add("current-beam",start,end,target-.85*scale,y,scale);
-   Object.assign(beam.params,{beamWidth:.026,effectColor:"#c485ff"});
-   add("hit-flash",start+.3*(end-start),1.22,target,y,.39,.85);
+   atEye("arc-176-2",.48).params.phaseStart=.29;
+   if(key==="fear-art")atEye("undead-shape-eye",.4).params.gaze=1;
+   const core=atEye("arc-176-1",.52,.11);
+   core.params.phaseStart=.31;
+   core.endX+=.055;
   }else if(key==="banshee"||key==="banshee-art"){
    if(key==="banshee-art")add("undead-shape-wraith-face",0,1.8,-.77,-.40,.86,.95);
    for(const row of [374,375]){
@@ -510,7 +500,7 @@ return vec4(mix(shadow,uColor,.74*crack),openTime*sat(.86*crack+.92*pit+.73*haze
   });
  }
  // Same normalized clock for the silhouettes and both grasping arms.
- const gaze=Object.freeze({origin:-.66,target:.66});
+ const gaze=Object.freeze({origin:-.66,target:.66,eyeX:-.60,eyeY:.44});
  const pull={start:.51,end:.82,ground:-.55};
  const pullMotion=`
 if(p.y<0. || p.y>1.75 || abs(p.x)>1.)return vec4(0.);

@@ -100,8 +100,8 @@ const PhysicalUnitPreview=(()=>{
    const w=preview.width,h=preview.height,v=layout(w,h,unit.value,power.value),g=preview.getContext("2d");
    g.clearRect(0,0,w,h);
    const actual=fitTrialPreviewScale(p,v.effectScale,PhysicalCatalog),dw=w*actual,dh=h*actual;
-   let centerX=v.cx;
-   const draw=c=>g.drawImage(c,centerX-dw/2,(h-dh)/2,dw,dh);
+   let centerX=v.cx,centerY=v.cy;
+   const draw=c=>g.drawImage(c,centerX-dw/2,centerY-dh/2,dw,dh);
    if(points.pull){
     const duel=placement.value==="duel";
     const pair=duelLayout(w,h,v,points,p.size,actual);
@@ -119,9 +119,17 @@ const PhysicalUnitPreview=(()=>{
    }
    function drawUnits(){
     if(!visible.checked)return;
-    if(placement.value!=="duel"){silhouette(g,v.cx,v.cy,v.height);return;}
+    const duel=placement.value==="duel";
+    if(!duel&&points.eyeX==null){silhouette(g,v.cx,v.cy,v.height);return;}
     const pair=duelLayout(w,h,v,points,p.size,actual);
     silhouette(g,pair.attacker,pair.cy,pair.height);
+    if(points.eyeX!=null){
+     // Match the right-facing silhouette's eye regardless of effect zoom.
+     const span=Math.min(w,h)*.5*actual*p.size/100;
+     centerX=pair.attacker+.07*pair.height-span*points.eyeX;
+     centerY=pair.cy-.42*pair.height+span*points.eyeY;
+    }
+    if(!duel)return;
     if(points.centerOnTarget)centerX=pair.target;
     g.save();g.translate(pair.target,pair.cy);g.scale(-1,1);
     silhouette(g,0,0,pair.height);g.restore();
