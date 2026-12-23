@@ -65,7 +65,23 @@ function wraithShader(rig,mode){
   col=over(col,vec4(ghostRGB,spirit.a*born*(1.-smoothstep(.04,.40,fade))*veilOpacity));
  }`;
 }
-function createAtlas(key,uniform,rows,shader){
+function wispShader(rig,mode){
+ const flying=mode==="flight";
+ const origin=flying?rig.flightOrigin:rig.origin;
+ const radius=flying?rig.flightRadius:rig.radius;
+ return `{
+  vec2 localPoint=${flying?"a":"p"};
+  vec2 uv=(${vec(origin)}+vec2(localPoint.x,-localPoint.y)*${f(radius)})/${f(rig.cellSize)};
+  ${flying?`float wake=1.-smoothstep(.1,.68,uv.x);
+  uv.y+=wake*(.043*sin(uv.x*11.-q*24.)+.018*sin(uv.x*19.+q*21.));
+  uv.x+=wake*.025*sin(uv.y*13.+q*16.);`:""}
+  if(all(lessThan(abs(uv-.5),vec2(.5)))){
+   vec4 soul=texture2D(uWispParts,uv);
+   if(soul.a>.001)col=over(col,vec4(soul.rgb/soul.a,soul.a*born*(1.-smoothstep(.04,.40,fade))*.96));
+  }
+ }`;
+}
+function createAtlas(key,uniform,rows,shader,columns=2){
  const base=script?new URL("../../assets/effect-parts/"+key+"/",script):null;
  const marker="// @"+key+"-atlas-v1";
  const pattern=new RegExp(marker+"(?: ([a-z]+))?[\\s\\S]*?// @end-"+key+"-atlas","g");
@@ -77,9 +93,9 @@ function createAtlas(key,uniform,rows,shader){
   const image=new Image();
   image.src=new URL(rig.image,base).href;
   await image.decode();
-  if(image.naturalWidth!==rig.cellSize*2||image.naturalHeight!==rig.cellSize*rows)throw Error(key+"の画像寸法が不一致です");
+  if(image.naturalWidth!==rig.cellSize*columns||image.naturalHeight!==rig.cellSize*rows)throw Error(key+"の画像寸法が不一致です");
   const canvas=document.createElement("canvas");
-  canvas.width=rig.textureCell*2;canvas.height=rig.textureCell*rows;
+  canvas.width=rig.textureCell*columns;canvas.height=rig.textureCell*rows;
   const context=canvas.getContext("2d");
   context.imageSmoothingQuality="high";
   context.drawImage(image,0,0,canvas.width,canvas.height);
@@ -109,7 +125,8 @@ function createAtlas(key,uniform,rows,shader){
 }
 const skull=createAtlas("skull","uSkullParts",1,skullShader);
 const wraith=createAtlas("wraith","uWraithParts",2,wraithShader);
-const all=[skull,wraith];
+const wisp=createAtlas("wisp","uWispParts",1,wispShader,1);
+const all=[skull,wraith,wisp];
 function prepare(sources){
  return Promise.all(all.filter(a=>!sources||sources.some(a.uses)).map(a=>a.prepare()));
 }
@@ -126,6 +143,6 @@ function bind(gl,program,textures){
   gl.uniform1i(loc,unit);
  }
 }
-return {skull,wraith,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
+return {skull,wraith,wisp,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
 })();
 if(typeof module!=="undefined")module.exports=UndeadAtlas;

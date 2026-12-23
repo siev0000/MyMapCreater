@@ -1,0 +1,15 @@
+{
+  "image": "wisp.png",
+  "cellSize": 1254,
+  "textureCell": 768,
+  "origin": [
+    608,
+    603
+  ],
+  "radius": 710,
+  "flightOrigin": [
+    967,
+    600
+  ],
+  "flightRadius": 2400
+}

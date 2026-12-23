@@ -118,7 +118,7 @@ vec4 col=vec4(0.);
   return shape(key,name,"#9063cf","#fff1cb",description,params,
    pose+(key==="cranium"?"float gape=0.;\n":"")+skullOutline(key));
  }
- function wraithShape(mode,name,description){
+ function wraithShape(mode,name,description,atlas="wraith"){
   const all=mode==="whole";
   let fallback=wraithOutline.replace(/\bq\b/g,".42");
   if(mode==="face")fallback="a=(p-vec2(.08,.48))*.67;\n"+fallback;
@@ -133,14 +133,14 @@ vec4 col=vec4(0.);
     claw=min(claw,seg(palm,vec2(.03,k*.03),vec2(.19-.018*k*k,.07+.06*k))-.014);
    }
    col=vec4(uCore,.82*(1.-smoothstep(-.008,.01,claw)));`;
-  return shape(all?"wraith":"wraith-"+mode,name,"#56bde0","#ebfff8",description,[],`
+  return shape(all?atlas:"wraith-"+mode,name,"#56bde0","#ebfff8",description,[],`
 vec2 a=p*.37;
 float grain=fb(a*13.);
 float born=1.,fade=0.;
 vec4 col=vec4(0.);
-// @wraith-atlas-v1 ${mode}
+// @${atlas}-atlas-v1 ${mode}
 ${fallback}
-// @end-wraith-atlas
+// @end-${atlas}-atlas
 return col;`);
  }
  const shapes=[
@@ -148,6 +148,7 @@ return col;`);
   skullShape("cranium","頭蓋骨","上顎と上の歯を含む頭蓋骨。"),
   skullShape("jaw","下顎","頭蓋骨と同じ原点。顎の開きで回転。"),
   wraithShape("whole","死霊","顔・胴体・両手を組み合わせた死霊。"),
+  wraithShape("whole","死霊・怨火","叫ぶ顔が青紫の霊火へ溶ける一体。","wisp"),
   wraithShape("face","死霊の顔","フードと青白い顔。"),
   wraithShape("torso","死霊の胴体","左右の袖と霧状の裾。"),
   wraithShape("left","死霊の左手","死霊から見て左の手。"),
@@ -189,9 +190,7 @@ vec3 bone=mix(uColor*.30,uCore,light);
 float halo=.40*uGlow*exp(-max(0.,edge)*18.)*(1.-smoothstep(.08,.13,edge));
 return vec4(mix(uColor,bone,fill),sat(fill+halo));`)
  ];
- const entries=[
-  {key:"wraith",name:"怨霊飛翔",color:"#56bde0",core:"#ebfff8",duration:1.5,
-   note:"尾を引いて蛇行。胸元に吸い込まれ、霧散する。",body:`
+ function spiritFlight(atlas){return `
 // Local coordinates follow the head's path. The tail samples the same curve at
 // earlier positions so its tips follow the bends instead of swinging as a unit.
 float fly=sat(q/.70);
@@ -224,9 +223,9 @@ for(int i=0;i<5;i++){
 vec4 col=vec4(mix(uColor,uCore,sat(ribbons*.92)),born*sat(.53*sheet+ribbons*.86));
 float scale=swell*(1.-.84*smoothstep(.0,.46,fade));
 vec2 a=v/max(.1,scale);
-// @wraith-atlas-v1 flight
+// @${atlas}-atlas-v1 flight
 ${wraithOutline}
-// @end-wraith-atlas
+// @end-${atlas}-atlas
 // Wisps travel inward on contact, then disperse above the hit.
 float mist=0.;
 for(int i=0;i<13;i++){
@@ -237,7 +236,12 @@ for(int i=0;i<13;i++){
  vec2 r=(v-pos)/vec2(.018+.026*f,.028+.064*f);
  mist+=exp(-dot(r,r))*smoothstep(0.,.15,f)*(1.-smoothstep(.18,1.,f));
 }
-return over(col,vec4(mix(uColor,uCore,.45),sat(mist*.48)));`},
+return over(col,vec4(mix(uColor,uCore,.45),sat(mist*.48)));`;}
+ const entries=[
+  {key:"wraith",name:"怨霊飛翔",color:"#56bde0",core:"#ebfff8",duration:1.5,
+   note:"尾を引いて蛇行。胸元に吸い込まれ、霧散する。",body:spiritFlight("wraith")},
+  {key:"wisp",name:"怨霊飛翔・怨火",color:"#5351c8",core:"#a1fff4",duration:1.5,
+   note:"叫ぶ顔から青紫の霊火が尾を引き、蛇行して飛び込む。",body:spiritFlight("wisp")},
   {key:"skull",name:"骸骨飛翔（髑髏）",color:"#aa75f1",core:"#fff1cb",duration:1.25,
    note:"開いた顎で噛みつき、髑髏が破片となって散る。",body:`
 // Three-quarter profile. The mandible pivots under the cheekbone, with a

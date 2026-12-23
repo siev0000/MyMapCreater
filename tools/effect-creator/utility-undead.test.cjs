@@ -9,7 +9,7 @@ const html=fs.readFileSync(__dirname+"/index.html","utf8");
 assert.match(html,/src="utility-undead\.js\?v=/);
 assert.ok(html.indexOf('src="utility-undead.js')<html.indexOf('src="utility-catalog.js'));
 const shapes=C.definitions().filter(d=>d.category==="死霊");
-assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の手"]);
+assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊・怨火","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の手"]);
 for(const d of shapes){
  const c=C.create(1,"SIDE");
  c.parts=[C.instance(d.id,"shape",0,1)];
@@ -56,8 +56,18 @@ for(const source of [C.compile(ghost).source,U.get("utility-undead-wraith-v1").s
 ghost.parts.push(C.instance("undead-shape-skull","head",0,1));
 const mixed=atlas.replace(wraith.replace(C.compile(ghost).source,ghostRig),rig);
 assert.ok(mixed.includes("uSkullParts")&&mixed.includes("uWraithParts"));
+const {wisp}=require("./undead-atlas"),wispRig=require("../../assets/effect-parts/wisp/composition.json");
+const wispPNG=fs.readFileSync(__dirname+"/../../assets/effect-parts/wisp/"+wispRig.image);
+assert.deepEqual([wispPNG.readUInt32BE(16),wispPNG.readUInt32BE(20),wispPNG[25]],[wispRig.cellSize,wispRig.cellSize,6]);
+const singleWisp=C.create(1,"SIDE");
+singleWisp.parts=[C.instance("undead-shape-wisp","wisp",0,1)];
+for(const source of [C.compile(singleWisp).source,U.get("utility-undead-wisp-v1").source]){
+ const code=wisp.replace(source,wispRig);
+ assert.equal(code.match(/texture2D\(uWispParts/g)?.length,1);
+ assert.doesNotMatch(code,/NaN|undefined|@wisp-atlas|uWraithParts/);
+}
 const records=B.context({category:"undead",utility:catalog,utilityItem:"undead-skull"}).list("list");
-assert.equal(records.length,7);
+assert.equal(records.length,8);
 for(const kind of ["png","webp"]){
  const batch=B.prepare({records,attribute:"*",settings:{width:128,height:128,fps:12,columns:6,seed:42,shape:"fire"},kind,shader,engine,exporter,normalize,category:"undead"});
  for(const {project,r,source,a,file,error} of batch.jobs){
@@ -70,7 +80,7 @@ for(const kind of ["png","webp"]){
   assert.equal(project.color,r.color);
   assert.equal(project.core,r.core);
   assert.equal(project.shaderPresetId,r.id);
-  if(!["wraith","skull"].includes(r.key)){
+  if(!["wraith","wisp","skull"].includes(r.key)){
    assert.ok(!P.isPhysical(project));
    assert.ok(source.includes("void main()")&&!source.includes("undefined"));
    const parts=r.composition?.parts;
