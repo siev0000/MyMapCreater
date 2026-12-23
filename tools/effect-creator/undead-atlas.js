@@ -83,8 +83,8 @@ function wispShader(rig,mode){
 }
 // Reproject each phalanx between its joints. The palm stays in place.
 // End-on bones keep a rounded knuckle as their projected length approaches zero.
-const fingerGLSL=size=>`
-void boneSegment(inout vec4 dst,vec2 pos,vec2 a,vec2 b,vec2 start,vec2 end,float radius,float light,float tip){
+const fingerGLSL=(size,tiles,uniform,segment)=>`
+void ${segment}(inout vec4 dst,vec2 pos,vec2 a,vec2 b,vec2 start,vec2 end,float radius,float light,float tip){
  vec2 axis=end-start;
  float len=length(axis);
  vec2 u=len<.5?vec2(0.,-1.):axis/len;
@@ -97,12 +97,12 @@ void boneSegment(inout vec4 dst,vec2 pos,vec2 a,vec2 b,vec2 start,vec2 end,float
  if(length(vec2(cap,across))>radius)return;
  float inset=cap>0. && tip>.5?cap:-cap;
  vec2 pixel=mix(a,b,k)+inset*src+across*vec2(-src.y,src.x);
- vec4 c=texture2D(uBoneHand,pixel/${vec([size*3,size])});
+ vec4 c=texture2D(${uniform},pixel/${vec([size*tiles,size])});
  c.rgb*=light;
  dst=c+dst*(1.-c.a);
 }
 `;
-function fingers(digits){
+function fingers(digits,radii,segment){
  return digits.map((points,index)=>{
   const n=(points.length-1)/2,thumb=n===2;
   const lines=["{","float bend="+(thumb?"smoothstep(.16,1.,curl)":"curl")+";","vec2 j0="+vec(points[0])+";"];
@@ -114,20 +114,21 @@ function fingers(digits){
    lines.push("vec2 j"+i+"=mix("+vec(points[i])+","+vec(points[i+n])+",bend)+vec2("+f(bow)+","+f(lift)+")*(4.*bend*(1.-bend));");
   }
   for(let i=1;i<=n;i++){
-   const radius=thumb?55:index===3?41:[0,55,48,42][i];
-   lines.push("boneSegment(texel,pixel,"+vec(points[i-1])+","+vec(points[i])+",j"+(i-1)+",j"+i+","+f(radius)+",1.-bend*"+f(i===1?.28:i===2?.11:0)+","+(i===n?"1.":"0.")+");");
+   const radius=radii?.[index][i-1]??(thumb?55:index===3?41:[0,55,48,42][i]);
+   lines.push(segment+"(texel,pixel,"+vec(points[i-1])+","+vec(points[i])+",j"+(i-1)+",j"+i+","+f(radius)+",1.-bend*"+f(i===1?.28:i===2?.11:0)+","+(i===n?"1.":"0.")+");");
   }
   return lines.join("\n")+"\n}";
  }).join("\n");
 }
-function boneHandShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scapula,digits},mode){
+function handShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scapula,digits,radii},mode,uniform,segment,tiles){
+ const count=f(tiles);
  const arm=mode==="arm"||mode==="armgrip";
  const flex=mode==="grip"||mode==="armgrip";
  const delta=part=>vec(part.end.map((v,i)=>(v-part.start[i])/part.scale));
  const sample=(part,point,x)=>`{
   vec2 pixel=(${vec(part.start)}+${point}*${f(part.scale)})/${f(cellSize)};
   if(abs(pixel.x-${x})<.249 && abs(pixel.y-.5)<.499){
-   vec4 layer=texture2D(uBoneHand,vec2((1.+pixel.x)/3.,pixel.y));
+   vec4 layer=texture2D(${uniform},vec2((1.+pixel.x)/${count},pixel.y));
    limb=layer+limb*(1.-layer.a);
   }
  }`;
@@ -136,8 +137,8 @@ function boneHandShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scap
  float e=radians(elbow),w=radians(wristAngle);
  vec2 lowerPoint=mat2(cos(e),sin(e),-sin(e),cos(e))*(upperPoint-${delta(upper)});
  vec2 palmPoint=mat2(cos(w),sin(w),-sin(w),cos(w))*(lowerPoint-${delta(forearm)});
- vec2 blade=(${vec(scapula.socket)}+upperPoint*${f(scapula.scale)})/${f(cellSize)};
- if(all(lessThan(abs(blade-.5),vec2(.499))))limb=texture2D(uBoneHand,vec2((2.+blade.x)/3.,blade.y));
+ ${scapula?`vec2 blade=(${vec(scapula.socket)}+upperPoint*${f(scapula.scale)})/${f(cellSize)};
+ if(all(lessThan(abs(blade-.5),vec2(.499))))limb=texture2D(${uniform},vec2((2.+blade.x)/3.,blade.y));`:""}
  ${sample(upper,"upperPoint",".25")}
  ${sample(forearm,"lowerPoint",".75")}
  vec2 uv=(${vec(palm.start)}+vec2(palmPoint.x,-palmPoint.y)*${f(palm.scale)})/${f(cellSize)};`
@@ -155,27 +156,29 @@ function boneHandShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scap
  vec3 tint=uCore/vec3(1.,.941,.812);
  vec4 armColor=vec4(limb.rgb/max(.001,limb.a)*tint,limb.a);
  if(any(greaterThan(abs(uv-.5),vec2(.499))))return armColor;
- ${arm?"if(uv.y>.815)return armColor;":""}
+ ${arm&&scapula?"if(uv.y>.815)return armColor;":""}
  vec2 pixel=uv*${f(cellSize)};
- uv.x/=3.;
- vec4 texel=texture2D(uBoneHand,uv);
+ uv.x/=${count};
+ vec4 texel=texture2D(${uniform},uv);
  ${flex?`if(curl>.001){
   // Remove the extended fingers along the knuckles before layering bent bones.
-  float edgeY=502.+.12*abs(pixel.x-620.)+.72*max(0.,pixel.x-752.);
-  if(pixel.y<edgeY || (pixel.x<423. && pixel.x+pixel.y<1200.))texel=vec4(0.);
-  ${fingers(digits)}
+  ${scapula?`float edgeY=502.+.12*abs(pixel.x-620.)+.72*max(0.,pixel.x-752.);
+  if(pixel.y<edgeY || (pixel.x<423. && pixel.x+pixel.y<1200.))texel=vec4(0.);`:`
+  float edgeY=525.+.18*abs(pixel.x-634.)+.66*max(0.,pixel.x-746.);
+  if(pixel.y<edgeY || (pixel.x<335. && pixel.x+pixel.y<1100.))texel=vec4(0.);`}
+  ${fingers(digits,radii,segment)}
  }`:""}
  vec3 bone=texel.rgb/max(.001,texel.a);
  vec4 hand=vec4(bone*tint,texel.a);
- if(curl<.15 && uGlow>0. && texel.a<.99){
-  vec2 offset=vec2(.004,0.);
-  float halo=texture2D(uBoneHand,uv+offset).a+texture2D(uBoneHand,uv-offset).a
-            +texture2D(uBoneHand,uv+offset.yx*3.).a+texture2D(uBoneHand,uv-offset.yx*3.).a;
+ if(curl<.15 && uGlow>0. && texel.a<.99 && abs(uv.y-.5)<.487){
+  vec2 offset=vec2(.012/${count},0.);
+  float halo=texture2D(${uniform},uv+offset).a+texture2D(${uniform},uv-offset).a
+            +texture2D(${uniform},uv+offset.yx*${count}).a+texture2D(${uniform},uv-offset.yx*${count}).a;
   hand=over(vec4(uColor,sat(halo*.10*uGlow)*(1.-smoothstep(.0,.15,curl))),hand);
  }
  return over(armColor,hand);`;
 }
-function createAtlas(key,uniform,rows,shader,columns=2){
+function createAtlas(key,uniform,rows,shader,columns=2,segment=null){
  const base=script?new URL("../../assets/effect-parts/"+key+"/",script):null;
  const marker="// @"+key+"-atlas-v1";
  const pattern=new RegExp(marker+"(?: ([a-z]+))?[\\s\\S]*?// @end-"+key+"-atlas","g");
@@ -214,8 +217,10 @@ function createAtlas(key,uniform,rows,shader,columns=2){
   return texture;
  }
  function replace(code,config){
-  const result=code.replace(pattern,(_,mode)=>shader(config,mode));
-  const helpers=key==="bonehand"&&result.includes("boneSegment(")?fingerGLSL(config.cellSize):"";
+  const tiles=1+Number(!!config.armImage)+Number(!!config.scapulaImage);
+  if(!code.includes(marker))return code;
+  const result=code.replace(pattern,(_,mode)=>shader(config,mode,uniform,segment,tiles));
+  const helpers=segment&&result.includes(segment+"(")?fingerGLSL(config.cellSize,tiles,uniform,segment):"";
   return result===code?code:"uniform sampler2D "+uniform+";\n"+helpers+result;
  }
  return {uniform,prepare,uses:code=>code?.includes(marker),replace,upload,
@@ -224,8 +229,9 @@ function createAtlas(key,uniform,rows,shader,columns=2){
 const skull=createAtlas("skull","uSkullParts",1,skullShader);
 const wraith=createAtlas("wraith","uWraithParts",2,wraithShader);
 const wisp=createAtlas("wisp","uWispParts",1,wispShader,1);
-const boneHand=createAtlas("bonehand","uBoneHand",1,boneHandShader,1);
-const all=[skull,wraith,wisp,boneHand];
+const boneHand=createAtlas("bonehand","uBoneHand",1,handShader,1,"boneSegment");
+const ghoul=createAtlas("ghoul","uGhoulHand",1,handShader,1,"ghoulSegment");
+const all=[skull,wraith,wisp,boneHand,ghoul];
 function prepare(sources){
  return Promise.all(all.filter(a=>!sources||sources.some(a.uses)).map(a=>a.prepare()));
 }
@@ -242,6 +248,6 @@ function bind(gl,program,textures){
   gl.uniform1i(loc,unit);
  }
 }
-return {skull,wraith,wisp,boneHand,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
+return {skull,wraith,wisp,boneHand,ghoul,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
 })();
 if(typeof module!=="undefined")module.exports=UndeadAtlas;

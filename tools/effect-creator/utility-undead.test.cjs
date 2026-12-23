@@ -9,7 +9,7 @@ const html=fs.readFileSync(__dirname+"/index.html","utf8");
 assert.match(html,/src="utility-undead\.js\?v=/);
 assert.ok(html.indexOf('src="utility-undead.js')<html.indexOf('src="utility-catalog.js'));
 const shapes=C.definitions().filter(d=>d.category==="死霊");
-assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊・怨火","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の腕","骨の手"]);
+assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊・怨火","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の腕","骨の手","亡者の腕","亡者の手"]);
 for(const d of shapes){
  const c=C.create(1,"SIDE");
  c.parts=[C.instance(d.id,"shape",0,1)];
@@ -89,6 +89,21 @@ armPair.parts[1].params.grab=1;
 const armPairCode=boneHand.replace(C.compile(armPair).source,handRig);
 assert.equal(armPairCode.match(/void boneSegment/g)?.length,1);
 assert.doesNotMatch(armPairCode,/undefined|NaN/);
+const {ghoul}=require("./undead-atlas"),ghoulRig=require("../../assets/effect-parts/ghoul/composition.json");
+for(const file of [ghoulRig.image,ghoulRig.armImage]){
+ const png=fs.readFileSync(__dirname+"/../../assets/effect-parts/ghoul/"+file);
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[ghoulRig.cellSize,ghoulRig.cellSize,6]);
+}
+const ghoulPair=C.create(1,"SIDE");
+ghoulPair.parts=["arm","hand"].map(key=>C.instance("undead-shape-ghoul-"+key,"ghoul-"+key,0,1));
+ghoulPair.parts[0].params.grab=1;
+ghoulPair.parts[1].params.grip=.7;
+const ghoulCode=ghoul.replace(C.compile(ghoulPair).source,ghoulRig);
+assert.equal(ghoulCode.match(/ghoulSegment\(texel/g)?.length,28);
+assert.doesNotMatch(ghoulCode,/uBoneHand|vec2 blade|undefined|NaN|@ghoul-atlas/);
+ghoulPair.parts.push(...armPair.parts);
+const combined=ghoul.replace(boneHand.replace(C.compile(ghoulPair).source,handRig),ghoulRig);
+for(const fn of ["boneSegment","ghoulSegment"])assert.equal(combined.split("void "+fn+"(").length,2);
 const {wisp}=require("./undead-atlas"),wispRig=require("../../assets/effect-parts/wisp/composition.json");
 const wispPNG=fs.readFileSync(__dirname+"/../../assets/effect-parts/wisp/"+wispRig.image);
 assert.deepEqual([wispPNG.readUInt32BE(16),wispPNG.readUInt32BE(20),wispPNG[25]],[wispRig.cellSize,wispRig.cellSize,6]);
