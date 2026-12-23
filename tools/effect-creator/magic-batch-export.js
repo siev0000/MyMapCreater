@@ -165,7 +165,7 @@ const MagicBatchExport=(()=>{
    try{
     if(error)throw Error(error);
     if(!source)throw Error("GLSLがありません");
-    if(typeof SkullAtlas!=="undefined"&&SkullAtlas.uses(source))await SkullAtlas.prepare();
+    if(typeof UndeadAtlas!=="undefined")await UndeadAtlas.prepare([source]);
     renderer=shader.createRenderer(project,source);sheet=createCanvas();sheet.width=a.width;sheet.height=a.height;
     const ctx=sheet.getContext("2d");if(!ctx)throw Error("Canvas作成失敗");
     for(let i=0;i<a.frames;i++){

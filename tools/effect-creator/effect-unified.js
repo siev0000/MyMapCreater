@@ -129,7 +129,7 @@ const EffectUnified=(()=>{
 
   async function mount(){
    if(controller)return;
-   const [response]=await Promise.all([fetch("component-studio.html?v=skull-3"),SkullAtlas.prepare()]);
+   const [response]=await Promise.all([fetch("component-studio.html?v=wraith-1"),UndeadAtlas.prepare()]);
    if(!response.ok)throw Error("部品の読込失敗 ("+response.status+")");
    const doc=new DOMParser().parseFromString(await response.text(),"text/html");
    const layout=doc.querySelector(".layout"),original=doc.querySelector("style");

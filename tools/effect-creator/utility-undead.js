@@ -118,16 +118,40 @@ vec4 col=vec4(0.);
   return shape(key,name,"#9063cf","#fff1cb",description,params,
    pose+(key==="cranium"?"float gape=0.;\n":"")+skullOutline(key));
  }
- const shapes=[
-  skullShape("skull","骸骨","頭蓋骨と可動する下顎を合成。"),
-  skullShape("cranium","頭蓋骨","上顎と上の歯を含む頭蓋骨。"),
-  skullShape("jaw","下顎","頭蓋骨と同じ原点。顎の開きで回転。"),
-  shape("wraith","死霊","#56bde0","#ebfff8","怨霊の顔と半透明の外套。",[],`
+ function wraithShape(mode,name,description){
+  const all=mode==="whole";
+  let fallback=wraithOutline.replace(/\bq\b/g,".42");
+  if(mode==="face")fallback="a=(p-vec2(.08,.48))*.67;\n"+fallback;
+  if(mode==="torso")fallback=`float tBody=sat((.32-p.y)/1.21);
+   float width=.39*(1.-tBody)+.08;
+   float shroud=1.-smoothstep(.5,1.,abs(p.x+.28*tBody*tBody)/width);
+   col=vec4(uColor,.72*shroud*smoothstep(-.91,-.38,p.y)*(1.-smoothstep(.21,.48,p.y)));`;
+  if(mode==="left"||mode==="right")fallback=`vec2 palm=p-vec2(${mode==="left"?".61":"-.46"},.0);
+   float claw=length(palm)-.095;
+   for(int i=0;i<5;i++){
+    float k=float(i)-2.;
+    claw=min(claw,seg(palm,vec2(.03,k*.03),vec2(.19-.018*k*k,.07+.06*k))-.014);
+   }
+   col=vec4(uCore,.82*(1.-smoothstep(-.008,.01,claw)));`;
+  return shape(all?"wraith":"wraith-"+mode,name,"#56bde0","#ebfff8",description,[],`
 vec2 a=p*.37;
 float grain=fb(a*13.);
 float born=1.,fade=0.;
 vec4 col=vec4(0.);
-`+wraithOutline.replace(/\bq\b/g,".42")+"\nreturn col;"),
+// @wraith-atlas-v1 ${mode}
+${fallback}
+// @end-wraith-atlas
+return col;`);
+ }
+ const shapes=[
+  skullShape("skull","骸骨","頭蓋骨と可動する下顎を合成。"),
+  skullShape("cranium","頭蓋骨","上顎と上の歯を含む頭蓋骨。"),
+  skullShape("jaw","下顎","頭蓋骨と同じ原点。顎の開きで回転。"),
+  wraithShape("whole","死霊","顔・胴体・両手を組み合わせた死霊。"),
+  wraithShape("face","死霊の顔","フードと青白い顔。"),
+  wraithShape("torso","死霊の胴体","左右の袖と霧状の裾。"),
+  wraithShape("left","死霊の左手","死霊から見て左の手。"),
+  wraithShape("right","死霊の右手","死霊から見て右の手。"),
   shape("hand","骨の手","#846bbd","#fff0cf","手首から指先までの骨。",[
    {id:"spread",name:"指の広がり",default:1,min:.4,max:1.5,step:.05}
   ],`// Four splayed fingers and an opposed thumb. Keep gaps at the joints.
@@ -200,7 +224,9 @@ for(int i=0;i<5;i++){
 vec4 col=vec4(mix(uColor,uCore,sat(ribbons*.92)),born*sat(.53*sheet+ribbons*.86));
 float scale=swell*(1.-.84*smoothstep(.0,.46,fade));
 vec2 a=v/max(.1,scale);
+// @wraith-atlas-v1 flight
 ${wraithOutline}
+// @end-wraith-atlas
 // Wisps travel inward on contact, then disperse above the hit.
 float mist=0.;
 for(int i=0;i<13;i++){

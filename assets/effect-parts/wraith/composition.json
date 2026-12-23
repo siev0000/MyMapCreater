@@ -1,0 +1,15 @@
+{
+  "image": "wraith.png",
+  "cellSize": 627,
+  "textureCell": 512,
+  "origin": [350, 235],
+  "radius": 405,
+  "flightOrigin": [409, 26],
+  "flightRadius": 1390,
+  "parts": {
+    "torso": {"cell": 1, "pivot": [382, 85], "attach": [382, 85], "scale": 1, "degrees": 0},
+    "face": {"cell": 0, "pivot": [340, 440], "attach": [384, 85], "scale": 0.55, "degrees": -5},
+    "left": {"cell": 3, "pivot": [284, 397], "attach": [558, 240], "scale": 0.39, "degrees": 8},
+    "right": {"cell": 2, "pivot": [202, 366], "attach": [146, 243], "scale": 0.42, "degrees": 36}
+  }
+}

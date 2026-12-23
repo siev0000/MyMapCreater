@@ -9,7 +9,7 @@ const html=fs.readFileSync(__dirname+"/index.html","utf8");
 assert.match(html,/src="utility-undead\.js\?v=/);
 assert.ok(html.indexOf('src="utility-undead.js')<html.indexOf('src="utility-catalog.js'));
 const shapes=C.definitions().filter(d=>d.category==="死霊");
-assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","骨の手"]);
+assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の手"]);
 for(const d of shapes){
  const c=C.create(1,"SIDE");
  c.parts=[C.instance(d.id,"shape",0,1)];
@@ -18,22 +18,44 @@ for(const d of shapes){
  assert.doesNotMatch(source,/undefined|NaN|part_hit_|float flight=|float fly=/);
  assert.deepEqual(C.compile(JSON.parse(JSON.stringify(c))).source,source);
 }
-const atlas=require("./skull-atlas"),rig=require("../../assets/effect-parts/skull/composition.json");
+const {skull:atlas,wraith}=require("./undead-atlas"),rig=require("../../assets/effect-parts/skull/composition.json");
 const png=fs.readFileSync(__dirname+"/../../assets/effect-parts/skull/"+rig.image);
 assert.equal(png.readUInt32BE(16),rig.cellSize*2);
 assert.equal(png.readUInt32BE(20),rig.cellSize);
 assert.equal(png[25],6); // RGBA
 const pair=C.create(1,"SIDE");
 pair.parts=["jaw","cranium"].map(id=>C.instance("undead-shape-"+id,id,0,1));
-const atlasBody=atlas.shader(rig);
+
 for(const source of [C.compile(pair).source,U.get("utility-undead-skull-v1").source]){
- const imageSource=atlas.replace(source,atlasBody);
+ const imageSource=atlas.replace(source,rig);
  assert.equal((imageSource.match(/uniform sampler2D uSkullParts/g)||[]).length,1);
  assert.ok(imageSource.includes("texture2D(uSkullParts")&&!atlas.uses(imageSource));
  assert.ok(!imageSource.includes("undefined")&&!imageSource.includes("NaN"));
  assert.equal(atlas.fragment(source),source); // No texture available under Node.
 }
 assert.equal(atlas.uses(U.get("utility-undead-wraith-v1").source),false);
+const ghostRig=require("../../assets/effect-parts/wraith/composition.json");
+const ghostPNG=fs.readFileSync(__dirname+"/../../assets/effect-parts/wraith/"+ghostRig.image);
+assert.equal(ghostPNG.readUInt32BE(16),ghostRig.cellSize*2);
+assert.equal(ghostPNG.readUInt32BE(20),ghostRig.cellSize*2);
+assert.equal(ghostPNG[25],6);
+const ghost=C.create(1,"SIDE");
+for(const key of Object.keys(ghostRig.parts)){
+ const part=C.instance("undead-shape-wraith-"+key,key,0,1);
+ const single=C.create(1,"SIDE");single.parts=[part];
+ const code=wraith.replace(C.compile(single).source,ghostRig);
+ assert.equal((code.match(/texture2D\(uWraithParts/g)||[]).length,1);
+ ghost.parts.push(part);
+}
+for(const source of [C.compile(ghost).source,U.get("utility-undead-wraith-v1").source]){
+ const code=wraith.replace(source,ghostRig);
+ assert.equal((code.match(/uniform sampler2D uWraithParts/g)||[]).length,1);
+ assert.equal((code.match(/texture2D\(uWraithParts/g)||[]).length,4);
+ assert.doesNotMatch(code,/NaN|undefined|@wraith-atlas/);
+}
+ghost.parts.push(C.instance("undead-shape-skull","head",0,1));
+const mixed=atlas.replace(wraith.replace(C.compile(ghost).source,ghostRig),rig);
+assert.ok(mixed.includes("uSkullParts")&&mixed.includes("uWraithParts"));
 const records=B.context({category:"undead",utility:catalog,utilityItem:"undead-skull"}).list("list");
 assert.equal(records.length,7);
 for(const kind of ["png","webp"]){

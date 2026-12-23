@@ -747,4 +747,4 @@ return {resumeLibrary,openUndead,setActive(value){active=!!value;syncThrustProfi
 }
 return {setup};
 })();
-if(typeof document!=="undefined"&&document.getElementById("studio-tab-magic"))SkullAtlas.prepare().then(()=>ComponentStudio.setup(document));
+if(typeof document!=="undefined"&&document.getElementById("studio-tab-magic"))UndeadAtlas.prepare().then(()=>ComponentStudio.setup(document));

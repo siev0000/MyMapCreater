@@ -38,7 +38,7 @@ async function shader(p){
   const canvas=document.createElement("canvas");canvas.width=p.width;canvas.height=p.height;
   return {canvas,info:"未制作・参照人影のみ",render(){},dispose(){}};
  }
- if(typeof SkullAtlas!=="undefined"&&p.shaderLayers?.some(l=>SkullAtlas.uses(l.code)))await SkullAtlas.prepare();
+ if(typeof UndeadAtlas!=="undefined"&&p.shaderLayers?.length)await UndeadAtlas.prepare(p.shaderLayers.map(l=>l.code));
  if(p.shaderLayers?.length)return ShaderStudio.createRenderer(p,frag);
  const canvas=document.createElement("canvas");canvas.width=p.width;canvas.height=p.height;
  const opts={alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true,antialias:false};
