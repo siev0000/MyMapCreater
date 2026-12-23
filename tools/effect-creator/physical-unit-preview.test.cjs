@@ -81,4 +81,26 @@ for(const id of ["utility-undead-wraith-v1","utility-undead-skull-v1","utility-p
  assert.equal(view.exportProject(p),null);
  view.dispose();
 }
+for(const suffix of ["","-ghoul","-spectral"]){
+ const p={engine:"shader",shaderPresetId:"utility-undead-pull"+suffix+"-v1",size:88,duration:3,shaderLayers:[{start:0,end:1,visible:true}]};
+ elements.physicalUnitVisible.checked=true;
+ elements.physicalUnitLayout.value="duel";
+ const offsets=[];
+ ctx.clip=()=>draws.push("clip");
+ ctx.rect=()=>{};
+ ctx.translate=(x,y)=>{if(draws.at(-1)==="clip"&&y)offsets.push(y);};
+ view.activate(p);
+ for(const time of [1.5,2,2.6,0]){
+  assert.equal(view.compose(adapter,p,time),true);
+  assert.deepEqual(draws.splice(0),["person","clip","mirror","person","image"]);
+ }
+ assert.ok(offsets[0]<offsets[1]&&offsets[1]<offsets[2]);
+ assert.equal(offsets[0],offsets[3]);
+ p.shaderLayers[0].visible=false;
+ view.compose(adapter,p,2.6);
+ assert.equal(offsets.at(-1),offsets[0]);
+ draws.length=0;
+ assert.equal(view.exportProject(p),null);
+ view.dispose();
+}
 console.log("duel preview and raw range checks passed");

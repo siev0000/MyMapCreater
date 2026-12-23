@@ -13,7 +13,7 @@ for(const a of reactions)for(const strength of P.strengths){
  assert.ok(r.source.includes("void main()")&&!r.source.includes("undefined"));
 }
 let n=0;for(const a of P.attacks)for(const h of P.hits)for(const s of P.strengths)for(let count=1;count<=4;count++){const r=P.build({attack:a.id,hit:h.id,strength:s.id,count});assert.deepEqual(P.fromId(r.id),r.options);assert.ok(r.source.includes("void main()"));assert.ok(r.source.length<=100000);assert.ok(r.duration<=5);assert.ok(!r.source.includes("undefined"));n++;}
-assert.equal(P.attacks.length,131);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);
+assert.equal(P.attacks.length,140);assert.equal(P.build({attack:"slash",count:4}).composition.parts.filter(p=>p.partId==="attackfx-melee-slash-slash").length,4);assert.equal(P.build({attack:"hit-only"}).composition.parts[0].partId,"hit-flash");assert.equal(P.build({attack:"cross"}).composition.parts.length,2);
 assert.deepEqual(C.definitions().filter(d=>d.id.startsWith("attackfx-")).map(d=>d.id).sort(),
  ["profile","spiral-lunge","split-wake"].map(id=>"attackfx-melee-thrust-ii-trial-"+id));
 console.log(n+" physical configurations generated");
@@ -44,10 +44,15 @@ for(const a of impacts)for(const strength of P.strengths)for(let count=1;count<=
 
 for(const a of P.attacks.filter(a=>a.id!=="hit-only"&&!P.brushRecipePlan({attack:a.id})&&!P.thrustRecipePlan({attack:a.id})))for(const strength of P.strengths)for(let count=2;count<=4;count++){
  const r=P.build({attack:a.id,count,strength:strength.id,hit:"flash"}),n=r.options.count,ps=r.composition.parts;
- assert.equal(ps.length,n*(a.id==='blunt-crater'?3:2));
+ assert.equal(ps.length,n*(a.imageBase||a.id==='blunt-crater'?3:2));
  const points=new Set();
  for(let i=0;i<n;i++){
-  const p=ps[i],h=ps[n+i],v=P.comboPlacement(a,n,i,strength.scale);
+  const stride=a.imageBase?2:1,p=ps[stride*i],h=ps[stride*n+i],v=P.comboPlacement(a,n,i,strength.scale);
+  if(a.imageBase){
+   const image=ps[stride*i+1];
+   assert.equal(image.partId,"attackfx-"+a.id);
+   for(const key of ["start","end","x","y","scale","rotation"])assert.equal(image[key],p[key]);
+  }
   assert.ok(v&&Math.abs(p.x-v.x)<.001&&Math.abs(p.y-v.y)<.001);
   assert.ok(Math.abs(h.x-v.targetX)<.001&&Math.abs(h.y-v.targetY)<.001);
   assert.ok(Math.abs(h.start-p.start-a.duration*v.approach)<.002);
@@ -71,7 +76,7 @@ assert.equal(P.attacks.find(a=>a.id==="wing").name,"翼の横薙ぎ");assert.equ
 
 for(const [id,x,y,approach] of [["tail-sweep",.62,-.25,.67],["wing",.62,0,.64],["wing-flap",.65,-.19,.78]]){const a=P.attacks.find(a=>a.id===id),v=P.comboPlacement(a,1,0,1);assert.ok(Math.abs(v.targetX-x)<.001&&Math.abs(v.targetY-y)<.001&&Math.abs(v.approach-approach)<.001);}
 
-assert.equal(P.attacks.filter(a=>a.category==='触手攻撃').length,12);
+assert.equal(P.attacks.filter(a=>a.category==='触手攻撃').length,13);
 
 // Revised dash impacts use unit-centered transforms and representative contact anchors.
 for(const id of ["dash-blunt-flash","dash-blunt-spiral"])for(const s of P.strengths)for(let count=1;count<=4;count++){

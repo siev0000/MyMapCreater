@@ -287,6 +287,8 @@ for(int i=0;i<13;i++){
  mist+=exp(-dot(r,r))*smoothstep(0.,.15,f)*(1.-smoothstep(.18,1.,f));
 }
 return over(col,vec4(mix(uColor,uCore,.45),sat(mist*.48)));`;}
+ shapes.push(shape("eye","魔眼","#913be0","#b9fff7","まぶたと虹彩。",[],
+  "// @beast-atlas-v1 eye\nreturn vec4(0.);\n// @end-beast-atlas\n"));
  const entries=[
   {key:"wraith",name:"怨霊飛翔",color:"#56bde0",core:"#ebfff8",duration:1.5,
    note:"尾を引いて蛇行。胸元に吸い込まれ、霧散する。",body:spiritFlight("wraith")},
@@ -349,10 +351,18 @@ if(breakTime>0.){
 if(piece<.5)return col;
 ${skullOutline()}`}
  ];
+ const skullBase=entries.find(e=>e.key==="skull");
+ entries.push({...skullBase,key:"skull-pack",name:"髑髏の群れ",duration:2,
+  note:"上下から飛び込む髑髏に続き、大きな髑髏が正面から噛みつく。",
+  params:[{id:"lane",name:"出発位置の高さ",min:-.55,max:.55,step:.01,default:0}],
+  body:"p.y-=lane*(1.-smoothstep(.12,.66,q));\n"+skullBase.body});
  // Standalone skills reuse the registered magic, impact and aura sources.
  const skills=[
+  ["summoning","死霊召喚",2.8,"#6954cb","#affff9","召喚陣から死霊が浮かび上がる。"],
+  ["fear-art","恐怖の視線・魔眼",1.6,"#a878ff","#fff2ff","虹彩のある魔眼から恐怖の光を放つ。"],
   ["fear","恐怖の視線",1.6,"#a878ff","#fff2ff","暗い靄の中で魔眼が開き、瞳から紫の光が走る。"],
   ["banshee","バンシーの絶叫",1.8,"#bcbaff","#e2ffff","絶叫の細波を太い音圧波が追い、余韻が震える。"],
+  ["banshee-art","バンシーの絶叫・死霊",1.8,"#bcbaff","#e2ffff","死霊の口から二段の音圧波を放つ。"],
   ["ruin","破滅の一撃",1.5,"#be266c","#ffe5cf","闇の中に混沌槌が落ち、衝撃と亀裂が広がる。"],
   ["empower","強化",2,"#83dfff","#fffbd4","力場のオーラが立ち上がり、安定した脈動に変わる。"],
   ["frenzy","狂乱",2,"#ff275c","#ffd4b9","赤黒い混沌のオーラが不規則に明滅しながら加速する。"]
@@ -380,15 +390,24 @@ ${skullOutline()}`}
    c.parts.push(Object.assign(p,{x,endX:x,y,endY:y,scale,opacity}));
    return p;
   }
-  if(key==="fear"){
+  if(key==="summoning"){
+   add("gacha-ring",0,duration,0,-.14,1.14);
+   const ghost=add("undead-shape-wraith",.39,duration,0,-.26,.77);
+   ghost.endY=.23;ghost.arc=.11;
+  }else if(key==="fear"||key==="fear-art"){
    add("ld-390-1",0,duration,0,.04,.94,.82);
    add("arc-176-3",.02,.57,0,.03,.94);
    for(const part of ["arc-176-2","arc-176-1"]){
     const eye=add(part,.08,duration,-.084,-.56,1.4);
     eye.params.phaseStart=.18;
    }
+   if(key==="fear-art"){
+    const eye=add("undead-shape-eye",0,duration,0,-.54,.89);
+    eye.x=eye.endX=-.053;
+   }
    add("hit-flash",.91,1.22,0,.084,.43,.8);
-  }else if(key==="banshee"){
+  }else if(key==="banshee"||key==="banshee-art"){
+   if(key==="banshee-art")add("undead-shape-wraith-face",0,1.8,-.77,-.40,.86,.95);
    for(const row of [374,375]){
     const delay=row===374?0:.24;
     const sound=C.soundSample({row,attribute:"音",name,duration:duration-delay,loop:false});
@@ -481,9 +500,74 @@ return vec4(mix(shadow,uColor,.74*crack),openTime*sat(.86*crack+.92*pit+.73*haze
     source,composition,definitions:C.referencedDefinitions(c)});
   });
  }
+ // Same normalized clock for the silhouettes and both grasping arms.
+ const pull={start:.51,end:.82,ground:-.55};
+ const pullMotion=`
+if(p.y<0. || p.y>1.75 || abs(p.x)>1.)return vec4(0.);
+float riseAmount=smoothstep(.06+delay,.32+delay,q);
+float closeHand=smoothstep(.28+delay,.43+delay,q);
+float sink=smoothstep(${pull.start},${pull.end},q);
+float tension=sin(52.*q)*closeHand*(1.-sink);
+float elbow=mix(-14.,22.,closeHand)+3.*tension+5.*sink;
+float wristAngle=mix(9.,27.,closeHand)+4.*tension;
+float grip=.96*closeHand;
+float spread=1.25-.38*closeHand;
+float grab=0.;
+p.y+=1.12-riseAmount*1.39+sink*1.12+.31*smoothstep(.73,.85,q)-.018*tension;
+if(p.y>1.08)return vec4(0.);
+`;
+ function underworld(id,[type,label,part]){
+  const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect-components.js");
+  const base=shapes.find(d=>d.id==="undead-shape-"+part);
+  const duration=3,name="冥府への誘い・"+label;
+  const arm={...base,id:"undead-pull-"+part,name,duration,params:[
+   {id:"delay",name:"出現のずれ",default:0,min:0,max:.08,step:.01}
+  ],body:pullMotion+base.body};
+  const ground={...base,id:"undead-pull-rift",name:"冥府の裂け目",duration,params:[],body:fissure};
+  return C.withDefinitions([arm,ground],()=>{
+   const c=C.create(duration,"SIDE");c.name=name;c.loop=false;
+   for(const side of [-1,1]){
+    const p=C.instance(arm.id,side<0?"left":"right",0,duration);
+    p.x=p.endX=.345*side;p.y=p.endY=pull.ground;
+    p.scale=side<0?.84:.78;p.flipX=side>0;p.params.delay=side<0?0:.045;
+    c.parts.push(p);
+   }
+   const r=C.instance(ground.id,"rift",0,duration);
+   r.y=r.endY=pull.ground;r.scale=1.65;c.parts.push(r);
+   const {source,composition}=C.compile(c);
+   return Object.freeze({id,key:type.replace("hands","pull"),name,category:"undead",duration,loop:false,
+    note:"左右の腕が対象を掴み、地割れの中に引きずり込む。",color:base.color,core:base.core,
+    source,composition,definitions:C.referencedDefinitions(c)});
+  });
+ }
+ function embrace(id,[type,label,part]){
+  const C=typeof EffectComponents!=="undefined"?EffectComponents:require("./effect-components.js");
+  const duration=2.5,name="死者の抱擁・"+label;
+  const base=shapes.find(d=>d.id==="undead-shape-"+part);
+  const arm={...base,id:"undead-embrace-"+part,name,duration,params:[],body:`
+float extend=smoothstep(.02,.38,q)*(1.-smoothstep(.74,.99,q));
+float grip=smoothstep(.29,.46,q)*(1.-smoothstep(.65,.8,q));
+float elbow=7.+16.*grip,wristAngle=-12.+31.*grip,spread=1.24-.5*grip,grab=0.;
+p=vec2(-p.y,p.x+1.91-2.49*extend);
+`+base.body};
+  return C.withDefinitions([arm],()=>{
+   const c=C.create(duration,"SIDE");c.name=name;c.loop=false;
+   for(const side of [-1,1]){
+    const p=C.instance(arm.id,side<0?"left":"right",side<0?0:.12,side<0?2.38:duration);
+    p.x=p.endX=side*.67;p.y=p.endY=-side*.073;p.flipX=side>0;p.flipY=side>0;p.scale=.53;
+    c.parts.push(p);
+   }
+   const {source,composition}=C.compile(c);
+   return Object.freeze({id,key:type.replace("hands","embrace"),name,category:"undead",duration,loop:false,note:"両側から伸びた腕が対象を抱え込み、手を離す。",color:base.color,core:base.core,source,composition,definitions:C.referencedDefinitions(c)});
+  });
+ }
  const cache=new Map();
  function get(id){
   if(cache.has(id))return cache.get(id);
+  const embraceKind=handKinds.find(([key])=>id==="utility-undead-"+key.replace("hands","embrace")+"-v1");
+  if(embraceKind){const record=embrace(id,embraceKind);cache.set(id,record);return record;}
+  const pullKind=handKinds.find(([key])=>id==="utility-undead-"+key.replace("hands","pull")+"-v1");
+  if(pullKind){const record=underworld(id,pullKind);cache.set(id,record);return record;}
   const hands=handKinds.find(([key])=>id==="utility-undead-"+key+"-v1");
   if(hands){const record=deadHands(id,hands);cache.set(id,record);return record;}
   const skill=skills.find(([key])=>id==="utility-undead-"+key+"-v1");
@@ -502,7 +586,14 @@ return vec4(mix(shadow,uColor,.74*crack),openTime*sat(.86*crack+.92*pit+.73*haze
     Object.assign(h,{x:.72,y:.085,endX:.72,endY:.085,scale,opacity});
     c.parts.push(h);
    };
-   if(key==="swarm"){
+   if(key==="skull-pack"){
+    for(const [start,scale,lane] of [[0,.73,.48],[.34,.78,-.47],[.75,1,0]]){
+     const p=C.instance(definition.id,"p"+c.parts.length,start,start+1.25);
+     p.params.lane=lane;p.scale=scale;p.x=p.endX=.72*(1-scale);
+     c.parts.push(p);
+     impact("hit-flash",start+.825,start+1.025,.44*scale,.7);
+    }
+   }else if(key==="swarm"){
     // Stagger both launch and arrival. The final, largest spirit overtakes the fading trails.
     for(const [start,end,arch,weave,mass] of [
      [0,1.45,.43,.35,.57],[.14,1.63,-.46,2.48,.63],
@@ -531,6 +622,6 @@ return vec4(mix(shadow,uColor,.74*crack),openTime*sat(.86*crack+.92*pit+.73*haze
   cache.set(id,record);
   return record;
  }
- return Object.freeze({get,sizeLimit,shapes,category});
+ return Object.freeze({get,sizeLimit,shapes,category,pull});
 })();
 if(typeof module!=="undefined")module.exports=UtilityUndead;

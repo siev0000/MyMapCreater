@@ -9,7 +9,7 @@ const html=fs.readFileSync(__dirname+"/index.html","utf8");
 assert.match(html,/src="utility-undead\.js\?v=/);
 assert.ok(html.indexOf('src="utility-undead.js')<html.indexOf('src="utility-catalog.js'));
 const shapes=C.definitions().filter(d=>d.category==="死霊");
-assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊・怨火","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の腕","骨の手","亡者の腕","亡者の手","霊体の腕","霊体の手"]);
+assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊・怨火","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の腕","骨の手","亡者の腕","亡者の手","霊体の腕","霊体の手","魔眼"]);
 for(const d of shapes){
  const c=C.create(1,"SIDE");
  c.parts=[C.instance(d.id,"shape",0,1)];
@@ -129,7 +129,7 @@ for(const source of [C.compile(singleWisp).source,U.get("utility-undead-wisp-v1"
  assert.doesNotMatch(code,/NaN|undefined|@wisp-atlas|uWraithParts/);
 }
 const records=B.context({category:"undead",utility:catalog,utilityItem:"undead-skull"}).list("list");
-assert.equal(records.length,12);
+assert.equal(records.length,22);
 const hands=B.context({category:"undead",utility:catalog,utilityItem:"undead-hands"}).list("item").map(e=>e.resolve());
 assert.deepEqual(hands.map(r=>r.name),["死者の手・骨","死者の手・亡者","死者の手・霊体"]);
 for(const [i,r] of hands.entries()){
@@ -155,7 +155,16 @@ for(const kind of ["png","webp"]){
   assert.equal(project.color,r.color);
   assert.equal(project.core,r.core);
   assert.equal(project.shaderPresetId,r.id);
-  if(!["wraith","wisp","swarm","skull"].includes(r.key)){
+  if(r.key.startsWith("pull")){
+   assert.ok(P.isPhysical(project));
+   const {pull}=P.anchors(project);
+   assert.equal(P.pullDepth(0,r.duration,pull),0);
+   assert.equal(P.pullDepth(r.duration,r.duration,pull),1);
+   assert.ok(Math.abs(P.pullDepth(r.duration*.665,r.duration,pull)-.5)<1e-5);
+   assert.equal(r.composition.parts.filter(p=>p.partId.startsWith("undead-pull-")&&p.partId!=="undead-pull-rift").length,2);
+   continue;
+  }
+  if(!["wraith","wisp","swarm","skull","skull-pack"].includes(r.key)){
    assert.ok(!P.isPhysical(project));
    assert.ok(source.includes("void main()")&&!source.includes("undefined"));
    const parts=r.composition?.parts;
@@ -172,11 +181,11 @@ for(const kind of ["png","webp"]){
   const anchor=P.anchors(project);
   const hits=r.composition.parts.filter(p=>p.partId==="hit-flash");
   const souls=r.composition.parts.filter(p=>p.partId==="undead-"+r.key);
-  assert.equal(souls.length,r.key==="swarm"?5:1);
+  assert.equal(souls.length,r.key==="swarm"?5:r.key==="skull-pack"?3:1);
   assert.equal(hits.length,souls.length);
   for(const [i,soul] of souls.entries()){
    assert.equal(hits[i].x,anchor.target);
-   assert.ok(Math.abs((hits[i].start-soul.start)/(soul.end-soul.start)-(skull?.66:.70))<1e-6);
+   assert.ok(Math.abs((hits[i].start-soul.start)/(soul.end-soul.start)-(r.key.startsWith("skull")?.66:.70))<1e-6);
    if(i)assert.ok(hits[i].start>hits[i-1].start);
   }
   if(r.key==="swarm"){
@@ -189,7 +198,7 @@ for(const kind of ["png","webp"]){
   assert.equal(P.fitTrialPreviewScale({...project,size:150},2.25),1);
   const plain=C.withDefinitions(r.definitions,()=>C.compile(r.composition));
   assert.deepEqual(plain.composition,r.composition);
-  assert.ok(source.includes("part_undead_"+r.key+"_v1"));
+  assert.ok(source.includes("part_undead_"+r.key.replaceAll("-","_")+"_v1"));
   assert.ok(source.includes("/* undead-fit */"));
   assert.equal(r.composition.parts.some(p=>p.partId==="hit-dust"),skull);
  }

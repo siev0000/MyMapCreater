@@ -199,7 +199,7 @@ function createAtlas(key,uniform,rows,shader,columns=2,segment=null){
    const image=new Image();
    image.src=new URL(name,base).href;
    await image.decode();
-   if(image.naturalWidth!==rig.cellSize*columns||image.naturalHeight!==rig.cellSize*rows)throw Error(key+"の画像寸法が不一致です");
+   if(image.naturalWidth!==(rig.width??rig.cellSize*columns)||image.naturalHeight!==(rig.height??rig.cellSize*rows))throw Error(key+"の画像寸法が不一致です");
    return image;
   }));
   const canvas=document.createElement("canvas"),width=rig.textureCell*columns;
@@ -228,7 +228,7 @@ function createAtlas(key,uniform,rows,shader,columns=2,segment=null){
   const tiles=1+Number(!!config.armImage)+Number(!!config.scapulaImage);
   if(!code.includes(marker))return code;
   const result=code.replace(pattern,(_,mode)=>shader(config,mode,uniform,segment,tiles));
-  const helpers=segment&&result.includes(segment+"(")?fingerGLSL(config.cellSize,tiles,uniform,segment):"";
+  const helpers=config.tiles?illustrated.helpers(config,uniform):segment&&result.includes(segment+"(")?fingerGLSL(config.cellSize,tiles,uniform,segment):"";
   return result===code?code:"uniform sampler2D "+uniform+";\n"+helpers+result;
  }
  return {uniform,prepare,uses:code=>code?.includes(marker),replace,upload,
@@ -240,7 +240,10 @@ const wisp=createAtlas("wisp","uWispParts",1,wispShader,1);
 const boneHand=createAtlas("bonehand","uBoneHand",1,handShader,1,"boneSegment");
 const ghoul=createAtlas("ghoul","uGhoulHand",1,handShader,1,"ghoulSegment");
 const spectral=createAtlas("spectral","uSpectralHand",1,handShader,1,"spectralSegment");
-const all=[skull,wraith,wisp,boneHand,ghoul,spectral];
+const illustrated=typeof IllustratedEffects!=="undefined"?IllustratedEffects:typeof module!=="undefined"?require("./illustrated-effects.js"):null;
+const beast=createAtlas("beast","uBeast",3,illustrated?.paint,3);
+const flora=createAtlas("flora","uFlora",3,illustrated?.paint,3);
+const all=[skull,wraith,wisp,boneHand,ghoul,spectral,beast,flora];
 function prepare(sources){
  return Promise.all(all.filter(a=>!sources||sources.some(a.uses)).map(a=>a.prepare()));
 }
@@ -257,6 +260,6 @@ function bind(gl,program,textures){
   gl.uniform1i(loc,unit);
  }
 }
-return {skull,wraith,wisp,boneHand,ghoul,spectral,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
+return {skull,wraith,wisp,boneHand,ghoul,spectral,beast,flora,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
 })();
 if(typeof module!=="undefined")module.exports=UndeadAtlas;

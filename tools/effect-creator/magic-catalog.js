@@ -12389,6 +12389,8 @@ vec4 effect(vec2 p,float t,float q){
 }
 
 function resolvedCode(r){return sources[r.id]||rawCode(r);}
+const illustrated=typeof IllustratedEffects!=="undefined"?IllustratedEffects:typeof module!=="undefined"?require("./illustrated-effects.js"):null;
+illustrated?.addMagic(records,sources,resolvedCode,rows);
 return {records,rows,sources,code:resolvedCode,activationSource};
 })();
 if(typeof module!=='undefined')module.exports=MagicCatalog;

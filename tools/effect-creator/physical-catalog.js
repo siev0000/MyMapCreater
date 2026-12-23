@@ -340,6 +340,7 @@ function meleeBasePlacement(a,count,i,scale){
  return {rotation,scale,x,y,targetX:x+scale*(cx*Math.cos(rad)-cy*Math.sin(rad)),targetY:y+scale*(cx*Math.sin(rad)+cy*Math.cos(rad)),approach};
 }
 function comboPlacement(a,count,i,scale){
+ if(a.imageBase)return comboPlacement(find(attacks,a.imageBase),count,i,scale);
  if(a.category==='攻撃者の反動'){
   const [x,y]=C.get(a.part+'-1',1).origin;
   const [dx,dy]=impactPatterns[count][i];
@@ -756,6 +757,11 @@ const elementalAttacks=C.elementalBreathSeries.flatMap(s=>[
 ]);
 const elementalVariants=[{...elementalAttacks.find(a=>a.id==="breath-thunder"),id:"breath-thunder-lightning",name:"雷・稲妻型",variant:"lightning"}];
 const elementalChoices=elementalAttacks.flatMap(a=>a.id==="breath-thunder"?[...elementalVariants,a]:[a]);
+const artwork={fang:"fang",claw:"claw","claw-heavy":"heavy","claw-combo":"combo",wing:"wing","wing-flap":"flap",tail:"tail","tail-sweep":"sweep","tentacle-bind":"bind"};
+for(const original of [...attacks]){
+ if(!Object.hasOwn(artwork,original.id))continue;
+ attacks.splice(attacks.indexOf(original)+1,0,{...original,id:original.id+"-art",name:original.name+"（画像版）",imageBase:original.id});
+}
 const allAttacks=attacks.concat(elementalChoices);
 // Retired slash trials stay addressable by their original IDs for saved projects.
 // Only approved brush, its current derivatives and dash flash are offered for new work.
@@ -804,13 +810,19 @@ function fromId(id){if(typeof id!=="string")return null;const v2=id.match(/^phys
 const depthParts={spin:{part:"melee-slash-spin",split(body,side){const key="float env=smoothstep(0.,.045,h)*(1.-smoothstep(.72,1.,h));";if(!body.includes(key))throw Error("spin depth anchor missing");const mask=side==="back"?"(1.-step(0.,sin(ang)))":"step(0.,sin(ang))";return body.replace(key,key+"env*="+mask+";").replace("birth=max(birth,root);",side==="back"?"birth=max(birth,0.);":"birth=max(birth,root);");}}};
 function depthMode(id){return depthParts[id]||brushRecipes[id]?.spin?"both":"front";}
 function build(raw={},side="combined"){if(isThrustII(raw.attack)&&find(attacks,raw.attack))return buildThrustRecipe(raw);if(brushRecipes[raw.attack])return buildBrushRecipe(raw,side);const ea=find(elementalChoices,raw.attack);if(ea)return elementalBuild(elementalOptions(raw,ea),ea);
- const o=options(raw),original=find(attacks,o.attack),a=original.id==="fang"?{...original,part:"fang-side-interlock"}:meleeBase[original.id]?{...original,part:meleeBase[original.id].part}:original,h=find(hits,o.hit),s=find(strengths,o.strength),parts=[],old=a.part.startsWith("physical-"),step=a.id.startsWith("dash-")?a.duration*.22:a.category==="打撃"?.22:a.category==="射撃"?.14:.18;
+ const o=options(raw),choice=find(attacks,o.attack),original=choice.imageBase?find(attacks,choice.imageBase):choice,a=original.id==="fang"?{...original,part:"fang-side-interlock"}:meleeBase[original.id]?{...original,part:meleeBase[original.id].part}:original,h=find(hits,o.hit),s=find(strengths,o.strength),parts=[],old=a.part.startsWith("physical-"),step=a.id.startsWith("dash-")?a.duration*.22:a.category==="打撃"?.22:a.category==="射撃"?.14:.18;
  // Only stage the additional parts referenced by this attack, not the entire catalog.
  const needed=new Set([a.part==="none"||old?"":"attackfx-"+a.part]);
  if(["heavy-impact","piercing-impact","spatial-hit","spatial-smash","spatial-pierce","spatial-pop","spatial-flare","spatial-star","spatial-blunt","spatial-crush","spatial-rift","spatial-stab","spatial-hole","spatial-grand","spatial-layer"].includes(h.id))needed.add("attackfx-hit-"+h.id);
  if(a.id==="blunt-crater"&&h.id!=="none")needed.add("attackfx-ground-crater");
  const depth=depthParts[a.id],split=depth&&["back","front","hit"].includes(side);
  const defs=definitions.filter(d=>needed.has(d.id)).map(d=>split&&side!=="hit"&&d.id==="attackfx-"+depth.part?{...d,body:depth.split(d.body,side)}:d);
+ if(choice.imageBase){
+  const mode=artwork[choice.imageBase];
+  defs.push({id:"attackfx-"+choice.id,version:1,name:choice.name,category:"物理攻撃・追加",view:"SIDE",duration:a.duration,
+   description:"攻撃に同期する画像部品",dependencies:["fire-common@1"],params:[],
+   body:"if(q<=0.||q>=1.)return vec4(0.);\n// @beast-atlas-v1 "+mode+"\nreturn vec4(0.);\n// @end-beast-atlas\n"});
+ }
  return C.withDefinitions(defs,()=>{
   let duration=.2;
   const ms=v=>Math.round(v*1000)/1000;
@@ -822,6 +834,12 @@ function build(raw={},side="combined"){if(isThrustII(raw.attack)&&find(attacks,r
     const placement=comboPlacement(a,o.count,i,s.scale);
     add(part,begin,begin+d,placement?placement.rotation:a.id==="cross"?(i===0?-38:52):a.rotation,placement?.scale??s.scale*(a.id==="wave-large"?1.24:1),placement?.x??0,placement?.y??0,placement?.opacity??1);
     if(placement?.flipY)parts[parts.length-1].flipY=true;
+    if(choice.imageBase){
+     const moving=parts[parts.length-1];
+     if(a.id==="fang"||a.id==="tentacle-bind")moving.opacity*=.12;
+     add("attackfx-"+choice.id,begin,begin+d,moving.rotation,moving.scale,moving.x,moving.y,.94);
+     if(moving.flipY)parts[parts.length-1].flipY=true;
+    }
    }
   }
   if(h.id!=="none"){const special=["heavy-impact","piercing-impact","spatial-hit","spatial-smash","spatial-pierce","spatial-pop","spatial-flare","spatial-star","spatial-blunt","spatial-crush","spatial-rift","spatial-stab","spatial-hole","spatial-grand","spatial-layer"].includes(h.id),part=special?"attackfx-hit-"+h.id:"hit-"+h.id,d=C.get(part,1);for(let i=0;i<o.count;i++){
@@ -831,7 +849,7 @@ function build(raw={},side="combined"){if(isThrustII(raw.attack)&&find(attacks,r
   }}
   if((a.id==="bomb"||a.id==="shot-blast")&&h.id==="none"){for(let i=0;i<o.count;i++){const placement=comboPlacement(a,o.count,i,s.scale),begin=i*step+a.duration*(placement?.approach??.8),x=placement?.targetX??.5,y=placement?.targetY??0;add("hit-ring",begin,begin+.40,0,s.scale,x,y);add("hit-dust",begin,begin+.65,0,s.scale,x,y);}}
   if(a.id==="blunt-crater"&&h.id!=="none"){for(let i=0;i<o.count;i++){const pos=comboPlacement(a,o.count,i,s.scale),begin=i*step+a.duration*pos.approach;add("attackfx-ground-crater",begin,begin+.72,0,s.scale*.82,pos.targetX,0);}}
-  const name=a.name+(o.count>1?"・"+o.count+"連撃":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
+  const name=choice.name+(o.count>1?"・"+o.count+"連撃":"")+(h.id!=="none"?"＋"+h.name:"")+(s.id!=="normal"?"（"+s.name+"）":"");
   const c=C.create(duration,"SIDE");c.name=name;c.parts=split?parts.filter(p=>side==="hit"?p.partId!=="attackfx-"+depth.part:p.partId==="attackfx-"+depth.part):parts;const compiled=C.compile(c);
   const fitLimit=sweptTrialFitLimit(o);
   const source=fitLimit===null?compiled.source:compiled.source.replace("p/=max(.1,uSize);","p/=max(.1,min(uSize,"+fl(fitLimit)+"));/* swept-trial-fit */");
