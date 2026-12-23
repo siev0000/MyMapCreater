@@ -1302,7 +1302,12 @@ function validate(c){
   if(typeof p.enabled!=="boolean")throw Error("表示設定が不正");
   if(!p.params||typeof p.params!=="object"||Array.isArray(p.params))throw Error("パラメータが不正");
   const params={};for(const k of Object.keys(p.params))if(!d.params.some(a=>a.id===k)&&!(k==="vertices"&&p.version===1&&Object.hasOwn(profilePrefixes,d.id)))throw Error("未定義パラメータ: "+k);
-  for(const a of d.params)params[a.id]=parameterValue(a,p.params[a.id]);
+  // Previously saved skeleton parts have no finger bend or grab animation.
+  const legacyHand=p.version===1&&(d.id==="undead-shape-arm"||d.id==="undead-shape-hand");
+  for(const a of d.params){
+   const missing=legacyHand&&(a.id==="grip"||a.id==="grab")&&!Object.hasOwn(p.params,a.id);
+   params[a.id]=parameterValue(a,missing?a.default:p.params[a.id]);
+  }
   if(p.params.vertices!==undefined&&Object.hasOwn(profilePrefixes,d.id)&&p.version===1){
    if(!Array.isArray(p.params.vertices)||p.params.vertices.length)mesh.resolve(d.id,{...params,vertices:p.params.vertices});
    if(p.params.vertices.length)params.vertices=p.params.vertices.map(row=>row.slice());

@@ -81,13 +81,53 @@ function wispShader(rig,mode){
   }
  }`;
 }
-function boneHandShader({origin,radius,cellSize,shoulder,upper,forearm,palm},mode){
- const arm=mode==="arm";
+// Reproject each phalanx between its joints. The palm stays in place.
+// End-on bones keep a rounded knuckle as their projected length approaches zero.
+const fingerGLSL=size=>`
+void boneSegment(inout vec4 dst,vec2 pos,vec2 a,vec2 b,vec2 start,vec2 end,float radius,float light,float tip){
+ vec2 axis=end-start;
+ float len=length(axis);
+ vec2 u=len<.5?vec2(0.,-1.):axis/len;
+ vec2 d=pos-start;
+ float along=dot(d,u),across=dot(d,vec2(-u.y,u.x));
+ if(abs(across)>radius||along< -radius||along>len+radius)return;
+ vec2 src=normalize(b-a);
+ float k=clamp(along/max(len,.5),0.,1.);
+ float cap=along-clamp(along,0.,len);
+ if(length(vec2(cap,across))>radius)return;
+ float inset=cap>0. && tip>.5?cap:-cap;
+ vec2 pixel=mix(a,b,k)+inset*src+across*vec2(-src.y,src.x);
+ vec4 c=texture2D(uBoneHand,pixel/${vec([size*3,size])});
+ c.rgb*=light;
+ dst=c+dst*(1.-c.a);
+}
+`;
+function fingers(digits){
+ return digits.map((points,index)=>{
+  const n=(points.length-1)/2,thumb=n===2;
+  const lines=["{","float bend="+(thumb?"smoothstep(.16,1.,curl)":"curl")+";","vec2 j0="+vec(points[0])+";"];
+  for(let i=1;i<=n;i++){
+   // digits contains open joint positions followed by the bent endpoints.
+   // The fingertips travel inwards in an arc before settling against the palm.
+   const bow=thumb?[0,-22,12][i]:[0,6,35,53][i];
+   const lift=thumb?[0,-21,-115][i]:[0,-26,-45,-19][i];
+   lines.push("vec2 j"+i+"=mix("+vec(points[i])+","+vec(points[i+n])+",bend)+vec2("+f(bow)+","+f(lift)+")*(4.*bend*(1.-bend));");
+  }
+  for(let i=1;i<=n;i++){
+   const radius=thumb?55:index===3?41:[0,55,48,42][i];
+   lines.push("boneSegment(texel,pixel,"+vec(points[i-1])+","+vec(points[i])+",j"+(i-1)+",j"+i+","+f(radius)+",1.-bend*"+f(i===1?.28:i===2?.11:0)+","+(i===n?"1.":"0.")+");");
+  }
+  return lines.join("\n")+"\n}";
+ }).join("\n");
+}
+function boneHandShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scapula,digits},mode){
+ const arm=mode==="arm"||mode==="armgrip";
+ const flex=mode==="grip"||mode==="armgrip";
  const delta=part=>vec(part.end.map((v,i)=>(v-part.start[i])/part.scale));
  const sample=(part,point,x)=>`{
   vec2 pixel=(${vec(part.start)}+${point}*${f(part.scale)})/${f(cellSize)};
   if(abs(pixel.x-${x})<.249 && abs(pixel.y-.5)<.499){
-   vec4 layer=texture2D(uBoneHand,vec2(.5+.5*pixel.x,pixel.y));
+   vec4 layer=texture2D(uBoneHand,vec2((1.+pixel.x)/3.,pixel.y));
    limb=layer+limb*(1.-layer.a);
   }
  }`;
@@ -96,6 +136,8 @@ function boneHandShader({origin,radius,cellSize,shoulder,upper,forearm,palm},mod
  float e=radians(elbow),w=radians(wristAngle);
  vec2 lowerPoint=mat2(cos(e),sin(e),-sin(e),cos(e))*(upperPoint-${delta(upper)});
  vec2 palmPoint=mat2(cos(w),sin(w),-sin(w),cos(w))*(lowerPoint-${delta(forearm)});
+ vec2 blade=(${vec(scapula.socket)}+upperPoint*${f(scapula.scale)})/${f(cellSize)};
+ if(all(lessThan(abs(blade-.5),vec2(.499))))limb=texture2D(uBoneHand,vec2((2.+blade.x)/3.,blade.y));
  ${sample(upper,"upperPoint",".25")}
  ${sample(forearm,"lowerPoint",".75")}
  vec2 uv=(${vec(palm.start)}+vec2(palmPoint.x,-palmPoint.y)*${f(palm.scale)})/${f(cellSize)};`
@@ -104,24 +146,32 @@ function boneHandShader({origin,radius,cellSize,shoulder,upper,forearm,palm},mod
  return `
  vec4 limb=vec4(0.);
  ${pose}
+ float curl=${flex?"max(grip,grab*smoothstep(.12,.48,q)*(1.-smoothstep(.73,.97,q)))":"0."};
  float thumb=1.-smoothstep(.24,.35,uv.x);
  float fan=1.-smoothstep(.06,.44,uv.y);
  float reach=max(fan,thumb*.55*(1.-smoothstep(.46,.68,uv.y)));
  float side=smoothstep(.025,.14,abs(uv.x-.5))*sign(uv.x-.5);
- uv.x-=(clamp(spread,.4,1.5)-1.)*reach*side*.118;
+ uv.x-=(clamp(spread,.4,1.5)-1.)*reach*side*.118*(1.-curl);
  vec3 tint=uCore/vec3(1.,.941,.812);
  vec4 armColor=vec4(limb.rgb/max(.001,limb.a)*tint,limb.a);
  if(any(greaterThan(abs(uv-.5),vec2(.499))))return armColor;
  ${arm?"if(uv.y>.815)return armColor;":""}
- uv.x*=.5;
+ vec2 pixel=uv*${f(cellSize)};
+ uv.x/=3.;
  vec4 texel=texture2D(uBoneHand,uv);
+ ${flex?`if(curl>.001){
+  // Remove the extended fingers along the knuckles before layering bent bones.
+  float edgeY=502.+.12*abs(pixel.x-620.)+.72*max(0.,pixel.x-752.);
+  if(pixel.y<edgeY || (pixel.x<423. && pixel.x+pixel.y<1200.))texel=vec4(0.);
+  ${fingers(digits)}
+ }`:""}
  vec3 bone=texel.rgb/max(.001,texel.a);
  vec4 hand=vec4(bone*tint,texel.a);
- if(uGlow>0. && texel.a<.99){
-  vec2 offset=vec2(.006,0.);
+ if(curl<.15 && uGlow>0. && texel.a<.99){
+  vec2 offset=vec2(.004,0.);
   float halo=texture2D(uBoneHand,uv+offset).a+texture2D(uBoneHand,uv-offset).a
-            +texture2D(uBoneHand,uv+offset.yx*2.).a+texture2D(uBoneHand,uv-offset.yx*2.).a;
-  hand=over(vec4(uColor,sat(halo*.10*uGlow)),hand);
+            +texture2D(uBoneHand,uv+offset.yx*3.).a+texture2D(uBoneHand,uv-offset.yx*3.).a;
+  hand=over(vec4(uColor,sat(halo*.10*uGlow)*(1.-smoothstep(.0,.15,curl))),hand);
  }
  return over(armColor,hand);`;
 }
@@ -134,7 +184,7 @@ function createAtlas(key,uniform,rows,shader,columns=2){
   const res=await fetch(new URL("composition.json",base));
   if(!res.ok)throw Error("composition.json: "+res.status);
   rig=await res.json();
-  const images=await Promise.all([rig.image,rig.armImage].filter(Boolean).map(async name=>{
+  const images=await Promise.all([rig.image,rig.armImage,rig.scapulaImage].filter(Boolean).map(async name=>{
    const image=new Image();
    image.src=new URL(name,base).href;
    await image.decode();
@@ -165,7 +215,8 @@ function createAtlas(key,uniform,rows,shader,columns=2){
  }
  function replace(code,config){
   const result=code.replace(pattern,(_,mode)=>shader(config,mode));
-  return result===code?code:"uniform sampler2D "+uniform+";\n"+result;
+  const helpers=key==="bonehand"&&result.includes("boneSegment(")?fingerGLSL(config.cellSize):"";
+  return result===code?code:"uniform sampler2D "+uniform+";\n"+helpers+result;
  }
  return {uniform,prepare,uses:code=>code?.includes(marker),replace,upload,
   fragment:code=>bitmap&&code.includes(marker)?replace(code,rig):code};
