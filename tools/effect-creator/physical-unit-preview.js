@@ -1,6 +1,7 @@
 /* Physical reference silhouette: preview only. Never draw into the renderer/export canvas. */
 const PhysicalUnitPreview=(()=>{
  const clamp=(v,lo,hi,def)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def;};
+ const isBanshee=id=>/^utility-undead-banshee(?:-art)?-v1$/.test(id);
  const isEmbrace=id=>/^utility-undead-embrace(?:-ghoul|-spectral)?-v1$/.test(id);
  const isPull=id=>/^utility-undead-pull(?:-ghoul|-spectral)?-v1$/.test(id);
  function pullDepth(time,duration,motion){
@@ -16,7 +17,7 @@ const PhysicalUnitPreview=(()=>{
   if(p?.engine!=="shader")return false;
   const id=p.shaderPresetId||"";
   return /^physical-v1_/.test(id)&&!!PhysicalCatalog.fromId(id)||
-   /^shooting-trial_/.test(id)||isUndead(id)||isPull(id)||isEmbrace(id);
+   /^shooting-trial_/.test(id)||isUndead(id)||isPull(id)||isEmbrace(id)||isBanshee(id);
  }
  // Read contact coordinates once on activation. Never attach synthetic hits to the project.
  function anchors(p,catalog){
@@ -25,6 +26,8 @@ const PhysicalUnitPreview=(()=>{
    // Falling shots use a ground contact at (.26, -.80) in shooting-trial.js.
    return id.split("_")[2]==="fall" ? {origin:-.8,target:.26,groundY:-.8} : {origin:-.8,target:.8};
   }
+  // Match the centre line of sound-pulse (rrWave).
+  if(isBanshee(id))return {origin:-.73,target:.79};
   if(isEmbrace(id))return {origin:-.96,target:.22,centerOnTarget:true};
   if(isPull(id)){
    const {pull}=typeof UtilityUndead!=="undefined"?UtilityUndead:require("./utility-undead.js");

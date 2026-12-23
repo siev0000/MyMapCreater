@@ -64,7 +64,11 @@ const canvas={width:128,height:128,getContext:()=>ctx};
 global.document={getElementById:id=>elements[id]??={value:"100",checked:true,addEventListener(){}},createElement:()=>({...canvas})};
 const view=P.setup({preview:canvas,refresh(){}});
 const adapter={canvas:{width:128,height:128}};
-for(const id of ["utility-undead-wraith-v1","utility-undead-skull-v1","utility-pending-undead-wraith","utility-pending-undead-skull",catalog.idFor({attack:"blunt"}),"shooting-trial_bullet_direct_stop_none_normal_1"]){
+const screams=["utility-undead-banshee-v1","utility-undead-banshee-art-v1"];
+for(const shaderPresetId of screams){
+ assert.deepEqual(P.anchors({shaderPresetId},catalog),{origin:-.73,target:.79});
+}
+for(const id of [...screams,"utility-undead-wraith-v1","utility-undead-skull-v1","utility-pending-undead-wraith","utility-pending-undead-skull",catalog.idFor({attack:"blunt"}),"shooting-trial_bullet_direct_stop_none_normal_1"]){
  const p={engine:"shader",shaderPresetId:id,size:88};
  elements.physicalUnitVisible.checked=true;
  elements.physicalUnitLayout.value="duel";
