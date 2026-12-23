@@ -287,8 +287,8 @@ for(int i=0;i<13;i++){
  mist+=exp(-dot(r,r))*smoothstep(0.,.15,f)*(1.-smoothstep(.18,1.,f));
 }
 return over(col,vec4(mix(uColor,uCore,.45),sat(mist*.48)));`;}
- shapes.push(shape("eye","魔眼","#913be0","#b9fff7","まぶたと虹彩。",[],
-  "// @beast-atlas-v1 eye\nreturn vec4(0.);\n// @end-beast-atlas\n"));
+ shapes.push(shape("eye","魔眼","#913be0","#b9fff7","まぶたと虹彩。",[{id:"gaze",name:"視線の向き",default:0,min:-1,max:1,step:.05}],
+  "// @beast-atlas-v1 gaze\nreturn vec4(0.);\n// @end-beast-atlas\n"));
  const entries=[
   {key:"wraith",name:"怨霊飛翔",color:"#56bde0",core:"#ebfff8",duration:1.5,
    note:"尾を引いて蛇行。胸元に吸い込まれ、霧散する。",body:spiritFlight("wraith")},
@@ -395,17 +395,26 @@ ${skullOutline()}`}
    const ghost=add("undead-shape-wraith",.39,duration,0,-.26,.77);
    ghost.endY=.23;ghost.arc=.11;
   }else if(key==="fear"||key==="fear-art"){
-   add("ld-390-1",0,duration,0,.04,.94,.82);
-   add("arc-176-3",.02,.57,0,.03,.94);
-   for(const part of ["arc-176-2","arc-176-1"]){
-    const eye=add(part,.08,duration,-.084,-.56,1.4);
-    eye.params.phaseStart=.18;
-   }
+   const {origin,target}=gaze,y=.19;
+   add("ld-390-1",.83,duration,target,.02,.49,.82);
+   add("arc-176-3",.02,.57,origin,y-.012,.6);
+   // The eye in arc-176 and the atlas is centred at (.06,.46).
+   const outline=add("arc-176-2",.08,duration,origin-.06,y-.46);
+   outline.params.phaseStart=.18;
+   const core=add("arc-176-1",.25,.97,origin-.06*.66,y-.46*.66,.66);
+   core.params.phaseStart=.34;
+   core.endX+=.09;
+   // Hold the pupil on the target while the beam fades.
+   add("arc-176-1",core.end,duration,core.endX,core.y,core.scale).params.phaseStart=.9;
    if(key==="fear-art"){
-    const eye=add("undead-shape-eye",0,duration,0,-.54,.89);
-    eye.x=eye.endX=-.053;
+    const eye=add("undead-shape-eye",0,duration,origin-.06*.8,y-.46*.8,.8);
+    eye.params.gaze=1;
    }
-   add("hit-flash",.91,1.22,0,.084,.43,.8);
+   // rrBeam spans [-.86,.85]. Its leading edge reaches the target at 30%.
+   const start=.74,end=1.34,scale=(target-origin-.09)/1.71;
+   const beam=add("current-beam",start,end,target-.85*scale,y,scale);
+   Object.assign(beam.params,{beamWidth:.026,effectColor:"#c485ff"});
+   add("hit-flash",start+.3*(end-start),1.22,target,y,.39,.85);
   }else if(key==="banshee"||key==="banshee-art"){
    if(key==="banshee-art")add("undead-shape-wraith-face",0,1.8,-.77,-.40,.86,.95);
    for(const row of [374,375]){
@@ -501,6 +510,7 @@ return vec4(mix(shadow,uColor,.74*crack),openTime*sat(.86*crack+.92*pit+.73*haze
   });
  }
  // Same normalized clock for the silhouettes and both grasping arms.
+ const gaze=Object.freeze({origin:-.66,target:.66});
  const pull={start:.51,end:.82,ground:-.55};
  const pullMotion=`
 if(p.y<0. || p.y>1.75 || abs(p.x)>1.)return vec4(0.);
@@ -622,6 +632,6 @@ p=vec2(-p.y,p.x+1.91-2.49*extend);
   cache.set(id,record);
   return record;
  }
- return Object.freeze({get,sizeLimit,shapes,category,pull});
+ return Object.freeze({get,sizeLimit,shapes,category,pull,gaze});
 })();
 if(typeof module!=="undefined")module.exports=UtilityUndead;

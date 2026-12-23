@@ -26,6 +26,13 @@ vec4 ${key}Over(vec4 a,vec4 b){
   crown.rgb+=vec3(.12,.105,.01)*(1.+sin(10.*t));
   vec4 w=floraOver(trunk,crown);`;
  }
+ function eyeBody(offset){return `float opening=smoothstep(.13,.36,q)*(1.-smoothstep(.83,1.,q));
+ vec2 d=p-vec2(.06,.46);
+ d.y/=max(.025,opening);
+ vec4 iris=beastTile(1.,d-vec2(${offset},0.),vec2(.183),0.);
+ vec4 eye=beastOver(beastTile(0.,d,vec2(.69,.53),0.),iris);
+ eye.a*=opening;
+ return eye;`;}
  const art={
   thorn:`vec2 tipArt=a+(b-a)*(1.+.40*hard);
  vec4 spike=floraTile(0.,p-mix(a,tipArt,.5),vec2(.26*u,1.46*length(tipArt-a)),atan(a.x-tipArt.x,tipArt.y-a.y+.00001));`,
@@ -51,13 +58,8 @@ vec4 ${key}Over(vec4 a,vec4 b){
  rear.a*=wrap;
  return beastOver(rear,front);`,
 
-  eye:`float opening=smoothstep(.13,.36,q)*(1.-smoothstep(.83,1.,q));
- vec2 d=p-vec2(.06,.46);
- d.y/=max(.025,opening);
- vec4 iris=beastTile(1.,d-vec2(.02*sin(q*7.),0.),vec2(.183),0.);
- vec4 eye=beastOver(beastTile(0.,d,vec2(.69,.53),0.),iris);
- eye.a*=opening;
- return eye;`,
+  eye:eyeBody(".02*sin(q*7.)"),
+  gaze:eyeBody(".12*gaze*smoothstep(.24,.44,q)"),
   prism:`vec4 iris=beastTile(1.,p-vec2(-.56,.06),vec2(.36),q*.35);
  iris.a*=smoothstep(.04,.25,q)*(1.-smoothstep(.7,1.,q));
  return iris;`,

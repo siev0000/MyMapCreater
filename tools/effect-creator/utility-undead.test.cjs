@@ -165,10 +165,21 @@ for(const kind of ["png","webp"]){
    continue;
   }
   if(!["wraith","wisp","swarm","skull","skull-pack"].includes(r.key)){
-   assert.ok(!P.isPhysical(project));
+   assert.equal(P.isPhysical(project),/^(embrace|fear|banshee)(-|$)/.test(r.key));
    assert.ok(source.includes("void main()")&&!source.includes("undefined"));
    const parts=r.composition?.parts;
-   if(r.key==="fear")assert.ok(parts.some(p=>p.partId==="arc-176-2"));
+   if(r.key==="fear"||r.key==="fear-art"){
+    const {origin,target}=P.anchors(project);
+    const part=id=>parts.find(p=>p.partId===id);
+    const beam=part("current-beam"),hit=part("hit-flash");
+    assert.ok(origin<0&&target>0);
+    assert.ok(Math.abs(part("arc-176-2").x+.06-origin)<1e-6);
+    assert.ok(part("arc-176-1").endX>part("arc-176-1").x);
+    assert.ok(Math.abs(beam.x+.85*beam.scale-target)<1e-6);
+    assert.equal(hit.x,target);
+    assert.ok(Math.abs(hit.start-(beam.start+.3*(beam.end-beam.start)))<.001);
+    if(r.key==="fear-art")assert.equal(part("undead-shape-eye").params.gaze,1);
+   }
    if(r.key==="banshee")assert.equal(parts.filter(p=>p.partId==="sound-pulse").length,2);
    if(r.key==="ruin"){
     const crack=parts.find(p=>p.partId==="arc-530-3"),hit=parts.find(p=>p.partId==="physical-blunt-1");
