@@ -1,50 +1,84 @@
 /* Side-view undead attacks. Resolve lazily after the shared effect library loads. */
 const UtilityUndead=(()=>{
  const sizeLimit=.94;
- const skullOutline=`float aa=clamp(1.25/(max(1.,min(uResolution.x,uResolution.y))*radius*max(.1,uSize)),.009,.12);
-float dome=length((a-vec2(-.135,.15))/vec2(.91,.84))-1.;
-float brow=length((a-vec2(.41,.095))/vec2(.479,.56))-1.;
-float cheek=length((a-vec2(.18,-.25))/vec2(.566,.24))-1.;
-float muzzle=length((a-vec2(.51,-.365))/vec2(.32,.196))-1.;
-float bone=min(min(dome,brow),min(cheek,muzzle));
-// Inverse rotation about the jaw joint.
-vec2 joint=vec2(-.35,-.265);
+ const skullOutline=`// Three-quarter skull, lit from the upper left. Distances are in head radii.
+float aa=clamp(1.45/(max(1.,min(uResolution.x,uResolution.y))*radius*max(.1,uSize)),.008,.086);
+if(abs(a.x)>1.55||a.y>1.52||a.y< -2.)return col;
+
+// The vault ends above the teeth. The cut below the zygomatic arch leaves
+// daylight between the ramus and the upper jaw even when the mouth closes.
+vec2 vaultUV=(a-vec2(-.115,.286))/vec2(.895,.747);
+float vault=(length(vaultUV)-1.)*.78;
+vault=max(vault,-a.y-.22+.16*a.x);
+float temple=length((a-vec2(-.45,-.176))/vec2(.204,.207));
+vault=max(vault,(1.-temple)*.19);
+float forehead=(length((a-vec2(.37,.281))/vec2(.51,.489))-1.)*.48;
+float facePlate=(length((a-vec2(.309,.032))/vec2(.568,.405))-1.)*.47;
+float arch=seg(a,vec2(-.615,-.087),vec2(-.232,-.211))-.078;
+float cheek=(length((a-vec2(-.16,-.191))/vec2(.246,.151))-1.)*.16;
+float farCheek=(length((a-vec2(.715,-.171))/vec2(.163,.136))-1.)*.14;
+float zygoma=min(arch,min(cheek,farCheek));
+float upper=max(abs(a.x-.335)-(.382+.36*(a.y+.445)),abs(a.y+.315)-.136);
+float skull=min(min(vault,forehead),min(facePlate,min(zygoma,upper)));
+
+// Inverse rotation around the condyle keeps the entire lower row rigid.
+vec2 joint=vec2(-.477,-.183);
 float jaw=.74*gape;
 vec2 b=mat2(cos(jaw),sin(jaw),-sin(jaw),cos(jaw))*(a-joint)+joint;
-float hinge=seg(b,joint,vec2(-.20,-.69))-.090;
-float jawline=seg(b,vec2(-.20,-.69),vec2(.63,-.835))-.113;
-float chin=length((b-vec2(.64,-.78))/vec2(.19,.14))-1.;
-float mandible=min(min(hinge,jawline),chin*.14);
-float teeth=9.;
-for(int i=0;i<4;i++){
- float k=float(i),x=.235+.16*k;
- float row=-.50-.006*k;
- float tooth=seg(a,vec2(x,row+.054),vec2(x+.02,row-.075))-.066;
- float lower=seg(b,vec2(x,-.758),vec2(x+.016,-.696))-.061;
- teeth=min(teeth,min(tooth,lower));
-}
-float shape=min(bone,min(mandible,teeth));
+float ramus=seg(b,joint,vec2(-.331,-.697))-.094;
+float angleBone=seg(b,vec2(-.331,-.697),vec2(.198,-.872))-.105;
+float chin=(length((b-vec2(.449,-.823))/vec2(.302,.158))-1.)*.17;
+float gum=seg(b,vec2(-.043,-.739),vec2(.631,-.734))-.072;
+float mandible=min(min(ramus,angleBone),min(chin,gum));
+
+// Six separately beveled crowns per row, with longer canines.
+vec2 rowX=vec2(a.x,b.x+.026);
+vec2 toothIndex=clamp(floor((rowX+.066)/.133),0.,5.);
+vec2 toothOffset=rowX-toothIndex*.133;
+vec2 canine=1.-step(.5,abs(toothIndex-vec2(1.,4.)));
+vec2 curve=.005*(toothIndex-2.5)*(toothIndex-2.5);
+vec2 localY=vec2(-a.y-.398,b.y+.724)+curve*.36;
+vec2 height=vec2(.155,.135)+canine*vec2(.033,.013);
+vec2 toothDist=max(abs(toothOffset)-(.055-.009*canine),max(-localY,localY-height));
+toothDist=max(toothDist,abs(toothOffset)*.65+localY-height-.018);
+float teeth=min(toothDist.x,toothDist.y);
+float shape=min(skull,min(mandible,teeth));
 float solid=1.-smoothstep(-aa,aa,shape);
+
+// The medial rims lean inward. The far socket is foreshortened.
+vec2 nearUV=a-vec2(-.026,.078);
+vec2 farUV=a-vec2(.61,.091);
+nearUV.y+=.245*nearUV.x;
+farUV.y-=.27*farUV.x;
+nearUV/=vec2(.298,.246);
+farUV/=vec2(.177,.207);
+vec2 n2=nearUV*nearUV,f2=farUV*farUV;
+float socket=dot(n2,n2)+1.23*n2.x*n2.y;
+float farEye=dot(f2,f2)+1.32*f2.x*f2.y;
+float orbit=min((socket-1.)*.063,(farEye-1.)*.046);
+float bridge=a.x-.353+.085*(a.y+.22);
+float nose=max(abs(bridge)-.069+.38*(a.y+.204),abs(a.y+.201)-.137);
+nose=max(nose,-a.y-.34+.065*exp(-abs(bridge)*38.));
+float holes=1.-smoothstep(-aa,aa,min(orbit,nose));
+float rim=exp(-abs(orbit-.038)*22.);
+float suture=min(seg(a,vec2(-.39,.99),vec2(-.28,.71)),min(seg(a,vec2(-.28,.71),vec2(-.404,.645)),seg(a,vec2(-.404,.645),vec2(-.32,.455))));
+float crack=(1.-smoothstep(.006,.023+aa*.36,suture))*smoothstep(.0,.13,-skull);
+float shade=sat(.84+.19*a.y-.115*a.x-.31*dot(vaultUV,vaultUV));
+shade=mix(shade,.76+.16*a.y,1.-smoothstep(-.18,.035,facePlate));
+shade-=.35*(1.-smoothstep(.72,1.73,temple));
+shade+=.17*rim+.18*(1.-smoothstep(-.054,.012,zygoma));
+shade=mix(shade,.59+.15*b.x+.11*smoothstep(.0,.105,-mandible),step(mandible,skull));
+shade-=.32*smoothstep(-.091,.012,shape);
+shade=mix(shade,.48+.49*smoothstep(.0,.042,-teeth),1.-smoothstep(-aa,aa,teeth));
+vec3 bone=mix(uColor*.23,uCore,sat(shade-.37*crack));
+vec3 depth=mix(vec3(.018,.009,.035),uColor*.19,smoothstep(-.049,.0,orbit));
+bone=mix(bone,depth,holes);
+float fire=exp(-dot(nearUV,nearUV)*19.)+exp(-dot(farUV,farUV)*19.);
+bone+=mix(uColor,uCore,.28)*fire*(.28+.88*gape+.72*snap);
+bone=mix(bone,uCore,(1.-smoothstep(.0,.066,seam))*.72);
 float fade=appear*(1.-smoothstep(.32,1.,breakTime));
-float halo=exp(-max(shape,0.)*5.)*uGlow*.57*(1.-smoothstep(.0,.17,breakTime));
-float socket=length(vec2(a.x-.09,a.y-.014+.27*(a.x-.09))/vec2(.311,.276));
-float farEye=length(vec2(a.x-.69,a.y-.047-.29*(a.x-.69))/vec2(.137,.225));
-float cavity=min(socket,farEye);
-float aperture=max(abs(a.x-.481)-(.047-.28*(a.y+.19)),abs(a.y+.20)-.129);
-float holes=max(1.-smoothstep(.84,1.09,cavity),1.-smoothstep(-aa,aa,aperture));
-float ridge=exp(-abs(cavity-1.15)*5.);
-float bevel=1.-smoothstep(-.145,.025,shape);
-float highlight=sat(.67+.32*a.y+.14*a.x-.22*dot(a,a)+.13*ridge);
-float suture=min(seg(a,vec2(-.39,.93),vec2(-.28,.61)),min(seg(a,vec2(-.28,.61),vec2(-.41,.55)),seg(a,vec2(-.41,.55),vec2(-.29,.39))));
-float crack=1.-smoothstep(.009,.047,suture);
-vec3 shellColor=mix(uColor*.44,uCore,sat(highlight+.14*step(teeth,0.)-.34*bevel));
-shellColor=mix(shellColor,uColor*.18,crack*.84);
-shellColor=mix(shellColor,uColor*.043,holes);
-float fire=exp(-socket*socket*7.)+exp(-farEye*farEye*6.);
-shellColor+=mix(uColor,uCore,.38)*fire*(.7+.85*gape+.5*snap);
-shellColor=mix(shellColor,uCore,(1.-smoothstep(.0,.066,seam))*.72);
-vec3 shade=mix(uColor,shellColor,solid);
-return over(col,vec4(shade,sat(solid+halo)*fade));`;
+float halo=exp(-max(shape,0.)*9.)*uGlow*.33*(1.-smoothstep(.0,.17,breakTime));
+return over(col,vec4(mix(uColor,bone,solid),sat(solid+halo)*fade));`;
  const wraithOutline=`float bend=clamp(-a.x,0.,.25);
 a.y+=.13*bend*sin(26.*a.x+q*19.);
 float veil=length((a-vec2(-.015,.012))/vec2(.186,.203));
