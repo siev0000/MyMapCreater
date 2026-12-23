@@ -120,8 +120,16 @@ function fingers(digits,radii,segment){
   return lines.join("\n")+"\n}";
  }).join("\n");
 }
-function handShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scapula,digits,radii},mode,uniform,segment,tiles){
+function handShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scapula,digits,radii,opacity},mode,uniform,segment,tiles){
  const count=f(tiles);
+ // Apply translucency once after compositing, including the wrist and curled fingers.
+ const finish=layer=>opacity?`{
+  vec4 spirit=${layer};
+  float light=smoothstep(.22,.94,spirit.g);
+  float pulse=.04*sin(12.56637*q-5.*p.y);
+  spirit.a*=mix(${f(opacity[0])},${f(opacity[1])},light)+pulse;
+  return spirit;
+ }`:"return "+layer+";";
  const arm=mode==="arm"||mode==="armgrip";
  const flex=mode==="grip"||mode==="armgrip";
  const delta=part=>vec(part.end.map((v,i)=>(v-part.start[i])/part.scale));
@@ -155,7 +163,7 @@ function handShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scapula,
  uv.x-=(clamp(spread,.4,1.5)-1.)*reach*side*.118*(1.-curl);
  vec3 tint=uCore/vec3(1.,.941,.812);
  vec4 armColor=vec4(limb.rgb/max(.001,limb.a)*tint,limb.a);
- if(any(greaterThan(abs(uv-.5),vec2(.499))))return armColor;
+ if(any(greaterThan(abs(uv-.5),vec2(.499))))${finish("armColor")}
  ${arm&&scapula?"if(uv.y>.815)return armColor;":""}
  vec2 pixel=uv*${f(cellSize)};
  uv.x/=${count};
@@ -176,7 +184,7 @@ function handShader({origin,radius,cellSize,shoulder,upper,forearm,palm,scapula,
             +texture2D(${uniform},uv+offset.yx*${count}).a+texture2D(${uniform},uv-offset.yx*${count}).a;
   hand=over(vec4(uColor,sat(halo*.10*uGlow)*(1.-smoothstep(.0,.15,curl))),hand);
  }
- return over(armColor,hand);`;
+ ${finish("over(armColor,hand)")}`;
 }
 function createAtlas(key,uniform,rows,shader,columns=2,segment=null){
  const base=script?new URL("../../assets/effect-parts/"+key+"/",script):null;
@@ -231,7 +239,8 @@ const wraith=createAtlas("wraith","uWraithParts",2,wraithShader);
 const wisp=createAtlas("wisp","uWispParts",1,wispShader,1);
 const boneHand=createAtlas("bonehand","uBoneHand",1,handShader,1,"boneSegment");
 const ghoul=createAtlas("ghoul","uGhoulHand",1,handShader,1,"ghoulSegment");
-const all=[skull,wraith,wisp,boneHand,ghoul];
+const spectral=createAtlas("spectral","uSpectralHand",1,handShader,1,"spectralSegment");
+const all=[skull,wraith,wisp,boneHand,ghoul,spectral];
 function prepare(sources){
  return Promise.all(all.filter(a=>!sources||sources.some(a.uses)).map(a=>a.prepare()));
 }
@@ -248,6 +257,6 @@ function bind(gl,program,textures){
   gl.uniform1i(loc,unit);
  }
 }
-return {skull,wraith,wisp,boneHand,ghoul,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
+return {skull,wraith,wisp,boneHand,ghoul,spectral,prepare,bind,fragment:code=>all.reduce((s,a)=>a.fragment(s),code)};
 })();
 if(typeof module!=="undefined")module.exports=UndeadAtlas;

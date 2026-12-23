@@ -215,12 +215,16 @@ return vec4(mix(uColor,bone,fill),sat(fill+halo));
 `)
  ];
  // Reuse the same joint controls and the procedural fallback.
- for(const key of ["arm","hand"]){
-  const arm=key==="arm";
-  const base=shapes.find(d=>d.id==="undead-shape-"+key);
-  shapes.push(shape("ghoul-"+key,arm?"亡者の腕":"亡者の手","#82587c","#fff0cf",
-   arm?"腐敗した肩から鉤爪まで。肘・手首と掴み動作を調整。":"腐敗した掌と鉤爪。指を曲げて掴む。",
-   base.params.map(param=>({...param})),base.body.replaceAll("bonehand-atlas","ghoul-atlas")));
+ for(const [id,label,color,descriptions] of [
+  ["ghoul","亡者","#82587c",["腐敗した肩から鉤爪まで。肘・手首と掴み動作を調整。","腐敗した掌と鉤爪。指を曲げて掴む。"]],
+  ["spectral","霊体","#60dcef",["肩から指先まで透ける霊体。肘・手首と掴み動作を調整。","光の筋が浮かぶ半透明の掌。指を曲げて掴む。"]]
+ ]){
+  for(const key of ["arm","hand"]){
+   const base=shapes.find(d=>d.id==="undead-shape-"+key);
+   shapes.push(shape(id+"-"+key,label+"の"+(key==="arm"?"腕":"手"),color,"#fff0cf",
+    descriptions[key==="arm"?0:1],base.params.map(param=>({...param})),
+    base.body.replaceAll("bonehand-atlas",id+"-atlas")));
+  }
  }
  function spiritFlight(atlas){return `
 // Local coordinates follow the head's path. The tail samples the same curve at

@@ -9,7 +9,7 @@ const html=fs.readFileSync(__dirname+"/index.html","utf8");
 assert.match(html,/src="utility-undead\.js\?v=/);
 assert.ok(html.indexOf('src="utility-undead.js')<html.indexOf('src="utility-catalog.js'));
 const shapes=C.definitions().filter(d=>d.category==="死霊");
-assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊・怨火","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の腕","骨の手","亡者の腕","亡者の手"]);
+assert.deepEqual(shapes.map(d=>d.name),["骸骨","頭蓋骨","下顎","死霊","死霊・怨火","死霊の顔","死霊の胴体","死霊の左手","死霊の右手","骨の腕","骨の手","亡者の腕","亡者の手","霊体の腕","霊体の手"]);
 for(const d of shapes){
  const c=C.create(1,"SIDE");
  c.parts=[C.instance(d.id,"shape",0,1)];
@@ -104,6 +104,20 @@ assert.doesNotMatch(ghoulCode,/uBoneHand|vec2 blade|undefined|NaN|@ghoul-atlas/)
 ghoulPair.parts.push(...armPair.parts);
 const combined=ghoul.replace(boneHand.replace(C.compile(ghoulPair).source,handRig),ghoulRig);
 for(const fn of ["boneSegment","ghoulSegment"])assert.equal(combined.split("void "+fn+"(").length,2);
+const {spectral}=require("./undead-atlas"),spectralRig=require("../../assets/effect-parts/spectral/composition.json");
+for(const file of [spectralRig.image,spectralRig.armImage]){
+ const png=fs.readFileSync(__dirname+"/../../assets/effect-parts/spectral/"+file);
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[spectralRig.cellSize,spectralRig.cellSize,6]);
+}
+const spirits=C.create(1,"SIDE");
+spirits.parts=["arm","hand"].map(key=>C.instance("undead-shape-spectral-"+key,"spectral-"+key,0,1));
+spirits.parts[0].params.grab=1;
+spirits.parts[1].params.grip=.8;
+const spiritCode=spectral.replace(C.compile(spirits).source,spectralRig);
+assert.equal(spiritCode.match(/spectralSegment\(texel/g)?.length,28);
+assert.match(spiritCode,/spirit\.a\*=mix/);
+assert.doesNotMatch(spiritCode,/uBoneHand|uGhoulHand|undefined|NaN|@spectral-atlas/);
+assert.doesNotMatch(combined,/uSpectralHand|spirit\.a\*=mix/);
 const {wisp}=require("./undead-atlas"),wispRig=require("../../assets/effect-parts/wisp/composition.json");
 const wispPNG=fs.readFileSync(__dirname+"/../../assets/effect-parts/wisp/"+wispRig.image);
 assert.deepEqual([wispPNG.readUInt32BE(16),wispPNG.readUInt32BE(20),wispPNG[25]],[wispRig.cellSize,wispRig.cellSize,6]);
