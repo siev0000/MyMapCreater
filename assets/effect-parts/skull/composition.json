@@ -1,0 +1,18 @@
+{
+  "image": "skull.png",
+  "cellSize": 887,
+  "textureCell": 512,
+  "cranium": {
+    "cell": 0,
+    "origin": [420, 527],
+    "radius": 446,
+    "eyes": [[477, 474], [750, 477]]
+  },
+  "jaw": {
+    "cell": 1,
+    "pivot": [223, 415],
+    "attach": [216, 642],
+    "scale": 1.10,
+    "maxDegrees": 38
+  }
+}

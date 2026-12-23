@@ -1,7 +1,9 @@
 /* Side-view undead attacks. Resolve lazily after the shared effect library loads. */
 const UtilityUndead=(()=>{
  const sizeLimit=.94;
- const skullOutline=`// Three-quarter skull, lit from the upper left. Distances are in head radii.
+ const skullOutline=(key="skull")=>`float upperOn=${key==="jaw"?"0.":"1."},lowerOn=${key==="cranium"?"0.":"1."};
+// @skull-atlas-v1
+// Three-quarter skull, lit from the upper left. Distances are in head radii.
 float aa=clamp(1.45/(max(1.,min(uResolution.x,uResolution.y))*radius*max(.1,uSize)),.008,.086);
 if(abs(a.x)>1.55||a.y>1.52||a.y< -2.)return col;
 
@@ -41,6 +43,8 @@ vec2 localY=vec2(-a.y-.398,b.y+.724)+curve*.36;
 vec2 height=vec2(.155,.135)+canine*vec2(.033,.013);
 vec2 toothDist=max(abs(toothOffset)-(.055-.009*canine),max(-localY,localY-height));
 toothDist=max(toothDist,abs(toothOffset)*.65+localY-height-.018);
+if(upperOn<.5){skull=9.;toothDist.x=9.;}
+if(lowerOn<.5){mandible=9.;toothDist.y=9.;}
 float teeth=min(toothDist.x,toothDist.y);
 float shape=min(skull,min(mandible,teeth));
 float solid=1.-smoothstep(-aa,aa,shape);
@@ -59,7 +63,7 @@ float orbit=min((socket-1.)*.063,(farEye-1.)*.046);
 float bridge=a.x-.353+.085*(a.y+.22);
 float nose=max(abs(bridge)-.069+.38*(a.y+.204),abs(a.y+.201)-.137);
 nose=max(nose,-a.y-.34+.065*exp(-abs(bridge)*38.));
-float holes=1.-smoothstep(-aa,aa,min(orbit,nose));
+float holes=upperOn*(1.-smoothstep(-aa,aa,min(orbit,nose)));
 float rim=exp(-abs(orbit-.038)*22.);
 float suture=min(seg(a,vec2(-.39,.99),vec2(-.28,.71)),min(seg(a,vec2(-.28,.71),vec2(-.404,.645)),seg(a,vec2(-.404,.645),vec2(-.32,.455))));
 float crack=(1.-smoothstep(.006,.023+aa*.36,suture))*smoothstep(.0,.13,-skull);
@@ -74,11 +78,12 @@ vec3 bone=mix(uColor*.23,uCore,sat(shade-.37*crack));
 vec3 depth=mix(vec3(.018,.009,.035),uColor*.19,smoothstep(-.049,.0,orbit));
 bone=mix(bone,depth,holes);
 float fire=exp(-dot(nearUV,nearUV)*19.)+exp(-dot(farUV,farUV)*19.);
-bone+=mix(uColor,uCore,.28)*fire*(.28+.88*gape+.72*snap);
+bone+=upperOn*mix(uColor,uCore,.28)*fire*(.28+.88*gape+.72*snap);
 bone=mix(bone,uCore,(1.-smoothstep(.0,.066,seam))*.72);
 float fade=appear*(1.-smoothstep(.32,1.,breakTime));
 float halo=exp(-max(shape,0.)*9.)*uGlow*.33*(1.-smoothstep(.0,.17,breakTime));
-return over(col,vec4(mix(uColor,bone,solid),sat(solid+halo)*fade));`;
+return over(col,vec4(mix(uColor,bone,solid),sat(solid+halo)*fade));
+// @end-skull-atlas`;
  const wraithOutline=`float bend=clamp(-a.x,0.,.25);
 a.y+=.13*bend*sin(26.*a.x+q*19.);
 float veil=length((a-vec2(-.015,.012))/vec2(.186,.203));
@@ -102,14 +107,21 @@ col=over(col,vec4(skin,sat(opacity)*life));`;
   return {id:"undead-shape-"+key,version:1,name,category,view:"BOTH",duration:1,
    description,params,body,dependencies:["fire-common@1"],color,core};
  }
- const shapes=[
-  shape("skull","骸骨","#9063cf","#fff1cb","髑髏の輪郭・眼窩・上下の歯と顎。",[
-   {id:"gape",name:"顎の開き",default:.16,min:0,max:1,step:.01}
-  ],`float radius=.68;
-vec2 a=(p-vec2(.045,.045+.16*gape))/radius;
+ function skullShape(key,name,description){
+  const params=key==="cranium"?[]:[{id:"gape",name:"顎の開き",default:.16,min:0,max:1,step:.01}];
+  // Fixed origin makes independently placed parts register throughout the bite.
+  const pose=`float radius=.64;
+vec2 a=(p-vec2(.045,.104))/radius;
 float appear=1.,breakTime=0.,snap=0.,seam=9.;
 vec4 col=vec4(0.);
-`+skullOutline),
+`;
+  return shape(key,name,"#9063cf","#fff1cb",description,params,
+   pose+(key==="cranium"?"float gape=0.;\n":"")+skullOutline(key));
+ }
+ const shapes=[
+  skullShape("skull","骸骨","頭蓋骨と可動する下顎を合成。"),
+  skullShape("cranium","頭蓋骨","上顎と上の歯を含む頭蓋骨。"),
+  skullShape("jaw","下顎","頭蓋骨と同じ原点。顎の開きで回転。"),
   shape("wraith","死霊","#56bde0","#ebfff8","怨霊の顔と半透明の外套。",[],`
 vec2 a=p*.37;
 float grain=fb(a*13.);
@@ -248,7 +260,7 @@ if(breakTime>0.){
  }
 }
 if(piece<.5)return col;
-${skullOutline}`}
+${skullOutline()}`}
  ];
  // Standalone skills reuse the registered magic, impact and aura sources.
  const skills=[
