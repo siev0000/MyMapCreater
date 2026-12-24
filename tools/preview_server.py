@@ -95,6 +95,31 @@ class Files(SimpleHTTPRequestHandler):
     def send_head(self):
         if self.headers.get("Host") not in {f"{self.server.server_address[0]}:{PORT}", f"localhost:{PORT}"}:
             return self.send_error(403)
+        if self.path == "/api/battle-runtime.js" or self.path.startswith(("/api/battle-effect/", "/api/battle-game/assets/effect/")):
+            if not ip_address(self.client_address[0]).is_loopback:
+                return self.send_error(403)
+            if self.path == "/api/battle-runtime.js":
+                try:
+                    body = subprocess.run(["node", str(ROOT / "tools/build-battle-preview.cjs")],
+                                          cwd=ROOT, stdout=subprocess.PIPE, check=True, timeout=30).stdout
+                except (OSError, subprocess.SubprocessError):
+                    return self.send_error(503)
+                mime = "text/javascript; charset=utf-8"
+            else:
+                from urllib.parse import unquote
+                key = unquote(self.path.split("/effect/", 1)[-1].removeprefix("/api/battle-effect/"))
+                if not re.fullmatch(r"(?:(?:sheets|320×240|アニメーション1|アニメーション追記)/)?[^/\\:]+\.webp", key):
+                    return self.send_error(404)
+                base = (GAME / "assets/effect").resolve()
+                file = (base / key).resolve()
+                if not file.is_relative_to(base) or not file.is_file():
+                    return self.send_error(404)
+                body, mime = file.read_bytes(), "image/webp"
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return io.BytesIO(body)
         unit = re.fullmatch(r"/api/unit-reference/([0-9]{1,4})", self.path)
         if unit:
             if not ip_address(self.client_address[0]).is_loopback:

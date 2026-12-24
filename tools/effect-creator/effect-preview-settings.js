@@ -28,7 +28,7 @@ const EffectPreviewSettings=(()=>{
   $("effectSettingsClose").onclick=()=>dialog.close();
   dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
   $("effectPreviewReset").onclick=()=>{
-   for(const [id,value] of [["physicalUnitLayout","duel"],["physicalUnitScale","100"],["physicalEffectScale","100"],["auraMode","combined"],["auraScale","85"],["auraX","0"],["auraY","0"],["speed","1"],["externalSpeed","1"],["zoom","fit"],["externalZoom","fit"],["background","checker"],["externalBackground","checker"]]){
+   for(const [id,value] of [["battleMode","edit"],["physicalUnitLayout","duel"],["physicalUnitScale","100"],["physicalEffectScale","100"],["auraMode","combined"],["auraScale","85"],["auraX","0"],["auraY","0"],["speed","1"],["externalSpeed","1"],["zoom","fit"],["externalZoom","fit"],["background","checker"],["externalBackground","checker"]]){
     const el=$(id);el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
    }
    for(const id of ["physicalUnitVisible","auraUnitVisible"]){const el=$(id);el.checked=true;el.dispatchEvent(new Event("input",{bubbles:true}));}

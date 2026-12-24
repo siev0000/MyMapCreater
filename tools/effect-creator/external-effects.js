@@ -63,8 +63,28 @@ function setup({getProject,exporter,resolution,onResolution}){const $=id=>docume
 const status=s=>$("extStatus").textContent=s;
 const aura=AuraIntegrated.setup({preview,status,refresh(){if(active&&adapter&&p&&!busy){try{render(Math.max(0,shown));}catch(e){status("オーラ表示失敗: "+err(e));}}}});
 
-const physicalUnit=PhysicalUnitPreview.setup({preview,refresh(){if(active&&adapter&&p&&!busy){try{render(Math.max(0,shown));}catch(e){status("ユニット表示失敗: "+err(e));}}}});
+const physicalUnit=PhysicalUnitPreview.setup({preview,refresh(){if(active&&adapter&&p&&!busy){try{render(Math.max(0,shown));battle.redraw();}catch(e){status("ユニット表示失敗: "+err(e));}}}});
 
+let resumePlayback=false;
+const battle=BattlePreview.setup({
+ image:physicalUnit.battleImage,
+ pause(){resumePlayback=playing;setPlay(false);},
+ resume(){if(active&&adapter&&p){render(Math.max(0,shown));setPlay(resumePlayback);resize();}},
+ capture(){
+  if(!adapter||busy||dirty||adapter.live||rangeScanActive)throw Error("設定を反映してから再生してください");
+  const split=physicalUnit.exportProject(p),source=split||adapter,q=split?.project||p;
+  const {width,height,frames,cols}=EffectEngine.plan(q);
+  if(width>16384||height>16384||width*height>33554432)throw Error("シートが大きすぎます。解像度かコマ数を下げてください");
+  const sheet=Object.assign(document.createElement("canvas"),{width,height}),g=sheet.getContext("2d");
+  try{
+   for(let j=0;j<frames;j++){
+    source.render(j/q.fps);
+    g.drawImage(source.canvas,j%cols*q.width,Math.floor(j/cols)*q.height,q.width,q.height);
+   }
+  }finally{source.render(Math.max(0,shown)/q.fps);}
+  return {sheet,frames,side:split?.side};
+ }
+});
 const rangeToggle=$("externalRangeToggle"),rangeOverlay=$("externalRangeOverlay"),rangeInfo=$("externalRangeInfo"),rangeScan=$("externalRangeScan");
 let rangeUnion=null,rangeCurrent=null,rangeSeen=new Set(),rangeFailure=false,rangeScanActive=false;
 function resetRange(){rangeUnion=null;rangeCurrent=null;rangeSeen=new Set();rangeFailure=false;updateRange();}
@@ -167,7 +187,7 @@ function showConfig(c){for(const k of keys)input(k).value=c[k];studio.write(c);i
 function info(){const isShader=input("engine").value==="shader";$("extEngineInfo").textContent=descriptions[input("engine").value];studio.show(isShader);input("auraMix").parentElement.hidden=!(isShader&&AuraPalette.isAura(studio.read().shaderPresetId));input("count").parentElement.hidden=isShader;input("shape").parentElement.hidden=isShader&&studio.read().shaderLayers.length>0;}
 function buttons(){if(active)resolution?.lock(busy);$("physicalExportSide").disabled=busy;audio.lock(busy);studio.lock(busy);header.disabled=busy;$("resumeEffect").disabled=busy;$("openLocalEffect").disabled=busy;$("extSample").disabled=busy;$("extSampleLoad").disabled=busy;const pending=input("engine").value==="shader"&&studio.read().shaderPresetId.startsWith("utility-pending-");let usable=!!adapter&&!busy&&!dirty&&!pending,previewUsable=!!adapter&&!busy&&(!dirty||fallbackPreview)&&!pending;for(const b of controls)b.disabled=!usable||(adapter?.live&&b.dataset.extExport!=="png");for(const id of ["externalRewind","externalPrev","externalNext","externalSeek"])$(id).disabled=!previewUsable||!!adapter?.live;$("externalPlay").disabled=!previewUsable;$("extApply").disabled=busy;$("extCopySize").disabled=busy;$("extLoad").disabled=busy;for(const k of keys)input(k).disabled=busy;rangeToggle.disabled=rangeScanActive;updateRange();batchButtons()}
 function resize(){if(!stage.clientWidth||!stage.clientHeight)return;let q=EffectLayout.fitSize(preview.width,preview.height,stage.clientWidth,stage.clientHeight,$("externalZoom").value);const frame=$("externalPreviewFrame");frame.style.width=preview.style.width=q.width+"px";frame.style.height=preview.style.height=q.height+"px"}
-function setPlay(v){if(!v)audio.stop();playing=v;$("externalPlay").textContent=v?"停止":"再生";if(adapter?.live){if(v&&active)adapter.play();else adapter.pause()}}
+function setPlay(v){if(battle.active())v=false;if(!v)audio.stop();playing=v;$("externalPlay").textContent=v?"停止":"再生";if(adapter?.live){if(v&&active)adapter.play();else adapter.pause()}}
 function render(i){if(!adapter||!p)return;adapter.render(i/p.fps);if(!aura.compose(adapter,p,i/p.fps)&&!physicalUnit.compose(adapter,p,i/p.fps))copy(adapter.canvas,preview);shown=i;measureRange(i);$("externalSeek").value=i;$("externalTime").textContent=adapter.live?"リアルタイム":(i+1)+"/"+EffectEngine.plan(p).frames+" コマ"}
 function tick(t){const dt=last?Math.min(.1,(t-last)/1000):0;last=t;if(active&&adapter&&!busy&&(!dirty||fallbackPreview)){try{const n=EffectEngine.plan(p).frames;if(playing){pos+=dt*p.fps*Number($("externalSpeed").value);if(pos>=n){if($("externalLoop").checked||adapter.live)pos%=n;else{pos=n-1;setPlay(false)}}}audio.sync({playing:playing&&p.engine==="shader",time:pos/p.fps,duration:p.duration,speed:Number($("externalSpeed").value)});const i=Math.floor(pos);if(adapter.live?playing:i!==shown)render(i)}catch(e){setPlay(false);dirty=true;fallbackPreview=false;report("描画失敗: "+err(e));status("描画失敗: "+err(e));$("extDiagnosticBox").open=true;buttons()}}requestAnimationFrame(tick)}
 async function start(options={}){
@@ -191,12 +211,12 @@ async function start(options={}){
   drafts.set(p.engine,p);onResolution?.({width:p.width,height:p.height});EffectViewState.sample(p.engine,p.shape);if(p.engine==="shader")EffectViewState.patch({shaderLoaded:p.shaderPresetId||""});
   $("externalSeek").max=a.frames-1;$("externalSeek").value=i;$("extDimensions").textContent=a.frames+"コマ / "+a.width+" × "+a.height+" px";
   $("externalTime").textContent=adapter.live?"リアルタイム":(i+1)+"/"+a.frames+" コマ";
-  resize();if(p.engine==="shader"&&audio.enabled&&audio.unlocked)try{await audio.ready(p.duration)}catch(e){$("externalAudioStatus").textContent="音声準備失敗: "+e.message}const pending=candidate.shaderPresetId.startsWith("utility-pending-");setPlay(!pending&&EffectViewState.get().previewPause===null&&(!preserve||wasPlaying));report(adapter.info+" 初期描画完了");status(pending?"未制作：描画・画像出力は未実装":"設定反映済み / "+adapter.info);
+  resize();if(p.engine==="shader"&&audio.enabled&&audio.unlocked)try{await audio.ready(p.duration)}catch(e){$("externalAudioStatus").textContent="音声準備失敗: "+e.message}const pending=candidate.shaderPresetId.startsWith("utility-pending-");setPlay(!pending&&EffectViewState.get().previewPause===null&&(!preserve||wasPlaying));battle.sync(p,PhysicalUnitPreview.supports(p)?studio.exportName(p):"");report(adapter.info+" 初期描画完了");status(pending?"未制作：描画・画像出力は未実装":"設定反映済み / "+adapter.info);
  }catch(e){
   try{next?.dispose()}catch{}
   dirty=true;
   if(retain&&adapter===oldAdapter){p=oldProject;pos=oldPos;shown=oldShown;fallbackPreview=true;setPlay(wasPlaying);$("externalTime").textContent="前回成功した描画";status("設定反映失敗（前回の描画を保持）: "+err(e))}
-  else{aura.dispose();physicalUnit.dispose();try{adapter?.dispose()}catch{}adapter=null;p=null;resetRange();fallbackPreview=false;$("externalTime").textContent="起動失敗";status("起動失敗: "+err(e))}
+  else{aura.dispose();physicalUnit.dispose();try{adapter?.dispose()}catch{}adapter=null;p=null;battle.sync(null);resetRange();fallbackPreview=false;$("externalTime").textContent="起動失敗";status("起動失敗: "+err(e))}
   report("起動失敗: "+err(e));$("extDiagnosticBox").open=true;
  }finally{busy=false;buttons()}
 }
@@ -212,7 +232,7 @@ let showingParts=false;
 document.addEventListener("effect-tab-change",e=>{
  const restore=showingParts&&e.detail==="external";
  showingParts=e.detail==="component";
- active=e.detail==="external";
+ active=e.detail==="external";battle.sync(active?p:null,p&&PhysicalUnitPreview.supports(p)?studio.exportName(p):"");
  if(restore){
   if(adapter&&p){
    preview.width=p.width;preview.height=p.height;

@@ -216,7 +216,13 @@ const PhysicalUnitPreview=(()=>{
    const g=scratch.getContext("2d",{willReadFrequently:true});g.clearRect(0,0,w,h);g.drawImage(adapter.canvas,0,0,w,h);return g;
   }
   for(const el of [visible,placement,unit,power,mode])el.addEventListener("input",()=>{update();refresh();});
-  update();return {activate,dispose,compose,rangeContext,exportProject};
+  function battleImage(key){
+   if(!canPick)return null;
+   sheets[key]??=AuraIntegrated.setupSheet(key,refresh);
+   sheets[key].init();
+   return sheets[key].image;
+  }
+  update();return {activate,dispose,compose,rangeContext,exportProject,battleImage};
  }
  return {isPhysical,supports,pullDepth,layout,anchors,duelLayout,fitTrialPreviewScale,setup};
 })();

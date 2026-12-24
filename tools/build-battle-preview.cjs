@@ -1,0 +1,47 @@
+// Bundle only on loopback. Resolve the same game code and assets as the sibling checkout.
+const fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../../fantasy_Strategy");
+const esbuild=require(require.resolve("esbuild",{paths:[root]}));
+function catalog(dirs){
+ const files={};
+ for(const folder of dirs){
+  for(const name of fs.readdirSync(path.join(root,"assets/effect",folder))){
+   if(!name.endsWith(".webp"))continue;
+   const key=[folder,name].filter(Boolean).join("/");
+   files["../../../../assets/effect/"+key]="/api/battle-effect/"+key;
+  }
+ }
+ return JSON.stringify(files);
+}
+const plugin={name:"preview",setup(build){
+ build.onLoad({filter:/\.js$/},({path:file})=>{
+  if(!file.startsWith(path.join(root,"frontend")))return;
+  let contents=fs.readFileSync(file,"utf8");
+  // Supply the Vite glob imports used by combat. Unrelated artwork is not loaded.
+  contents=contents.replace(/import\.meta\.glob\([\s\S]*?\}\s*\)/g,glob=>{
+   if(file.endsWith("game-data-registry.js")){
+    const dir="../../../data/source/export/json/";
+    return "{"+fs.readdirSync(path.resolve(path.dirname(file),dir)).filter(n=>n.endsWith(".json")).map(n=>{
+     const key=JSON.stringify(dir+n);
+     return key+":require("+key+")";
+    }).join(",")+"}";
+   }
+   if(file.endsWith("v39-effect-player.js"))return catalog(glob.includes("追記")?["アニメーション追記"]:["sheets",""]);
+   return "{}";
+  });
+  if(file.endsWith("v39-gacha-effects.js"))contents+="\nexport {fighterEffectGeometry};";
+  return {contents};
+ });
+}};
+esbuild.build({absWorkingDir:root,stdin:{resolveDir:root,contents:`
+ import Phaser from "phaser/dist/phaser.min.js";
+ export {Phaser};
+ export {projectV39GachaEffectCamera,fighterEffectGeometry} from "./frontend/src/v39/combat/v39-gacha-effects.js";
+ export {playV39MapEffect} from "./frontend/src/v39/combat/v39-effect-player.js";
+ export {V39AreaEffectPlayer} from "./frontend/src/lib/v39-area-effect-player.js";
+ export {gachaEffectCenter} from "./frontend/src/lib/v39-effect-area-geometry.js";
+ export {fitGachaFighters,fitGachaFighterImage,gachaBodySize,V39_GACHA_FIELD_TILES,V39_GACHA_LAYERS} from "./frontend/src/lib/v39-gacha-field-rules.js";
+ export {skillData} from "./frontend/src/lib/game-data-registry.js";
+ export {resolveEffectSheetLayout} from "./配布用/アニメーション再生機能/phaser-effect-player.mjs";
+ `},plugins:[plugin],define:{"import.meta.env":'{"BASE_URL":"/api/battle-game/"}'},bundle:true,format:"esm",minify:true,write:false})
+ .then(result=>process.stdout.write(result.outputFiles[0].contents)).catch(()=>process.exitCode=1);
