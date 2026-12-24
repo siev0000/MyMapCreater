@@ -1,5 +1,8 @@
 """Local Windows preview for MyMapCreater. No uploads or directory listings."""
 import ctypes
+import io
+import re
+import json
 from ctypes import wintypes
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -42,10 +45,68 @@ def private_lan():
     return None
 
 
+GAME = ROOT.parent / "fantasy_Strategy"
+
+
+def skill_reference():
+    # Only the fixed game export and sheet names are read. No caller-supplied paths.
+    source = GAME / "data/source/export/json/スキル一覧.json"
+    rows = json.loads(source.read_text(encoding="utf-8-sig"))
+    fields = "名前 ルビ 行動 系統 Lv 攻撃手段 射程 範囲 高度 方向 炸裂 効果 アニメ 詳細 効果説明".split()
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise ValueError("Invalid skill list")
+    skills = [{k: row[k] for k in fields if k in row} for row in rows if row.get("名前")]
+    base = GAME / "assets/effect"
+    images = None
+    try:
+        items = json.loads((base / "manifest.json").read_text(encoding="utf-8-sig"))["items"]
+        by_file = {item["file"]: item for item in items}
+        by_id = {item["id"]: item for item in items}
+        sheets = base / "sheets"
+        if sheets.is_dir():
+            images = {}
+            names = {r["名前"] for r in skills}
+            files = {p for p in sheets.glob("*.webp") if p.is_file()}
+            # Match v39-effect-player's activation / single sheet naming.
+            for f in files | set(base.glob("*.webp")):
+                nested = f.parent == sheets
+                item = by_file.get("sheets/" + f.name) if nested else by_id.get(f.stem)
+                if item:
+                    if not nested and base / item["file"] in files:
+                        continue
+                    if item["variant"] not in ("single", "activation"):
+                        continue
+                    name = item["name"]
+                elif nested and not f.stem.endswith(("（持続）", "（攻撃）")):
+                    name = f.stem.removesuffix("（発動）")
+                else:
+                    continue
+                if name not in names:
+                    name = re.sub(r"（1回）$|・[0-9]+連撃$", "", name)
+                if name in names:
+                    images.setdefault(name, []).append(f.name)
+    except (OSError, ValueError, KeyError, TypeError):
+        images = None
+    return json.dumps(dict(skills=skills, images=images, updated=source.stat().st_mtime),
+                      ensure_ascii=False).encode()
+
+
 class Files(SimpleHTTPRequestHandler):
     def send_head(self):
         if self.headers.get("Host") not in {f"{self.server.server_address[0]}:{PORT}", f"localhost:{PORT}"}:
             return self.send_error(403)
+        if self.path == "/api/skill-reference":
+            if not ip_address(self.client_address[0]).is_loopback:
+                return self.send_error(403)
+            try:
+                body = skill_reference()
+            except (OSError, ValueError):
+                return self.send_error(503)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return io.BytesIO(body)
         path = Path(self.translate_path(self.path))
         if path.is_dir():
             path /= "index.html"
