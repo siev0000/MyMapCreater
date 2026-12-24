@@ -62,6 +62,16 @@ const category=$('shaderCategory'),isPicker=k=>['shader-magic','shader-physical'
 const savedCategory=EffectViewState.get().shaderCategory;category.value=shaderTab==='shader-physical'?'physical':shaderTab==='shader-magic'?'magic':shaderTab==='shader-utility'&&categoryKey(savedCategory)!=='shader-utility'?'shield':savedCategory;
 let lastCategory=category.value;
 function select(key,focus=false,notifyPreset=false){
+ if(key==='preview'){
+  for(const t of tabs){
+   const active=t.dataset.settingsTab===key;
+   t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;
+   if(active&&focus)t.focus();
+  }
+  for(const pane of panes)pane.hidden=pane.dataset.settingsPane!==key;
+  $('settingsScroll').scrollTop=0;
+  return true;
+ }
  if(key==='shader-magic'&&notifyPreset)key=categoryKey(category.value);
  if(notifyPreset&&isPicker(key)){const event=new CustomEvent('effect-preset-tab-request',{detail:key==='shader-utility'?category.value:key.slice(7),cancelable:true});if(!document.dispatchEvent(event)){category.value=lastCategory;return false;}}
  if(isPicker(key)){if(key!=='shader-utility')category.value=key.slice(7);lastCategory=category.value;EffectViewState.patch({shaderCategory:lastCategory});}
@@ -74,7 +84,7 @@ function select(key,focus=false,notifyPreset=false){
  const code=key==='code',ext=key==='external'||shader;$('canvasStage').hidden=code||ext;$('canvasControls').hidden=code||ext;$('codeStage').hidden=!code;$('codeControls').hidden=!code;$('externalStage').hidden=!ext;$('externalControls').hidden=!ext;$('canvasHeaderControls').hidden=code||ext;$('externalHeaderControls').hidden=!ext;$('canvasSpeedSettings').hidden=code||ext;$('externalSpeedSettings').hidden=!ext;$('externalAudioToggle').closest('label').hidden=$('engineSelect').value!=='shader';document.dispatchEvent(new CustomEvent('effect-tab-change',{detail:ext?'external':key}));
  $('settingsScroll').scrollTop=0;onPreviewChanged();return true;
 }
-function setEngine(engine,notify=true){const mode=engine==='canvas'?'canvas':engine==='code'?'code':engine==='shader'?'shader':'external';header.value=engine;$('resumeEffect').hidden=engine==="shader";EffectViewState.patch({engine});document.querySelector('.settings-tabs').dataset.engineMode=mode;for(const t of tabs){const k=t.dataset.settingsTab;t.hidden=mode==='canvas'?['external','code'].includes(k)||k.startsWith('shader-'):mode==='shader'?(!k.startsWith('shader-')||k==='shader-physical'):k!==mode;}select(mode==='canvas'?canvasTab:mode==='shader'?shaderTab:mode);if(notify)document.dispatchEvent(new CustomEvent('effect-engine-change',{detail:engine}));}
+function setEngine(engine,notify=true){const mode=engine==='canvas'?'canvas':engine==='code'?'code':engine==='shader'?'shader':'external';header.value=engine;$('resumeEffect').hidden=engine==="shader";EffectViewState.patch({engine});document.querySelector('.settings-tabs').dataset.engineMode=mode;for(const t of tabs){const k=t.dataset.settingsTab;t.hidden=k==='preview'?false:mode==='canvas'?['external','code'].includes(k)||k.startsWith('shader-'):mode==='shader'?(!k.startsWith('shader-')||k==='shader-physical'):k!==mode;}select(mode==='canvas'?canvasTab:mode==='shader'?shaderTab:mode);if(notify)document.dispatchEvent(new CustomEvent('effect-engine-change',{detail:engine}));}
 tabs.forEach(t=>{t.onclick=()=>select(t.dataset.settingsTab,false,true);t.onkeydown=e=>{const visible=tabs.filter(x=>!x.hidden),i=visible.indexOf(t);let n;if(e.key==='ArrowRight')n=(i+1)%visible.length;else if(e.key==='ArrowLeft')n=(i+visible.length-1)%visible.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=visible.length-1;else return;e.preventDefault();select(visible[n].dataset.settingsTab,true,true)}});
 category.onchange=()=>select(categoryKey(category.value),false,true);
 $('resumeEffect').onclick=()=>{if(!header.disabled)setEngine('shader')};

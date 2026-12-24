@@ -16,7 +16,7 @@ const EffectPreviewSettings=(()=>{
   return sync;
  }
  function setup(){
-  const $=id=>document.getElementById(id),host=$("previewContextControls"),dialog=$("effectSettingsDialog");
+  const $=id=>document.getElementById(id),host=$("previewContextControls");
   function sync(){
    const external=!$("externalStage").hidden,engine=$("engineSelect").value,shader=engine==="shader",tab=document.querySelector('[data-settings-tab][aria-selected="true"]')?.dataset.settingsTab;
    $("previewRangePanel").hidden=!(external&&(tab==="shader-output"||tab==="external"));
@@ -24,15 +24,12 @@ const EffectPreviewSettings=(()=>{
    host.dataset.engine=shader?"shader":engine;
   }
   if(typeof window.matchMedia==="function")setupCompactHeader(document,window.matchMedia("(max-width: 760px)"));
-  $("effectSettingsOpen").onclick=()=>dialog.showModal();
-  $("effectSettingsClose").onclick=()=>dialog.close();
-  dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
   $("effectPreviewReset").onclick=()=>{
-   for(const [id,value] of [["battleMode","edit"],["physicalUnitLayout","duel"],["physicalUnitScale","100"],["physicalEffectScale","100"],["auraMode","combined"],["auraScale","85"],["auraX","0"],["auraY","0"],["speed","1"],["externalSpeed","1"],["zoom","fit"],["externalZoom","fit"],["background","checker"],["externalBackground","checker"]]){
+   for(const [id,value] of [["battleMode","edit"],["battleTiming","edit"],["battleCamera","fit"],["physicalUnitLayout","duel"],["physicalUnitScale","100"],["physicalEffectScale","100"],["auraMode","combined"],["auraScale","85"],["auraX","0"],["auraY","0"],["speed","1"],["externalSpeed","1"],["zoom","fit"],["externalZoom","fit"],["background","checker"],["externalBackground","checker"]]){
     const el=$(id);el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
    }
    for(const id of ["physicalUnitVisible","auraUnitVisible"]){const el=$(id);el.checked=true;el.dispatchEvent(new Event("input",{bubbles:true}));}
-   dialog.close();
+
   };
   document.addEventListener("effect-tab-change",sync);
   document.addEventListener("effect-engine-change",sync);

@@ -2,8 +2,11 @@
 const BattlePreview=(()=>{
  const $=id=>document.getElementById(id);
  function setup({image,capture,pause,resume,frame,position}){
-  const mode=$("battleMode"),board=$("battleGrid"),grid=$("battlePlacement"),dialog=$("effectSettingsDialog"),stage=$("externalStage"),layer=$("battleLayer");
+  const mode=$("battleMode"),grid=$("battleGrid"),settings=$("settings-preview"),timing=$("battleTiming"),stage=$("externalStage"),layer=$("battleLayer");
   const info=$("battleInfo"),result=$("battleResult"),skill=$("battleSkill"),play=$("externalPlay"),loop=$("externalLoop");
+  mode.value=EffectViewState.get().previewMode;
+  timing.value=EffectViewState.get().battleTiming;
+  $("battleSettings").hidden=mode.value!=="battle";
   const positions={caster:{x:4,z:0},target:{x:6,z:0}};
   const cameraMode=$("battleCamera"),context=$("previewContextControls");
   const home=document.createComment("preview settings");
@@ -28,9 +31,9 @@ const BattlePreview=(()=>{
   function redraw(){
    if(!enabled||!runtime)return;
    const {V39_GACHA_FIELD_TILES:cols,V39_GACHA_LAYERS:rows}=runtime;
-   const canvas=dialog.open?grid:board;
+   const canvas=grid;
    const width=canvas.clientWidth||cols*80,height=canvas.clientHeight||420;
-   const fit=!dialog.open||cameraMode.value==="fit";
+   const fit=settings.hidden||cameraMode.value==="fit";
    const fullTile=Math.min(width/cols,height/(rows+.25));
    const groundHeight=fit?height*.09:(height-rows*fullTile)/2;
    const a=positions.caster,b=positions.target;
@@ -133,10 +136,10 @@ const BattlePreview=(()=>{
    });
   }
   function schedule(){
-   if(!enabled||!runtime||run||dialog.open||(!wanted&&seekTo===null))return;
+   if(!enabled||!runtime||run||drag||(!wanted&&seekTo===null))return;
    // Rendering the new project finishes at the end of the current editor task.
    queueMicrotask(()=>{
-    if(!enabled||run||dialog.open||(!wanted&&seekTo===null))return;
+    if(!enabled||run||drag||(!wanted&&seekTo===null))return;
     if(!image("caster")||!image("defender")){message("画像読込中…");return;}
     attack();
    });
@@ -172,6 +175,9 @@ const BattlePreview=(()=>{
    const current=run={index:-1};
    play.textContent=wanted?"停止":"再生";message("準備中…");
    try{
+    const editorTiming=timing.value==="edit";
+    // Advance through any casting prelude before starting the editor timeline.
+    if(editorTiming&&seekTo===null)seekTo=0;
     const row=skills.get(skill.value.trim());
     if(skill.value.trim()&&!row)throw Error("スキル名を一覧から選択してください");
     const {view,area,fighterGeometry,targetGeometry}=redraw();
@@ -189,19 +195,24 @@ const BattlePreview=(()=>{
     // Preserve game sequence transforms and other clips. Substitute only the edited sheet.
     const original=player.play.bind(player);
     let description="";
-    player.play=request=>{
+    player.play=async request=>{
      if("instances" in request){
       const sources=request.sequenceSources;
       const match=s=>s.src.endsWith("/"+name+".webp")||s.src.endsWith("/"+encodeURIComponent(name)+".webp");
       const exact=sources.some(match);
       const selected=exact?match:s=>s.src===sources[0].src;
       request={...request,sequenceSources:sources.map(s=>selected(s)?{...s,src:current.url}:s)};
+      if(editorTiming){
+       const clip=request.sequenceSources.find(s=>s.src===current.url);
+       request.sequenceSources=[{...clip,durationShare:1,frameStart:0,frameEnd:frames-1}];
+       request.areaDelayMs=0;
+      }
       const notify=request.onFrame;
       request.onFrame=data=>{
        notify?.(data);
        if(run!==current)return;
        current.index=Math.max(0,Math.min(frames-1,data.frameIndex));
-       current.lastFrame=sources.length===1&&frames>1&&current.index===frames-1;
+       current.lastFrame=request.sequenceSources.length===1&&frames>1&&current.index===frames-1;
        if(seekTo!==null&&current.index<seekTo)return;
        seekTo=null;
        frame(current.index);
@@ -210,7 +221,13 @@ const BattlePreview=(()=>{
       description=(exact?"登録素材":"仮割当")+" ／ "+name+(side?" ("+side+")":"")+" ／ "+frames+" コマ ／ "+scale;
       message(exact?"登録素材":"仮割当",description);
      }
-     return original(request);
+     if(!editorTiming||!("instances" in request))return original(request);
+     // Keep game placement and flight, but do not repeat cast/impact delays between sheets.
+     let played;
+     do{
+      played=await original(request);
+     }while(played&&run===current&&loop.checked&&wanted);
+     return played;
     };
     const target={...positions.target,y:0},attackerTile={...positions.caster,y:0};
     const center=runtime.gachaEffectCenter(target);
@@ -218,6 +235,8 @@ const BattlePreview=(()=>{
     do{
      const before=new Set(scene.textures.getTextureKeys());
      ok=await runtime.playV39MapEffect({
+     // Match the sheet cadence in the editor. Omit the override for real battle timing.
+     ...(editorTiming?{totalDurationMs:1000*frames/project.fps}:{}),
      ...target,worldX:center.x,worldY:center.y,attackerTile,aimedTile:target,
      attacker:{id:"caster",SIZ:170},skillRow:row,effectName:name,power:Number($("battlePower").value),
      areaTiles:area,attackArea:area.length>1
@@ -229,7 +248,7 @@ const BattlePreview=(()=>{
       if(!before.has(key)&&key.startsWith("portable-effect-")&&!cached.has(key)
        &&!scene.children.list.some(child=>child.texture?.key===key))scene.textures.remove(key);
      }
-    }while(ok&&description&&loop.checked&&wanted&&run===current);
+    }while(!editorTiming&&ok&&description&&loop.checked&&wanted&&run===current);
     if(run===current)message(ok&&description?description.split(" ／ ")[0]+"・完了":"再生失敗",description||"本体で再生できませんでした");
    }catch(e){if(run===current)message("再生失敗",e.message);}
    finally{if(run===current){wanted=false;seekTo=null;stop();}}
@@ -239,7 +258,9 @@ const BattlePreview=(()=>{
    return {x:(e.clientX-box.left)*grid.width/box.width,y:(e.clientY-box.top)*grid.height/box.height};
   }
   grid.onpointerdown=e=>{
-   if(!placement||run||!e.isPrimary)return;
+   if(!enabled||settings.hidden||!placement||!e.isPrimary)return;
+   seekTo=wanted?null:position();
+   stop();
    const {x,y}=point(e);
    const hit=placement.hitBoxes.find(h=>Math.abs(x-h.x)<=h.w/2&&y>=h.y-h.h&&y<=h.y);
    const key=hit?.key||$("battleSide").value;
@@ -258,20 +279,33 @@ const BattlePreview=(()=>{
   grid.onpointermove=e=>{if(drag?.origin)move(e);};
   grid.onpointerup=e=>{
    if(!drag||drag.id!==e.pointerId)return;
-   move(e);drag=null;redraw();
+   move(e);drag=null;redraw();schedule();
   };
-  grid.onlostpointercapture=()=>{if(drag){drag=null;redraw();}};
-  for(const id of ["battleRadius","battleSkill","battlePower","battleCamera"])$(id).onchange=()=>{stop();redraw();message(skill.value||"未指定");};
-  new MutationObserver(()=>{
+  grid.onlostpointercapture=()=>{if(drag){drag=null;redraw();schedule();}};
+  function refresh(){
    if(!enabled)return;
    drag=null;
-   if(dialog.open){seekTo=run?.index<0&&wanted?null:position();stop();}
-   redraw();schedule();
-  }).observe(dialog,{attributes:true,attributeFilter:["open"]});
-  mode.onchange=()=>{$("battleSettings").hidden=mode.value!=="battle";sync(project,name);};
+   seekTo=wanted?null:position();
+   stop();redraw();schedule();
+  }
+  for(const id of ["battleRadius","battleSkill","battlePower","battleCamera","battleTiming"]){
+   $(id).onchange=()=>{
+    if(id==="battleTiming")EffectViewState.patch({battleTiming:timing.value});
+    message(skill.value||"未指定");refresh();
+   };
+  }
+  new MutationObserver(()=>{
+   grid.classList.toggle("adjusting",!settings.hidden);
+   if(cameraMode.value==="all"||drag)refresh();
+  }).observe(settings,{attributes:true,attributeFilter:["hidden"]});
+  mode.onchange=()=>{
+   EffectViewState.patch({previewMode:mode.value});
+   $("battleSettings").hidden=mode.value!=="battle";
+   sync(project,name);
+  };
   const observer=new ResizeObserver(()=>{if(!run)redraw();});
   observer.observe($("battleBoard"));observer.observe(grid);
-  return {sync,toggle,seek,tick,redraw:()=>{if(!run){redraw();schedule();}},active:()=>enabled};
+  return {sync,toggle,seek,tick,redraw:refresh,active:()=>enabled};
  }
  return {setup};
 })();

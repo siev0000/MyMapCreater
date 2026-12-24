@@ -86,9 +86,7 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 .settings-tabs[data-engine-mode=shader]{grid-template-columns:repeat(5,minmax(0,1fr))}
 
 /* Shared settings dialog and context-specific controls above the preview. */
-#effectSettingsOpen{flex:none;margin-left:auto;display:grid;place-items:center;width:30px;height:30px;padding:3px}
-#effectSettingsDialog{color:#e8f1f7;background:#192735;border:1px solid #50667a;border-radius:9px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px}
-#effectSettingsDialog::backdrop{background:#0008}.settings-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.settings-dialog-head h2{font-size:16px;margin:0}#effectSettingsDialog a{color:#a9d9ff}
+.settings-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.settings-dialog-head h2{font-size:16px;margin:0}#settings-preview a{color:#a9d9ff}
 .preview-context{flex:none;display:grid;gap:3px;max-height:30%;overflow:auto;overscroll-behavior:contain;border:1px solid #3b5064;border-radius:5px;padding:4px 6px;background:#152432;font-size:12px}
 .preview-context details{min-width:0}.preview-context summary{cursor:pointer;color:#b9e0ff}.preview-context .fields{margin:5px 0}.preview-context label>input[type=checkbox]{width:auto}.preview-context .hint{margin:3px 0;font-size:11px}.preview-context #auraSheetView{max-height:100px;object-fit:contain;object-position:left top}
 
@@ -120,11 +118,10 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
 .app-header .header-preview-controls label{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:11px}
 .app-header .header-preview-controls select{width:auto;min-width:0;margin:0;padding:3px;font-size:12px;height:28px}
 .app-header .header-preview-controls input[type=checkbox]{width:auto;margin:0}
-.app-header #effectSettingsOpen{margin-left:0}
 #canvasControls .transport .scrub,#externalControls .transport .scrub{flex:1 1 60px;min-width:32px}
 #canvasControls .transport .scrub input,#externalControls .transport .scrub input{width:100%;min-width:0}
 #canvasControls #time,#externalControls #externalTime{margin-left:0}
-#effectSettingsDialog #externalAudioStatus{display:block;font-size:12px;margin:6px 0}
+#settings-preview #externalAudioStatus{display:block;font-size:12px;margin:6px 0}
 #effectAudioPanel .audio-track-layout{display:grid;grid-template-columns:36px minmax(0,1fr);gap:6px;align-items:start}
 #effectAudioPanel .audio-track-nav{display:flex;flex-direction:column;gap:3px;min-width:0;max-height:300px;overflow:auto;scrollbar-width:thin}
 #effectAudioPanel .audio-track-nav button{flex:0 0 30px;width:100%;min-width:0;padding:0;text-align:center;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
@@ -156,7 +153,6 @@ label{display:block;font-size:12px;color:#c2d0dd}label>input,label>select,label>
  .app-header .header-resolution{order:0;width:auto;gap:4px;margin-left:auto;justify-content:flex-end}
  .app-header .header-resolution select{height:28px;padding:2px 3px}
  .app-header .header-resolution output{min-width:0;text-align:right;white-space:nowrap}
- .app-header #effectSettingsOpen{flex:none;margin-left:0}
 }
 @media(max-width:360px){
  .app-header{gap:4px;padding-left:4px;padding-right:4px}

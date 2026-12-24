@@ -16,6 +16,12 @@ b.change(true);assert.equal(a.checked,true);assert.equal(load().get().previewLoo
 assert.equal(state.normalize({previewLoop:"false"}).previewLoop,true);
 assert.equal(state.normalize({previewLoop:false}).previewLoop,false);
 assert.equal(state.get().width,640);
+assert.equal(state.get().previewMode,"edit");
+assert.equal(state.normalize({previewMode:"unknown",battleTiming:"bad"}).battleTiming,"edit");
+state.patch({previewMode:"battle",battleTiming:"game"});
+state.patch({shaderCategory:"physical"});
+assert.equal(load().get().previewMode,"battle");
+assert.equal(load().get().battleTiming,"game");
 assert.equal(state.pausedFrame(15),null);
 state.rememberPlayback(false,7,14);
 state.patch({shaderUtility:"utility-undead-banshee-v1"});
