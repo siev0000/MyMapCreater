@@ -14,9 +14,15 @@ function catalog(dirs){
  return JSON.stringify(files);
 }
 const plugin={name:"preview",setup(build){
- build.onLoad({filter:/\.js$/},({path:file})=>{
-  if(!file.startsWith(path.join(root,"frontend")))return;
+ build.onResolve({filter:/^battle-clock$/},()=>({path:path.join(__dirname,"battle-clock.mjs")}));
+ build.onLoad({filter:/\.(?:js|mjs)$/},({path:file})=>{
+  const timed=["v39-effect-player.js","v39-area-effect-player.js","phaser-effect-player.mjs"].includes(path.basename(file));
+  if(!timed&&!file.startsWith(path.join(root,"frontend")))return;
   let contents=fs.readFileSync(file,"utf8");
+  if(timed){
+   contents='import {later as setTimeout,repeat as setInterval,cancel as clearTimeout,cancel as clearInterval,now as previewNow} from "battle-clock";\n'
+     +contents.replace(/(?:Date|performance)\.now\(\)/g,"previewNow()");
+  }
   // Supply the Vite glob imports used by combat. Unrelated artwork is not loaded.
   contents=contents.replace(/import\.meta\.glob\([\s\S]*?\}\s*\)/g,glob=>{
    if(file.endsWith("game-data-registry.js")){
@@ -34,6 +40,7 @@ const plugin={name:"preview",setup(build){
  });
 }};
 esbuild.build({absWorkingDir:root,stdin:{resolveDir:root,contents:`
+ export * as previewClock from "battle-clock";
  import Phaser from "phaser/dist/phaser.min.js";
  export {Phaser};
  export {projectV39GachaEffectCamera,fighterEffectGeometry} from "./frontend/src/v39/combat/v39-gacha-effects.js";

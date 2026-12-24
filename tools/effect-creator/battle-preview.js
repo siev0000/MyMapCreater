@@ -1,21 +1,23 @@
 // The editor supplies an in-memory export. The sibling game's player owns animation and scale.
 const BattlePreview=(()=>{
  const $=id=>document.getElementById(id);
- function setup({image,capture,pause,resume}){
+ function setup({image,capture,pause,resume,frame,position}){
   const mode=$("battleMode"),board=$("battleGrid"),grid=$("battlePlacement"),dialog=$("effectSettingsDialog"),stage=$("externalStage"),layer=$("battleLayer");
   const info=$("battleInfo"),result=$("battleResult"),skill=$("battleSkill"),play=$("externalPlay"),loop=$("externalLoop");
   const positions={caster:{x:4,z:0},target:{x:6,z:0}};
   const cameraMode=$("battleCamera"),context=$("previewContextControls");
   const home=document.createComment("preview settings");
   context.before(home);
-  let placement,drag,placed=false,wanted=false;
+  let placement,drag,placed=false,wanted=false,seekTo=null;
   function message(text,detail=text){
+   if(text.endsWith("失敗"))$("extStatus").textContent=text+"："+detail;
    result.textContent=text;result.title=detail;$("battleDetails").textContent=detail;
   }
   let runtime,project,enabled=false,run=null,skills=new Map(),name="",selectedPreset;
   function stop(){
    const current=run;
    run=null;
+   runtime?.previewClock.reset();
    current?.player?.destroy();
    current?.game?.destroy(true);
    current?.finish?.(null);
@@ -101,6 +103,7 @@ const BattlePreview=(()=>{
    $("battleBoard").hidden=$("battleControls").hidden=!enabled;
    if(!enabled){if(prior)resume(wanted);return;}
    if(!prior)wanted=pause();
+   seekTo=wanted&&position()===0?null:position();
    message("読込中…");
    try{
     if(!runtime){
@@ -130,21 +133,44 @@ const BattlePreview=(()=>{
    });
   }
   function schedule(){
-   if(!enabled||!runtime||run||dialog.open||!wanted)return;
+   if(!enabled||!runtime||run||dialog.open||(!wanted&&seekTo===null))return;
    // Rendering the new project finishes at the end of the current editor task.
    queueMicrotask(()=>{
-    if(!enabled||run||dialog.open||!wanted)return;
+    if(!enabled||run||dialog.open||(!wanted&&seekTo===null))return;
     if(!image("caster")||!image("defender")){message("画像読込中…");return;}
     attack();
    });
   }
   function toggle(){
-   if(run){wanted=false;stop();message("停止");return;}
-   wanted=true;schedule();
+   wanted=!wanted;
+   if(!wanted)seekTo=null;
+   else if(run?.ended){stop();seekTo=null;}
+   play.textContent=wanted?"停止":"再生";
+   EffectViewState.rememberPlayback(wanted,position(),EffectEngine.plan(project).frames-1);
+   schedule();
+  }
+  function seek(index){
+   wanted=false;
+   seekTo=index;
+   play.textContent="再生";
+   // Forward seeks retain the scene. Replay from the start for a backwards jump.
+   if(run&&run.index===index){seekTo=null;return;}
+   if(run&&run.index>index)stop();
+   schedule();
+  }
+  function tick(dt){
+   const current=run;
+   if(!current||(!wanted&&seekTo===null))return;
+   if(wanted&&!loop.checked&&current.lastFrame&&seekTo===null){
+    wanted=false;current.ended=true;play.textContent="再生";return;
+   }
+   const seeking=seekTo!==null;
+   runtime.previewClock.advance(seeking?Infinity:dt*1000*Number($("externalSpeed").value),
+    ()=>run===current&&(seeking?seekTo!==null:wanted&&(loop.checked||!current.lastFrame)));
   }
   async function attack(){
-   const current=run={};
-   play.textContent="停止";message("準備中…");
+   const current=run={index:-1};
+   play.textContent=wanted?"停止":"再生";message("準備中…");
    try{
     const row=skills.get(skill.value.trim());
     if(skill.value.trim()&&!row)throw Error("スキル名を一覧から選択してください");
@@ -170,6 +196,16 @@ const BattlePreview=(()=>{
       const exact=sources.some(match);
       const selected=exact?match:s=>s.src===sources[0].src;
       request={...request,sequenceSources:sources.map(s=>selected(s)?{...s,src:current.url}:s)};
+      const notify=request.onFrame;
+      request.onFrame=data=>{
+       notify?.(data);
+       if(run!==current)return;
+       current.index=Math.max(0,Math.min(frames-1,data.frameIndex));
+       current.lastFrame=sources.length===1&&frames>1&&current.index===frames-1;
+       if(seekTo!==null&&current.index<seekTo)return;
+       seekTo=null;
+       frame(current.index);
+      };
       const scale=request.fitDiameterPx?"範囲合わせ":request.scalePercent+"% × "+request.powerScale;
       description=(exact?"登録素材":"仮割当")+" ／ "+name+(side?" ("+side+")":"")+" ／ "+frames+" コマ ／ "+scale;
       message(exact?"登録素材":"仮割当",description);
@@ -193,10 +229,10 @@ const BattlePreview=(()=>{
       if(!before.has(key)&&key.startsWith("portable-effect-")&&!cached.has(key)
        &&!scene.children.list.some(child=>child.texture?.key===key))scene.textures.remove(key);
      }
-    }while(ok&&description&&loop.checked&&run===current);
+    }while(ok&&description&&loop.checked&&wanted&&run===current);
     if(run===current)message(ok&&description?description.split(" ／ ")[0]+"・完了":"再生失敗",description||"本体で再生できませんでした");
    }catch(e){if(run===current)message("再生失敗",e.message);}
-   finally{if(run===current){wanted=false;stop();}}
+   finally{if(run===current){wanted=false;seekTo=null;stop();}}
   }
   function point(e){
    const box=grid.getBoundingClientRect();
@@ -229,13 +265,13 @@ const BattlePreview=(()=>{
   new MutationObserver(()=>{
    if(!enabled)return;
    drag=null;
-   if(dialog.open)stop();
+   if(dialog.open){seekTo=run?.index<0&&wanted?null:position();stop();}
    redraw();schedule();
   }).observe(dialog,{attributes:true,attributeFilter:["open"]});
   mode.onchange=()=>{$("battleSettings").hidden=mode.value!=="battle";sync(project,name);};
   const observer=new ResizeObserver(()=>{if(!run)redraw();});
   observer.observe($("battleBoard"));observer.observe(grid);
-  return {sync,toggle,redraw:()=>{if(!run){redraw();schedule();}},active:()=>enabled};
+  return {sync,toggle,seek,tick,redraw:()=>{if(!run){redraw();schedule();}},active:()=>enabled};
  }
  return {setup};
 })();
