@@ -170,15 +170,14 @@ for(const kind of ["png","webp"]){
    const parts=r.composition?.parts;
    if(r.key==="fear"||r.key==="fear-art"){
     const {origin,target,eyeX,eyeY}=P.anchors(project);
-    const part=id=>parts.find(p=>p.partId===id);
     assert.ok(origin<eyeX&&eyeX<0&&target>0);
-    assert.ok(parts.every(p=>["arc-176-1","arc-176-2","undead-shape-eye"].includes(p.partId)));
-    for(const p of parts){
-     assert.ok(Math.abs(p.x+.06*p.scale-eyeX)<1e-6);
-     assert.ok(Math.abs(p.y+.46*p.scale-eyeY)<1e-6);
-    }
-    assert.ok(part("arc-176-1").endX>part("arc-176-1").x);
-    if(r.key==="fear-art")assert.equal(part("undead-shape-eye").params.gaze,1);
+    assert.deepEqual(parts.map(p=>p.partId),["arc-176-1"]);
+    const [light]=parts;
+    assert.equal(light.x,light.endX);
+    assert.equal(light.y,light.endY);
+    assert.ok(Math.abs(light.x+.06*light.scale-eyeX)<1e-6);
+    assert.ok(Math.abs(light.y+.46*light.scale-eyeY)<1e-6);
+    assert.ok(light.opacity>0&&light.opacity<1);
    }
    if(r.key==="banshee")assert.equal(parts.filter(p=>p.partId==="sound-pulse").length,2);
    if(r.key==="ruin"){

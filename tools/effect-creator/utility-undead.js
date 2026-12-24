@@ -359,7 +359,7 @@ ${skullOutline()}`}
  // Standalone skills reuse the registered magic, impact and aura sources.
  const skills=[
   ["summoning","死霊召喚",2.8,"#6954cb","#affff9","召喚陣から死霊が浮かび上がる。"],
-  ["fear-art","恐怖の視線・魔眼",1,"#a878ff","#fff2ff","攻撃側の魔眼が開き、虹彩が光る。"],
+  ["fear-art","恐怖の視線・魔眼",1,"#a878ff","#fff2ff","攻撃側の目元に淡い青紫の光が灯る。"],
   ["fear","恐怖の視線",1,"#a878ff","#fff2ff","攻撃側の目元が紫に光る。"],
   ["banshee","バンシーの絶叫",1.8,"#bcbaff","#e2ffff","絶叫の細波を太い音圧波が追い、余韻が震える。"],
   ["banshee-art","バンシーの絶叫・死霊",1.8,"#bcbaff","#e2ffff","死霊の口から二段の音圧波を放つ。"],
@@ -395,16 +395,11 @@ ${skullOutline()}`}
    const ghost=add("undead-shape-wraith",.39,duration,0,-.26,.77);
    ghost.endY=.23;ghost.arc=.11;
   }else if(key==="fear"||key==="fear-art"){
-   // Only the caster's eye belongs to this clip. Status effects play independently.
-   const {eyeX,eyeY}=gaze;
-   function atEye(part,scale,start=0){
-    return add(part,start,duration,eyeX-.06*scale,eyeY-.46*scale,scale);
-   }
-   atEye("arc-176-2",.48).params.phaseStart=.29;
-   if(key==="fear-art")atEye("undead-shape-eye",.4).params.gaze=1;
-   const core=atEye("arc-176-1",.52,.11);
-   core.params.phaseStart=.31;
-   core.endX+=.055;
+   // Keep the existing light core stationary. Its local centre is (.06,.46).
+   const {eyeX,eyeY}=gaze,scale=key==="fear-art" ? .46 : .39;
+   const light=add("arc-176-1",0,duration,eyeX-.06*scale,eyeY-.46*scale,scale,.68);
+   light.params.phaseStart=.30;
+   if(key==="fear-art"){light.tint="#a2dcff";light.tintMix=1;}
   }else if(key==="banshee"||key==="banshee-art"){
    if(key==="banshee-art")add("undead-shape-wraith-face",0,1.8,-.77,-.40,.86,.95);
    for(const row of [374,375]){
