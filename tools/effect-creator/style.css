@@ -274,3 +274,12 @@ body[data-preview-owner="parts"] :is(#previewContextControls,#externalRangeOverl
 
 .undead-solo #editThrust{display:none}
 #openUndeadParts{width:100%;min-height:40px;margin-bottom:6px}
+
+#unitReferenceControls{font-size:15px;min-width:0}
+#unitReferenceControls label{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:3px 0}
+#unitReferenceControls input[type=number]{width:5em;padding:4px}
+#unitReferenceControls select,#unitReferenceControls input{font:inherit}
+.unit-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.unit-grid canvas{display:block;width:100%;height:auto;max-width:320px;cursor:crosshair;background:#213143}
+.unit-picker output{display:block;overflow-wrap:anywhere;color:#b2daee}
+#unitReferenceControls [hidden]{display:none!important}

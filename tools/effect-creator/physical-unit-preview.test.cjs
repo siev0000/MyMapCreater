@@ -140,3 +140,29 @@ for(const size of [65,100]){
  view.dispose();
 }
 console.log("duel preview and raw range checks passed");
+
+// Game sprites are display-only and each side has its own frame.
+const sprites={caster:{width:40,height:64},defender:{width:50,height:64}};
+global.AuraIntegrated={setupSheet:key=>({init(){},image:sprites[key]})};
+const images=[];
+ctx.drawImage=(image,...rect)=>images.push({image,rect});
+ctx.translate=()=>{};
+elements.physicalUnitVisible.checked=true;
+elements.physicalUnitLayout.value="duel";
+elements.unitSide.value="defender";
+const units=P.setup({preview:canvas,refresh(){}});
+const status={engine:"shader",shaderPresetId:"utility-status-fear-v1",size:88};
+units.activate(status);
+assert.equal(elements.unitArtwork.checked,true);
+assert.equal(units.compose(adapter,status),true);
+assert.deepEqual(images.splice(0).map(x=>x.image),[sprites.caster,sprites.defender,adapter.canvas]);
+elements.physicalUnitLayout.value="single";
+units.compose(adapter,status);
+assert.deepEqual(images.splice(0).map(x=>x.image),[sprites.defender,adapter.canvas]);
+units.rangeContext(adapter,128,128);
+assert.deepEqual(images.splice(0).map(x=>x.image),[adapter.canvas]);
+assert.equal(units.exportProject(status),null);
+elements.unitArtwork.checked=false;
+units.compose(adapter,status);
+assert.deepEqual(images.map(x=>x.image),[adapter.canvas]);
+units.dispose();

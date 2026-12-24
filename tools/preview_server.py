@@ -95,6 +95,26 @@ class Files(SimpleHTTPRequestHandler):
     def send_head(self):
         if self.headers.get("Host") not in {f"{self.server.server_address[0]}:{PORT}", f"localhost:{PORT}"}:
             return self.send_error(403)
+        unit = re.fullmatch(r"/api/unit-reference/([0-9]{1,4})", self.path)
+        if unit:
+            if not ip_address(self.client_address[0]).is_loopback:
+                return self.send_error(403)
+            # The client selects a manifest index, never a filesystem path.
+            try:
+                manifest = ROOT / "assets/unit-reference/manifest.json"
+                name = json.loads(manifest.read_text(encoding="utf-8"))["files"][int(unit[1])]["file"]
+                folder = (GAME / "assets/images/units/1ファイルまとめ").resolve()
+                image = (folder / name).resolve()
+                if image.parent != folder or image.suffix.lower() != ".webp":
+                    return self.send_error(404)
+                body = image.read_bytes()
+            except (OSError, IndexError, KeyError, TypeError, ValueError):
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/webp")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return io.BytesIO(body)
         if self.path == "/api/skill-reference":
             if not ip_address(self.client_address[0]).is_loopback:
                 return self.send_error(403)

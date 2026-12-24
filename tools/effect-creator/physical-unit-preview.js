@@ -81,9 +81,40 @@ const PhysicalUnitPreview=(()=>{
   const rendered=Math.max(.1,Math.min(Number(project.size)/100||.88,limit));
   return Math.min(requested,limit/rendered);
  }
+ // The source sheets face left. The duel renderer already mirrors the target.
+ function drawReference(g,image,x,y,h,reverse){
+  if(!image)return silhouette(g,x,y,h);
+  const scale=Math.min(h/image.height,1.25*h/image.width);
+  const w=image.width*scale,hh=image.height*scale;
+  g.save();g.translate(x,y+h/2);
+  if(!reverse)g.scale(-1,1);
+  g.drawImage(image,-w/2,-hh,w,hh);g.restore();
+ }
  function setup({preview,refresh}){
   const $=id=>document.getElementById(id),panel=$("physicalUnitPreviewPanel"),visible=$("physicalUnitVisible"),unit=$("physicalUnitScale"),power=$("physicalEffectScale"),unitValue=$("physicalUnitScaleValue"),powerValue=$("physicalEffectScaleValue"),total=$("physicalEffectTotal");
   const placement=$("physicalUnitLayout");
+  const artwork=$("unitArtwork"),side=$("unitSide"),sheets={};
+  const canPick=typeof AuraIntegrated!=="undefined"&&!!AuraIntegrated.setupSheet;
+  let preferImages=null;
+  function syncReference(){
+   if(!canPick)return;
+   const duel=placement.value==="duel",enabled=active&&visible.checked&&artwork.checked;
+   $("unitReferenceControls").hidden=!visible.checked;
+   $("unitEditSide").hidden=!enabled||!duel;
+   for(const key of ["caster","defender"]){
+    $(key+"Picker").hidden=!enabled||key!==(duel?side.value:"defender");
+    if(enabled&&(duel||key==="defender")){
+     sheets[key]??=AuraIntegrated.setupSheet(key,refresh);
+     sheets[key].init();
+    }
+   }
+  }
+  function person(g,key,x,y,h){
+   drawReference(g,artwork.checked?sheets[key]?.image:null,x,y,h,$(key+"Reverse").checked);
+  }
+  artwork.addEventListener("change",()=>{preferImages=artwork.checked;syncReference();refresh()});
+  side.addEventListener("change",syncReference);
+  for(const key of ["caster","defender"])$(key+"Reverse").addEventListener("change",refresh);
   let points=null,active=false,planes=null,splitProject=null,activeProject=null;
   const mode=$("physicalDepthMode"),exportSide=$("physicalExportSide"),depthPanel=$("physicalDepthPanel"),depthStatus=$("physicalDepthStatus");
   function release(){if(planes)for(const r of Object.values(planes))r?.dispose();planes=null;splitProject=null;depthPanel.hidden=true;}
@@ -91,8 +122,8 @@ const PhysicalUnitPreview=(()=>{
   function sideProject(p,r){return {...p,shaderLayers:[{...p.shaderLayers[0],code:r.source}],shaderPresetId:"",physicalDepthSide:r.side};}
   function exportProject(p){if(!planes||p!==splitProject)return null;const side=exportSide.value,entry=planes[side];if(!entry)return null;return {side,project:{...entry.project,physicalDepthSide:side,physicalBasePresetId:p.shaderPresetId},render:entry.render.bind(entry),canvas:entry.canvas};}
   const scratch=document.createElement("canvas");
-  function update(){placement.disabled=!visible.checked;const v=layout(1,1,unit.value,power.value);unitValue.textContent=unit.value+"%";powerValue.textContent=power.value+"%";const actual=fitTrialPreviewScale(activeProject,v.effectScale,PhysicalCatalog);total.textContent=Math.round(actual*100)+"%"+(actual<v.effectScale?"（枠内上限）":"");}
-  function activate(p){release();active=isPhysical(p);activeProject=active?p:null;panel.hidden=!active;update();if(!active)return;
+  function update(){syncReference();placement.disabled=!visible.checked;const v=layout(1,1,unit.value,power.value);unitValue.textContent=unit.value+"%";powerValue.textContent=power.value+"%";const actual=fitTrialPreviewScale(activeProject,v.effectScale,PhysicalCatalog);total.textContent=Math.round(actual*100)+"%"+(actual<v.effectScale?"（枠内上限）":"");}
+  function activate(p){release();active=isPhysical(p);activeProject=active?p:null;panel.hidden=!active;artwork.checked=preferImages??isStatus(p?.shaderPresetId);update();if(!active)return;
    points=anchors(p,PhysicalCatalog);
    const records=splitRecords(p);if(!records)return;planes={};try{for(const [side,r] of Object.entries(records)){const project=sideProject(p,r),renderer=ShaderStudio.createRenderer(project,r.source);planes[side]={...renderer,project};}splitProject=p;depthPanel.hidden=false;mode.value="combined";exportSide.value="front";$("physicalHitExport").disabled=!planes.hit;depthStatus.textContent="同一軌道の前後分割・ヒット別出力";}catch(e){release();depthPanel.hidden=false;depthStatus.textContent="前後分割失敗："+e.message;mode.value="combined";exportSide.value="front";}}
   function dispose(){release();active=false;activeProject=null;panel.hidden=true;}
@@ -111,19 +142,19 @@ const PhysicalUnitPreview=(()=>{
     const layer=p.shaderLayers?.[0];
     const start=layer?.start??0,end=layer?.end??1;
     const depth=layer?.visible===false?0:pullDepth(time-start*p.duration,(end-start)*p.duration,points.pull);
-    if(duel)silhouette(g,pair.attacker,pair.cy,pair.height);
+    if(duel)person(g,"caster",pair.attacker,pair.cy,pair.height);
     g.save();g.beginPath();g.rect(0,0,w,feet);g.clip();
     g.translate(x,pair.cy+pair.height*depth);g.scale(-1,1);
-    silhouette(g,0,0,pair.height);g.restore();
+    person(g,"defender",0,0,pair.height);g.restore();
     g.drawImage(adapter.canvas,x-dw/2,feet+span*points.groundY-dh/2,dw,dh);
     return true;
    }
    function drawUnits(){
     if(!visible.checked)return;
     const duel=placement.value==="duel";
-    if(!duel&&points.eyeX==null){silhouette(g,v.cx,v.cy,v.height);return;}
+    if(!duel&&points.eyeX==null){person(g,"defender",v.cx,v.cy,v.height);return;}
     const pair=duelLayout(w,h,v,points,p.size,actual);
-    silhouette(g,pair.attacker,pair.cy,pair.height);
+    person(g,"caster",pair.attacker,pair.cy,pair.height);
     if(points.eyeX!=null){
      // Match the right-facing silhouette's eye regardless of effect zoom.
      const span=Math.min(w,h)*.5*actual*p.size/100;
@@ -133,7 +164,7 @@ const PhysicalUnitPreview=(()=>{
     if(!duel)return;
     if(points.centerOnTarget)centerX=pair.target;
     g.save();g.translate(pair.target,pair.cy);g.scale(-1,1);
-    silhouette(g,0,0,pair.height);g.restore();
+    person(g,"defender",0,0,pair.height);g.restore();
    }
    if(planes&&splitProject===p){for(const item of AuraIntegrated.order(mode.value)){if(item==="unit"){drawUnits();}else{planes[item].render(time);draw(planes[item].canvas);}}if(mode.value==="combined"&&planes.hit){planes.hit.render(time);draw(planes.hit.canvas);}return true;}
    drawUnits();draw(adapter.canvas);return true;
