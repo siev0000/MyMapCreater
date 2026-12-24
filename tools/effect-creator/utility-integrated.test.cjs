@@ -5,6 +5,21 @@ const html=fs.readFileSync(__dirname+"/index.html","utf8");const ids=[...html.ma
 console.log("utility integrated catalog tests passed");
 assert.ok(html.includes('<option value="undead">死霊</option>'));
 const batch=require("./magic-batch-export.js");
+assert.ok(html.includes('<option value="status">状態異常</option>'));
+assert.ok(html.indexOf('src="utility-status.js')>=0);
+const fearId="utility-status-fear-v1";
+const savedFear=V.normalize({shaderCategory:"status",shaderTab:"utility",shaderUtility:fearId,shaderLoaded:fearId});
+assert.equal(savedFear.shaderCategory,"status");
+assert.equal(savedFear.shaderUtility,fearId);
+const fearBatch=batch.context({category:"status",utility:C,utilityItem:"status-fear"});
+const fear=fearBatch.list("item")[0].resolve();
+assert.equal(fear.id,fearId);
+assert.ok(fear.loop&&fear.composition.loop);
+assert.equal(fear.duration,1.5);
+assert.deepEqual(fear.composition.parts.map(p=>p.partId),["ld-390-loop-1","status-fear-tremor"]);
+assert.ok(fear.composition.parts.every(p=>p.start===0&&p.end===fear.duration));
+assert.ok(fear.source.includes("void main()")&&!/undefined|NaN/.test(fear.source));
+assert.equal(C.entryFor("utility-undead-fear-v1").category,"undead");
 for(const item of C.items("undead")){
  const id=["wraith","skull"].includes(item.key)?"utility-pending-"+item.id:item.variants[0];
  const saved=V.normalize({shaderLoaded:id,shaderUtility:id,shaderCategory:"undead",shaderTab:"utility"});

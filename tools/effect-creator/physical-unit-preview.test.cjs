@@ -107,8 +107,8 @@ for(const suffix of ["","-ghoul","-spectral"]){
  assert.equal(view.exportProject(p),null);
  view.dispose();
 }
-for(const suffix of ["","-ghoul","-spectral"]){
- const p={engine:"shader",shaderPresetId:"utility-undead-embrace"+suffix+"-v1",size:88};
+for(const shaderPresetId of ["utility-status-fear-v1",...["","-ghoul","-spectral"].map(s=>"utility-undead-embrace"+s+"-v1")]){
+ const p={engine:"shader",shaderPresetId,size:88};
  const positions=[];
  let center;
  ctx.translate=x=>positions.push(x);

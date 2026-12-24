@@ -3,6 +3,7 @@ const PhysicalUnitPreview=(()=>{
  const clamp=(v,lo,hi,def)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def;};
  const isGaze=id=>/^utility-undead-fear(?:-art)?-v1$/.test(id);
  const isBanshee=id=>/^utility-undead-banshee(?:-art)?-v1$/.test(id);
+ const isStatus=id=>/^utility-status-[a-z-]+-v1$/.test(id);
  const isEmbrace=id=>/^utility-undead-embrace(?:-ghoul|-spectral)?-v1$/.test(id);
  const isPull=id=>/^utility-undead-pull(?:-ghoul|-spectral)?-v1$/.test(id);
  function pullDepth(time,duration,motion){
@@ -18,7 +19,7 @@ const PhysicalUnitPreview=(()=>{
   if(p?.engine!=="shader")return false;
   const id=p.shaderPresetId||"";
   return /^physical-v1_/.test(id)&&!!PhysicalCatalog.fromId(id)||
-   /^shooting-trial_/.test(id)||isUndead(id)||isPull(id)||isEmbrace(id)||isBanshee(id)||isGaze(id);
+   /^shooting-trial_/.test(id)||isUndead(id)||isPull(id)||isStatus(id)||isEmbrace(id)||isBanshee(id)||isGaze(id);
  }
  // Read contact coordinates once on activation. Never attach synthetic hits to the project.
  function anchors(p,catalog){
@@ -30,7 +31,7 @@ const PhysicalUnitPreview=(()=>{
   if(isGaze(id))return (typeof UtilityUndead!=="undefined"?UtilityUndead:require("./utility-undead.js")).gaze;
   // Match the centre line of sound-pulse (rrWave).
   if(isBanshee(id))return {origin:-.73,target:.79};
-  if(isEmbrace(id))return {origin:-.96,target:.22,centerOnTarget:true};
+  if(isStatus(id)||isEmbrace(id))return {origin:-.96,target:.22,centerOnTarget:true};
   if(isPull(id)){
    const {pull}=typeof UtilityUndead!=="undefined"?UtilityUndead:require("./utility-undead.js");
    return {origin:-.96,target:.31,groundY:pull.ground,pull};
