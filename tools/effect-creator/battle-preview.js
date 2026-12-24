@@ -63,18 +63,35 @@ const BattlePreview=(()=>{
     if(x===a.x&&z===a.z){g.fillStyle="#21547b";g.fillRect(x*tile,top,tile,tile);}
     g.strokeStyle="#829bb54d";g.strokeRect(x*tile+.5,top+.5,tile,tile);
    }
+   const background=document.createElement("canvas");
+   background.width=width;background.height=height;
+   background.getContext("2d").drawImage(canvas,0,0);
+   const drawings=[];
    function fighter(item,point,other){
     const {photo,unit:{id:key}}=item;
     const center=(point.x+item.width/2)*tile,foot=base-point.z*tile+view.footInset;
-    g.save();g.translate(center,foot);
-    if((point.x<other.x)!==$(key+"Reverse").checked)g.scale(-1,1);
     const w=item.imageWidth*tile,h=item.imageHeight*tile;
+    const mirror=(point.x<other.x)!==$(key+"Reverse").checked;
     hitBoxes.push({key:key==="caster"?"caster":"target",x:center+camera.offset,y:foot,w,h});
-    if(photo)g.drawImage(photo,-w/2,-h,w,h);
-    g.restore();
+    if(photo)drawings.push(()=>{
+     const poses=run?.player?.poses(key);
+     for(const pose of poses?.length?poses:[{}]){
+      g.save();g.translate(center+(pose.x??0),foot+(pose.y??0));
+      g.rotate((pose.angle??0)*Math.PI/180);
+      g.scale((mirror?-1:1)*(pose.scaleX??1),pose.scaleY??1);
+      g.globalAlpha=pose.alpha??1;
+      g.drawImage(photo,-w/2,-h,w,h);g.restore();
+     }
+    });
     return runtime.fighterEffectGeometry(item,view);
    }
    const fighterGeometry=fighter(subjects[0],a,b),targetGeometry=fighter(subjects[1],b,a);
+   function paint(){
+    g.drawImage(background,-camera.offset,0);
+    for(const draw of drawings)draw();
+   }
+   paint();
+   if(run)run.paint=paint;
    info.textContent="横"+Math.abs(b.x-a.x)+"マス・高低差"+(b.z-a.z);
    info.title="直立 SIZ 170 ／ "+(fit?"本体カメラ":"全12マス")+" "+tile.toFixed(1)+" px/マス";
    return {view,area,fighterGeometry,targetGeometry};
@@ -110,14 +127,20 @@ const BattlePreview=(()=>{
    message("読込中…");
    try{
     if(!runtime){
-     const loaded=await import("/api/battle-runtime.js");
+     const pages=location.hostname.endsWith(".github.io");
+     const loaded=await import(pages?"/fantasy_Strategy/battle-runtime.js":"/api/battle-runtime.js");
+     if(!loaded.createBattlePreview)throw Error("再生コードの更新が必要です");
      if(runtime)return;
      runtime=loaded;
      skills=new Map(runtime.skillData.map(row=>[row.名前,row]));
      $("battleSkills").replaceChildren(...Array.from(skills.keys(),n=>new Option(n,n)));
     }
     select();
-   }catch(e){message("本体読込失敗","制作ツールを再起動し、隣の fantasy_Strategy と Node.js を確認してください。");}
+   }catch(e){
+    if(!enabled)return;
+    mode.value="edit";$("battleSettings").hidden=true;sync(project,name);
+    message("本体読込失敗",location.hostname.endsWith(".github.io")?"ゲーム側の公開版が未配信のため制作確認に戻しました。":"隣の fantasy_Strategy と Node.js を確認してください。");
+   }
   }
   function boot(current,view){
    const {Phaser}=runtime;
@@ -170,6 +193,7 @@ const BattlePreview=(()=>{
    const seeking=seekTo!==null;
    runtime.previewClock.advance(seeking?Infinity:dt*1000*Number($("externalSpeed").value),
     ()=>run===current&&(seeking?seekTo!==null:wanted&&(loop.checked||!current.lastFrame)));
+   current.paint?.();
   }
   async function attack(){
    const current=run={index:-1};
@@ -191,64 +215,34 @@ const BattlePreview=(()=>{
     current.url=URL.createObjectURL(blob);
     const scene=await boot(current,view);
     if(!scene||run!==current)return;
-    const player=current.player=new runtime.V39AreaEffectPlayer(scene);
-    // Preserve game sequence transforms and other clips. Substitute only the edited sheet.
-    const original=player.play.bind(player);
+    const options=PhysicalCatalog.fromId(project.shaderPresetId);
+    const category=options&&PhysicalCatalog.allAttacks.find(a=>a.id===options.attack)?.category;
+    const method=category||(/^shooting-trial_/.test(project.shaderPresetId)?"射撃":"");
+    const physical=method&&!["防御","ヒット","攻撃者の反動","爆発・炸裂"].includes(method)
+     ?{method,count:options?.count||1}:null;
     let description="";
-    player.play=async request=>{
-     if("instances" in request){
-      const sources=request.sequenceSources;
-      const match=s=>s.src.endsWith("/"+name+".webp")||s.src.endsWith("/"+encodeURIComponent(name)+".webp");
-      const exact=sources.some(match);
-      const selected=exact?match:s=>s.src===sources[0].src;
-      request={...request,sequenceSources:sources.map(s=>selected(s)?{...s,src:current.url}:s)};
-      if(editorTiming){
-       const clip=request.sequenceSources.find(s=>s.src===current.url);
-       request.sequenceSources=[{...clip,durationShare:1,frameStart:0,frameEnd:frames-1}];
-       request.areaDelayMs=0;
-      }
-      const notify=request.onFrame;
-      request.onFrame=data=>{
-       notify?.(data);
-       if(run!==current)return;
-       current.index=Math.max(0,Math.min(frames-1,data.frameIndex));
-       current.lastFrame=request.sequenceSources.length===1&&frames>1&&current.index===frames-1;
-       if(seekTo!==null&&current.index<seekTo)return;
-       seekTo=null;
-       frame(current.index);
-      };
-      const scale=request.fitDiameterPx?"範囲合わせ":request.scalePercent+"% × "+request.powerScale;
-      description=(exact?"登録素材":"仮割当")+" ／ "+name+(side?" ("+side+")":"")+" ／ "+frames+" コマ ／ "+scale;
+    const player=current.player=runtime.createBattlePreview({
+     scene,view,area,fighterGeometry,targetGeometry,
+     target:{...positions.target,y:0},attackerTile:{...positions.caster,y:0},
+     skill:row,physical,name,url:current.url,frames,fps:project.fps,editorTiming,power:Number($("battlePower").value),
+     onFrame(index,single){
+      if(run!==current)return;
+      current.index=Math.max(0,Math.min(frames-1,index));
+      current.lastFrame=single&&frames>1&&current.index===frames-1;
+      if(seekTo!==null&&current.index<seekTo)return;
+      seekTo=null;frame(current.index);current.paint();
+     },
+     onSource({exact,fit,scale,powerScale}){
+      const size=fit?"範囲合わせ":scale+"% × "+powerScale;
+      description=(exact?"登録素材":"仮割当")+" ／ "+name+(side?" ("+side+")":"")+" ／ "+frames+" コマ ／ "+size;
       message(exact?"登録素材":"仮割当",description);
      }
-     if(!editorTiming||!("instances" in request))return original(request);
-     // Keep game placement and flight, but do not repeat cast/impact delays between sheets.
-     let played;
-     do{
-      played=await original(request);
-     }while(played&&run===current&&loop.checked&&wanted);
-     return played;
-    };
-    const target={...positions.target,y:0},attackerTile={...positions.caster,y:0};
-    const center=runtime.gachaEffectCenter(target);
+    });
     let ok;
     do{
-     const before=new Set(scene.textures.getTextureKeys());
-     ok=await runtime.playV39MapEffect({
-     // Match the sheet cadence in the editor. Omit the override for real battle timing.
-     ...(editorTiming?{totalDurationMs:1000*frames/project.fps}:{}),
-     ...target,worldX:center.x,worldY:center.y,attackerTile,aimedTile:target,
-     attacker:{id:"caster",SIZ:170},skillRow:row,effectName:name,power:Number($("battlePower").value),
-     areaTiles:area,attackArea:area.length>1
-    },{player,getScene:()=>run===current?scene:null,fighterGeometry,targetGeometry});
-     if(run!==current)return;
-     // Casting and area subplayers are temporary. Keep the main sheet cached across cycles.
-     const cached=new Set(player.textureKeys.values());
-     for(const key of scene.textures.getTextureKeys()){
-      if(!before.has(key)&&key.startsWith("portable-effect-")&&!cached.has(key)
-       &&!scene.children.list.some(child=>child.texture?.key===key))scene.textures.remove(key);
-     }
-    }while(!editorTiming&&ok&&description&&loop.checked&&wanted&&run===current);
+     if(editorTiming&&seekTo===null)seekTo=0;
+     ok=await player.play();
+    }while(ok&&description&&loop.checked&&wanted&&run===current);
     if(run===current)message(ok&&description?description.split(" ／ ")[0]+"・完了":"再生失敗",description||"本体で再生できませんでした");
    }catch(e){if(run===current)message("再生失敗",e.message);}
    finally{if(run===current){wanted=false;seekTo=null;stop();}}
