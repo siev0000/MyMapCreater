@@ -13,7 +13,7 @@ assert.equal(savedFear.shaderCategory,"status");
 assert.equal(savedFear.shaderUtility,fearId);
 const fearBatch=batch.context({category:"status",utility:C,utilityItem:"status-fear"});
 const statusList=fearBatch.list("list").map(e=>e.resolve());
-assert.deepEqual(statusList.map(r=>r.key),["fear","charm","confusion","sleep","paralysis","poison","petrify","curse","stun"]);
+assert.deepEqual(statusList.map(r=>r.key),["fear","charm","confusion","hallucination","sleep","paralysis","poison","petrify","curse","sigil","stun"]);
 for(const r of statusList){
  assert.equal(r.category,"status");
  assert.ok(r.loop&&r.composition.loop&&r.duration===1.5);
@@ -21,6 +21,11 @@ for(const r of statusList){
  assert.ok(r.source.includes("void main()")&&!/undefined|NaN/.test(r.source));
  assert.equal(V.normalize({shaderUtility:r.id}).shaderUtility,r.id);
 }
+const partsFor=key=>statusList.find(r=>r.key===key).composition.parts.map(p=>p.partId);
+assert.deepEqual(partsFor("curse"),["status-curse-loop","undead-shape-skull"]);
+assert.deepEqual(partsFor("sigil"),["ld-390-loop-1","status-sigil-loop"]);
+assert.deepEqual(partsFor("hallucination"),["status-hallucination-loop"]);
+assert.deepEqual(partsFor("confusion"),["status-confusion-loop"]);
 const fear=fearBatch.list("item")[0].resolve();
 assert.equal(fear.id,fearId);
 

@@ -41,15 +41,21 @@ for(int i=0;i<3;i++){
 }
 return result;`;
  const spiral=`
-vec2 d=p*vec2(1.,1.9);
+vec4 trails=vec4(0.);
+for(int i=2;i>=0;i--){
+float lag=float(i)*.065;
+float phaseQ=fract(q)-lag;
+vec2 d=(p-vec2(.075*sin(TAU*phaseQ),.028*cos(TAU*phaseQ)))*vec2(1.,1.9);
 float r=length(d);
-if(r>.37)return vec4(0.);
-float a=atan(d.y,d.x+.00001)/TAU-q;
+if(r>.37)continue;
+float a=atan(d.y,d.x+.00001)/TAU-phaseQ;
 float coil=abs(fract(7.6*r-a+.5)-.5)/7.6;
 float tail=1.-smoothstep(.24,.34,r);
 float line=(1.-smoothstep(.011,.033,coil))*tail;
-float bead=1.-smoothstep(.025,.052,length(d-.28*vec2(cos(TAU*q),sin(TAU*q))));
-return vec4(mix(uColor,uCore,max(bead,line*tail)),max(line,bead));`;
+float bead=1.-smoothstep(.025,.052,length(d-.28*vec2(cos(TAU*phaseQ),sin(TAU*phaseQ))));
+trails=over(trails,vec4(mix(uColor,uCore,max(bead,line*tail)),max(line,bead)*(i==0?1.:.24)));
+}
+return trails;`;
  const sleep=`
 if(abs(p.x)>.38 || abs(p.y)>.29)return vec4(0.);
 vec4 result=vec4(0.);
@@ -77,23 +83,68 @@ for(int i=0;i<4;i++){
  energy=max(energy,amp*amp*(.67*exp(-dist*19.)+.82*(1.-smoothstep(.008,.026,dist))));
 }
 return vec4(mix(uColor,uCore,smoothstep(.4,1.2,energy)),min(1.,energy));`;
- const stone=`
-if(abs(p.x)>.49 || abs(p.y)>.37)return vec4(0.);
+ const questions=`
+if(abs(p.x)>.4||abs(p.y)>.25)return vec4(0.);
 vec4 result=vec4(0.);
-for(int i=0;i<5;i++){
- float k=float(i)-2.;
- float h=.095+.082*abs(k)+.022*cos(TAU*fract(q)+k);
- vec2 d=vec2((p.x-.158*k)/.135,(p.y+.166)/h-1.);
- d.x-=.14*k*d.y;
- float edge=max(max(abs(d.x)+.26*abs(d.y),d.y+.48*abs(d.x+.25)), -d.y);
- float facet=step(-.18,d.x+.23*d.y)+step(.64,d.y-.23*d.x);
- float fissure=min(seg(d,vec2(-.49,.88),vec2(.04,.13)),seg(d,vec2(.04,.13),vec2(-.11,-.26)));
- float crack=(1.-smoothstep(.02,.095,fissure))*(.5+.5*cos(TAU*fract(q)+k));
- vec3 col=mix(uColor,uCore,.18+.24*facet+.22*smoothstep(.75,.97,edge));
- result=over(result,vec4(col*(1.-.93*crack),.89*(1.-smoothstep(.9,1.,edge))));
+for(int i=0;i<2;i++){
+ float side=float(i)*2.-1.;
+ float a=TAU*q+side*1.57;
+ float angle=side*.24+.24*sin(a);
+ vec2 d=p-vec2(.134*side,.043*sin(a));
+ d=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*d;
+ d/=1.+.1*cos(a);
+ vec2 cap=d-vec2(0.,.064);
+ float arc=abs(length(cap)-.064);
+ if(cap.y<0.)arc=length(vec2(abs(cap.x)-.064,cap.y));
+ float hook=min(seg(d,vec2(.064,.064),vec2(.055,.025)),seg(d,vec2(.055,.025),vec2(0.,-.013)));
+ float stem=seg(d,vec2(0.,-.013),vec2(0.,-.047));
+ float dist=min(min(arc,hook),min(stem,length(d-vec2(0.,-.115))-.006));
+ float ink=1.-smoothstep(.011,.026,dist);
+ result=over(result,vec4(mix(uColor,uCore,ink),1.-smoothstep(.026,.042,dist)));
 }
 return result;`;
- const curse=`
+ const stone=`
+// The fragments have no time input. Dust fades before it reaches their top edge.
+if(abs(p.x)>.49||p.y<-.12||p.y>.73)return vec4(0.);
+vec4 result=vec4(0.);
+if(p.y<.15){
+ for(int i=0;i<7;i++){
+  float k=float(i);
+  float dx=(k-3.)*.125+.028*sin(k*8.);
+  vec2 size=vec2(.045+.041*hash(vec2(k,4.)),.028+.04*hash(vec2(k,7.)));
+  vec2 d=(p-vec2(dx,-.029+size.y+.026*sin(5.*k)))/size;
+  float edge=max(abs(d.x+.23*d.y)+.3*abs(d.y),max(d.y+.52*abs(d.x-.2),-d.y));
+  float facet=.23+.32*step(.12,d.x+.38*d.y)+.34*step(.46,d.y-.15*d.x);
+  result=over(result,vec4(mix(uColor,uCore,facet),1.-smoothstep(.77,1.09,edge)));
+ }
+}
+if(p.y>.15){
+ for(int i=0;i<9;i++){
+  float k=float(i),f=fract(q+k*.381966);
+  float side=mod(k,2.)*2.-1.;
+  float x=side*(.105+.236*hash(vec2(k,13.)))+.022*sin(TAU*f+k);
+  float y=.17+(.28+.27*hash(vec2(k,11.)))*(1.-f*f);
+  float r=length((p-vec2(x,y))*vec2(1.,.82));
+  float fade=smoothstep(.02,.26,f)*(1.-smoothstep(.70,.98,f));
+  float dust=1.-smoothstep(.003,.014+.008*hash(vec2(k,3.)),r);
+  result=over(result,vec4(uCore,.72*dust*fade));
+ }
+}
+return result;`;
+ const miasma=`
+if(abs(p.x)>.44||abs(p.y)>.43)return vec4(0.);
+vec4 result=vec4(0.);
+for(int i=0;i<6;i++){
+ float k=float(i),f=fract(q+k*.381966);
+ float side=mod(k,2.)*2.-1.;
+ vec2 d=p-vec2(side*(.126+.078*sin(k+4.*f)),-.25+.53*f);
+ d.x+=.042*sin(d.y*18.+k+TAU*f);
+ float r=length(d/vec2(.077+.04*f,.16));
+ float alpha=(1.-smoothstep(.22,1.,r))*sin(3.14159265*f);
+ result=over(result,vec4(mix(vec3(.03,.009,.058),uColor,r*.84),.85*alpha));
+}
+return result;`;
+ const sigil=`
 float r=length(p);
 if(r>.43)return vec4(0.);
 float a=atan(p.y,p.x+.00001)+TAU*q;
@@ -123,12 +174,14 @@ return result;`;
  const recipes=[
   ["fear","恐怖","#46246c","#c5afff","対象の頭上で黒紫の靄と震え線が巡る。",.63,tremor.body,"震え線"],
   ["charm","魅了","#e72977","#ffe9fc","桃色のハートが頭上に浮かぶ。",.61,hearts,"ハート"],
-  ["confusion","混乱","#8a45de","#e5ceff","頭上で紫の渦が回る。",.65,spiral,"渦"],
+  ["confusion","混乱","#60307e","#fff1a2","二つの疑問符が交互に傾く。",.64,questions,"疑問符"],
+  ["hallucination","幻覚","#8a45de","#e5ceff","薄い残像を引いて紫の渦が揺れる。",.65,spiral,"幻の渦"],
   ["sleep","睡眠","#477ddd","#ebffff","小さなZがゆっくり昇る。",.62,sleep,"寝息"],
   ["paralysis","麻痺","#ffab08","#ffffca","左右に短い電撃が走る。",0,sparks,"電撃"],
   ["poison","毒","#8b2bc9","#e4bfff","毒の泡が足元から浮かぶ。",0],
-  ["petrify","石化","#383946","#d6d8db","足元を覆う岩に亀裂が明滅する。",-.40,stone,"岩の亀裂"],
-  ["curse","呪い","#771358","#ff8ad9","胸元の印を囲む呪紋が回る。",.04,curse,"呪紋"],
+  ["petrify","石化","#383946","#d6d8db","静止した石片の上に少量の石粉が落ちる。",-.54,stone,"石片と石粉"],
+  ["curse","呪い","#8538a5","#efa3ff","小さな髑髏を黒紫の瘴気が包む。",.49,miasma,"瘴気"],
+  ["sigil","呪印","#771358","#ff8ad9","胸元の印を囲む呪紋が回る。",.04,sigil,"呪紋"],
   ["stun","気絶","#f7ac09","#ffffde","三つの星が頭上を巡る。",.65,stars,"星の環"]
  ];
  const items=recipes.map(([key,name])=>[key,name]);
@@ -149,11 +202,17 @@ return result;`;
     const p=C.instance(partId,uid,0,duration);
     p.y=p.endY=offset;p.scale=scale;p.opacity=opacity;
     c.parts.push(p);
+    return p;
    }
    if(key==="fear")place("ld-390-loop-1","mist",.44,.41,.38);
-   if(key==="curse")place("ld-390-loop-1","mist",y,.53,.36);
+   if(key==="sigil")place("ld-390-loop-1","mist",y,.53,.36);
    if(key==="poison")place("arc-361-loop-2","bubbles",0,1.08);
    else place(part.id,key==="fear"?"shiver":key,y);
+   if(key==="curse"){
+    const skull=place("undead-shape-skull","skull",.657,.255,.94);
+    skull.tint="#cc8cff";skull.tintMix=.8;
+    skull.params.gape=.23;
+   }
    const {source,composition}=C.compile(c);
    const record=Object.freeze({id,key,category:"status",name:c.name,duration,loop:true,
     color,core,note,source,composition,definitions:C.referencedDefinitions(c)});
