@@ -2,13 +2,13 @@
 const BattlePreview=(()=>{
  const $=id=>document.getElementById(id);
  function setup({image,capture,pause,resume}){
-  const mode=$("battleMode"),grid=$("battleGrid"),stage=$("externalStage"),layer=$("battleLayer");
-  const info=$("battleInfo"),result=$("battleResult"),skill=$("battleSkill"),play=$("battlePlay");
+  const mode=$("battleMode"),board=$("battleGrid"),grid=$("battlePlacement"),dialog=$("effectSettingsDialog"),stage=$("externalStage"),layer=$("battleLayer");
+  const info=$("battleInfo"),result=$("battleResult"),skill=$("battleSkill"),play=$("externalPlay"),loop=$("externalLoop");
   const positions={caster:{x:4,z:0},target:{x:6,z:0}};
   const cameraMode=$("battleCamera"),context=$("previewContextControls");
   const home=document.createComment("preview settings");
   context.before(home);
-  let placement,drag,placed=false;
+  let placement,drag,placed=false,wanted=false;
   function message(text,detail=text){
    result.textContent=text;result.title=detail;$("battleDetails").textContent=detail;
   }
@@ -21,13 +21,14 @@ const BattlePreview=(()=>{
    current?.finish?.(null);
    if(current?.url)URL.revokeObjectURL(current.url);
    layer.replaceChildren();
-   play.textContent="実戦再生";if(current)redraw();
+   if(enabled)play.textContent="再生";if(current)redraw();
   }
   function redraw(){
    if(!enabled||!runtime)return;
    const {V39_GACHA_FIELD_TILES:cols,V39_GACHA_LAYERS:rows}=runtime;
-   const width=grid.clientWidth||cols*80,height=grid.clientHeight||420;
-   const fit=!!run||cameraMode.value==="fit";
+   const canvas=dialog.open?grid:board;
+   const width=canvas.clientWidth||cols*80,height=canvas.clientHeight||420;
+   const fit=!dialog.open||cameraMode.value==="fit";
    const fullTile=Math.min(width/cols,height/(rows+.25));
    const groundHeight=fit?height*.09:(height-rows*fullTile)/2;
    const a=positions.caster,b=positions.target;
@@ -41,8 +42,8 @@ const BattlePreview=(()=>{
     :{tileWidth:fullTile,tileHeight:fullTile,offset:(width-cols*fullTile)/2});
    const tile=camera.tileWidth;
    const view={width,height,...camera,groundHeight,footInset:Math.min(tile*.07,8)};
-   grid.width=width;grid.height=height;
-   const g=grid.getContext("2d"),base=height-groundHeight;
+   canvas.width=width;canvas.height=height;
+   const g=canvas.getContext("2d"),base=height-groundHeight;
    g.fillStyle="#142131";g.fillRect(0,0,width,height);
    g.fillStyle="#324650";g.fillRect(0,base,width,groundHeight);
    const radius=Math.min(4,Math.max(0,Math.floor(Number($("battleRadius").value))));
@@ -85,7 +86,7 @@ const BattlePreview=(()=>{
     skill.value=skills.has(base)?base:"";
    }
    message(skill.value||"未指定",skill.value?"本体スキル ／ "+skill.value:"スキル未指定・単体の素材設定を使用");
-   play.disabled=false;redraw();
+   redraw();schedule();
   }
   async function sync(p,label){
    const next=mode.value==="battle"&&PhysicalUnitPreview.supports(p);
@@ -98,9 +99,9 @@ const BattlePreview=(()=>{
    else if(prior)home.after(context);
    stage.classList.toggle("battle-active",enabled);
    $("battleBoard").hidden=$("battleControls").hidden=!enabled;
-   if(!enabled){if(prior)resume();return;}
-   if(!prior)pause();
-   play.disabled=true;message("読込中…");
+   if(!enabled){if(prior)resume(wanted);return;}
+   if(!prior)wanted=pause();
+   message("読込中…");
    try{
     if(!runtime){
      const loaded=await import("/api/battle-runtime.js");
@@ -128,14 +129,25 @@ const BattlePreview=(()=>{
     });
    });
   }
+  function schedule(){
+   if(!enabled||!runtime||run||dialog.open||!wanted)return;
+   // Rendering the new project finishes at the end of the current editor task.
+   queueMicrotask(()=>{
+    if(!enabled||run||dialog.open||!wanted)return;
+    if(!image("caster")||!image("defender")){message("画像読込中…");return;}
+    attack();
+   });
+  }
+  function toggle(){
+   if(run){wanted=false;stop();message("停止");return;}
+   wanted=true;schedule();
+  }
   async function attack(){
-   if(run){stop();message("停止");return;}
    const current=run={};
    play.textContent="停止";message("準備中…");
    try{
     const row=skills.get(skill.value.trim());
     if(skill.value.trim()&&!row)throw Error("スキル名を一覧から選択してください");
-    if(!image("caster")||!image("defender"))throw Error("ユニット画像の読み込みを確認してください");
     const {view,area,fighterGeometry,targetGeometry}=redraw();
     const {sheet,frames,side}=capture();
     const layout=runtime.resolveEffectSheetLayout(sheet.width,sheet.height);
@@ -166,14 +178,25 @@ const BattlePreview=(()=>{
     };
     const target={...positions.target,y:0},attackerTile={...positions.caster,y:0};
     const center=runtime.gachaEffectCenter(target);
-    const ok=await runtime.playV39MapEffect({
+    let ok;
+    do{
+     const before=new Set(scene.textures.getTextureKeys());
+     ok=await runtime.playV39MapEffect({
      ...target,worldX:center.x,worldY:center.y,attackerTile,aimedTile:target,
      attacker:{id:"caster",SIZ:170},skillRow:row,effectName:name,power:Number($("battlePower").value),
      areaTiles:area,attackArea:area.length>1
     },{player,getScene:()=>run===current?scene:null,fighterGeometry,targetGeometry});
+     if(run!==current)return;
+     // Casting and area subplayers are temporary. Keep the main sheet cached across cycles.
+     const cached=new Set(player.textureKeys.values());
+     for(const key of scene.textures.getTextureKeys()){
+      if(!before.has(key)&&key.startsWith("portable-effect-")&&!cached.has(key)
+       &&!scene.children.list.some(child=>child.texture?.key===key))scene.textures.remove(key);
+     }
+    }while(ok&&description&&loop.checked&&run===current);
     if(run===current)message(ok&&description?description.split(" ／ ")[0]+"・完了":"再生失敗",description||"本体で再生できませんでした");
    }catch(e){if(run===current)message("再生失敗",e.message);}
-   finally{if(run===current)stop();}
+   finally{if(run===current){wanted=false;stop();}}
   }
   function point(e){
    const box=grid.getBoundingClientRect();
@@ -203,10 +226,16 @@ const BattlePreview=(()=>{
   };
   grid.onlostpointercapture=()=>{if(drag){drag=null;redraw();}};
   for(const id of ["battleRadius","battleSkill","battlePower","battleCamera"])$(id).onchange=()=>{stop();redraw();message(skill.value||"未指定");};
-  play.onclick=attack;
+  new MutationObserver(()=>{
+   if(!enabled)return;
+   drag=null;
+   if(dialog.open)stop();
+   redraw();schedule();
+  }).observe(dialog,{attributes:true,attributeFilter:["open"]});
   mode.onchange=()=>{$("battleSettings").hidden=mode.value!=="battle";sync(project,name);};
-  new ResizeObserver(()=>{if(!run)redraw();}).observe($("battleBoard"));
-  return {sync,redraw:()=>{if(!run)redraw();},active:()=>enabled};
+  const observer=new ResizeObserver(()=>{if(!run)redraw();});
+  observer.observe($("battleBoard"));observer.observe(grid);
+  return {sync,toggle,redraw:()=>{if(!run){redraw();schedule();}},active:()=>enabled};
  }
  return {setup};
 })();
