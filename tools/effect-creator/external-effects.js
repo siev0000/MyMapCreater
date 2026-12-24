@@ -83,7 +83,7 @@ function updateRange(){
 }
 function measureRange(i){
  if(!p||!rangeToggle.checked||rangeFailure)return;
- try{const ctx=PhysicalUnitPreview.isPhysical(p)?physicalUnit.rangeContext(adapter,p.width,p.height):(AuraIntegrated.isAura(p)?adapter.canvas:preview).getContext("2d");rangeCurrent=EffectRange.bounds(ctx.getImageData(0,0,p.width,p.height).data,p.width,p.height);rangeUnion=EffectRange.merge(rangeUnion,rangeCurrent);rangeSeen.add(i);}catch(e){rangeFailure=true;rangeCurrent=null;rangeUnion=null;}
+ try{const ctx=PhysicalUnitPreview.supports(p)?physicalUnit.rangeContext(adapter,p.width,p.height):(AuraIntegrated.isAura(p)?adapter.canvas:preview).getContext("2d");rangeCurrent=EffectRange.bounds(ctx.getImageData(0,0,p.width,p.height).data,p.width,p.height);rangeUnion=EffectRange.merge(rangeUnion,rangeCurrent);rangeSeen.add(i);}catch(e){rangeFailure=true;rangeCurrent=null;rangeUnion=null;}
  updateRange();
 }
 rangeToggle.onchange=()=>{if(rangeToggle.checked&&p&&adapter)measureRange(shown);else updateRange();};

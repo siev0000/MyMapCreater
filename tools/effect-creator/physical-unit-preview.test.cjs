@@ -166,3 +166,31 @@ elements.unitArtwork.checked=false;
 units.compose(adapter,status);
 assert.deepEqual(images.map(x=>x.image),[adapter.canvas]);
 units.dispose();
+
+// Magic remains distinct from physical attacks, but shares their preview and raw range path.
+global.LightningEffects=require("./lightning-presets.js");
+global.ShaderStudio=require("./shader-studio.js");
+const spells=ShaderStudio.records;
+const sample=id=>({engine:"shader",shaderPresetId:id,size:88});
+for(const id of [...spells.map(r=>r.id),...catalog.allAttacks.map(a=>catalog.idFor({attack:a.id}))]){
+ const p=sample(id);
+ assert.ok(P.supports(p),id);
+ const a=P.anchors(p,catalog);
+ assert.ok(Number.isFinite(a.origin)&&Number.isFinite(a.target),id);
+}
+assert.equal(P.supports(sample("utility-aura-fire-v1-front")),false);
+assert.equal(P.supports({engine:"canvas",shaderPresetId:spells[0].id}),false);
+elements.physicalUnitLayout.value="duel";
+for(const [name,expected] of [["放電","path"],["放電の盾","caster"],["落雷","target"],["落下火球","path"],[null,null]]){
+ const project=sample(name?spells.find(r=>r.name===name).id:catalog.idFor({attack:"blunt"}));
+ units.activate(project);
+ assert.equal(elements.unitArtwork.checked,true);
+ assert.equal(elements.unitMagicControls.hidden,!name);
+ if(name)assert.equal(elements.unitMagicPlacement.value,expected);
+ images.length=0;
+ assert.ok(units.compose(adapter,project));
+ assert.deepEqual(images.splice(0).map(x=>x.image),[sprites.caster,sprites.defender,adapter.canvas]);
+ units.rangeContext(adapter,128,128);
+ assert.deepEqual(images.splice(0).map(x=>x.image),[adapter.canvas]);
+ units.dispose();
+}

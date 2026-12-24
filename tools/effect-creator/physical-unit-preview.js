@@ -1,4 +1,4 @@
-/* Physical reference silhouette: preview only. Never draw into the renderer/export canvas. */
+/* Unit and effect composition: preview only. Never draw into the renderer/export canvas. */
 const PhysicalUnitPreview=(()=>{
  const clamp=(v,lo,hi,def)=>{const n=Number(v);return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):def;};
  const isGaze=id=>/^utility-undead-fear(?:-art)?-v1$/.test(id);
@@ -18,12 +18,35 @@ const PhysicalUnitPreview=(()=>{
  function isPhysical(p){
   if(p?.engine!=="shader")return false;
   const id=p.shaderPresetId||"";
-  return /^physical-v1_/.test(id)&&!!PhysicalCatalog.fromId(id)||
+  return /^physical-(?:v1|elemental-v1|breath-v\d+)_/.test(id)&&!!PhysicalCatalog.fromId(id)||
    /^shooting-trial_/.test(id)||isUndead(id)||isPull(id)||isStatus(id)||isEmbrace(id)||isBanshee(id)||isGaze(id);
+ }
+ // Catalog placement is a preview hint. It does not change animation data.
+ let magicRecords;
+ function magicRecord(p){
+  if(p?.engine!=="shader"||!p.shaderPresetId||typeof ShaderStudio==="undefined")return null;
+  magicRecords??=new Map(ShaderStudio.records.map(r=>[r.id,r]));
+  return magicRecords.get(p.shaderPresetId);
+ }
+ function supports(p){return !!magicRecord(p)||isPhysical(p)}
+ function magicPlacement(r){
+  const hint=r.placement||"";
+  if(r.name==="落下火球"||/^(術者.*→|左→右|指定経路|出発→|術者前方)/.test(hint))return "path";
+  if(/^術者/.test(hint))return "caster";
+  return "target";
+ }
+ function magicAnchors(mode){
+  if(mode==="caster")return {origin:-.22,target:.96,centerOnCaster:true};
+  if(mode==="target")return {origin:-.96,target:.22,centerOnTarget:true};
+  return {origin:-.72,target:.72};
  }
  // Read contact coordinates once on activation. Never attach synthetic hits to the project.
  function anchors(p,catalog){
   const id=p.shaderPresetId||"";
+  const record=magicRecord(p);
+  if(record)return magicAnchors(magicPlacement(record));
+  if(/^physical-(?:elemental|breath)-/.test(id))
+   return magicAnchors(catalog.fromId(id)?.attack?.startsWith("burst-")?"target":"path");
   if(id.startsWith("shooting-trial_")){
    // Falling shots use a ground contact at (.26, -.80) in shooting-trial.js.
    return id.split("_")[2]==="fall" ? {origin:-.8,target:.26,groundY:-.8} : {origin:-.8,target:.8};
@@ -96,14 +119,21 @@ const PhysicalUnitPreview=(()=>{
   const artwork=$("unitArtwork"),side=$("unitSide"),sheets={};
   const canPick=typeof AuraIntegrated!=="undefined"&&!!AuraIntegrated.setupSheet;
   let preferImages=null;
+  const magicMode=$("unitMagicPlacement");
+  magicMode.addEventListener("change",()=>{
+   if(!magicRecord(activeProject))return;
+   points=magicAnchors(magicMode.value);
+   syncReference();refresh();
+  });
   function syncReference(){
    if(!canPick)return;
    const duel=placement.value==="duel",enabled=active&&visible.checked&&artwork.checked;
    $("unitReferenceControls").hidden=!visible.checked;
    $("unitEditSide").hidden=!enabled||!duel;
    for(const key of ["caster","defender"]){
-    $(key+"Picker").hidden=!enabled||key!==(duel?side.value:"defender");
-    if(enabled&&(duel||key==="defender")){
+    const single=points?.centerOnCaster?"caster":"defender";
+    $(key+"Picker").hidden=!enabled||key!==(duel?side.value:single);
+    if(enabled&&(duel||key===single)){
      sheets[key]??=AuraIntegrated.setupSheet(key,refresh);
      sheets[key].init();
     }
@@ -123,12 +153,22 @@ const PhysicalUnitPreview=(()=>{
   function exportProject(p){if(!planes||p!==splitProject)return null;const side=exportSide.value,entry=planes[side];if(!entry)return null;return {side,project:{...entry.project,physicalDepthSide:side,physicalBasePresetId:p.shaderPresetId},render:entry.render.bind(entry),canvas:entry.canvas};}
   const scratch=document.createElement("canvas");
   function update(){syncReference();placement.disabled=!visible.checked;const v=layout(1,1,unit.value,power.value);unitValue.textContent=unit.value+"%";powerValue.textContent=power.value+"%";const actual=fitTrialPreviewScale(activeProject,v.effectScale,PhysicalCatalog);total.textContent=Math.round(actual*100)+"%"+(actual<v.effectScale?"（枠内上限）":"");}
-  function activate(p){release();active=isPhysical(p);activeProject=active?p:null;panel.hidden=!active;artwork.checked=preferImages??isStatus(p?.shaderPresetId);update();if(!active)return;
-   points=anchors(p,PhysicalCatalog);
+  function activate(p){
+   release();
+   const magic=magicRecord(p);
+   const changed=activeProject?.shaderPresetId!==p?.shaderPresetId;
+   active=supports(p);activeProject=active?p:null;panel.hidden=!active;
+   $("unitMagicControls").hidden=!magic;
+   artwork.checked=preferImages??!!(magic||isStatus(p?.shaderPresetId)||/^(physical-|shooting-trial_)/.test(p?.shaderPresetId));
+   if(!active)return;
+   if(magic&&changed)magicMode.value=magicPlacement(magic);
+   points=magic?magicAnchors(magicMode.value):anchors(p,PhysicalCatalog);
+   update();
+   if(magic||!p.shaderPresetId.startsWith("physical-v1_"))return;
    const records=splitRecords(p);if(!records)return;planes={};try{for(const [side,r] of Object.entries(records)){const project=sideProject(p,r),renderer=ShaderStudio.createRenderer(project,r.source);planes[side]={...renderer,project};}splitProject=p;depthPanel.hidden=false;mode.value="combined";exportSide.value="front";$("physicalHitExport").disabled=!planes.hit;depthStatus.textContent="同一軌道の前後分割・ヒット別出力";}catch(e){release();depthPanel.hidden=false;depthStatus.textContent="前後分割失敗："+e.message;mode.value="combined";exportSide.value="front";}}
   function dispose(){release();active=false;activeProject=null;panel.hidden=true;}
   function compose(adapter,p,time=0){
-   if(!active||!isPhysical(p)||(!visible.checked&&!planes))return false;
+   if(!active||!supports(p)||(!visible.checked&&!planes))return false;
    const w=preview.width,h=preview.height,v=layout(w,h,unit.value,power.value),g=preview.getContext("2d");
    g.clearRect(0,0,w,h);
    const actual=fitTrialPreviewScale(p,v.effectScale,PhysicalCatalog),dw=w*actual,dh=h*actual;
@@ -152,7 +192,7 @@ const PhysicalUnitPreview=(()=>{
    function drawUnits(){
     if(!visible.checked)return;
     const duel=placement.value==="duel";
-    if(!duel&&points.eyeX==null){person(g,"defender",v.cx,v.cy,v.height);return;}
+    if(!duel&&points.eyeX==null){person(g,points.centerOnCaster?"caster":"defender",v.cx,v.cy,v.height);return;}
     const pair=duelLayout(w,h,v,points,p.size,actual);
     person(g,"caster",pair.attacker,pair.cy,pair.height);
     if(points.eyeX!=null){
@@ -163,6 +203,7 @@ const PhysicalUnitPreview=(()=>{
     }
     if(!duel)return;
     if(points.centerOnTarget)centerX=pair.target;
+    if(points.centerOnCaster)centerX=pair.attacker;
     g.save();g.translate(pair.target,pair.cy);g.scale(-1,1);
     person(g,"defender",0,0,pair.height);g.restore();
    }
@@ -177,6 +218,6 @@ const PhysicalUnitPreview=(()=>{
   for(const el of [visible,placement,unit,power,mode])el.addEventListener("input",()=>{update();refresh();});
   update();return {activate,dispose,compose,rangeContext,exportProject};
  }
- return {isPhysical,pullDepth,layout,anchors,duelLayout,fitTrialPreviewScale,setup};
+ return {isPhysical,supports,pullDepth,layout,anchors,duelLayout,fitTrialPreviewScale,setup};
 })();
 if(typeof module!=="undefined")module.exports=PhysicalUnitPreview;
